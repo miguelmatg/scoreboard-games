@@ -1,8 +1,8 @@
 # Sonidos del Impostor
 
-Efectos y música del juego, sobre todo para la pantalla asistente (la guía). El juego solo carga los archivos que aparecen en [`lista.js`](lista.js): si falta uno, los efectos suenan con un pitido sintético y la música no suena. Formato: MP3 mono a 44,1 kHz (128 kbps los efectos y cortinillas, 96 kbps los bucles), con la sonoridad igualada.
+Efectos y música del juego, sobre todo para la pantalla asistente (la guía). El juego solo carga los archivos que aparecen en [`lista.js`](lista.js): si falta uno, los efectos suenan con un pitido sintético y la música no suena. Formato: MP3 a 44,1 kHz y 128 kbps (mono los efectos y cortinillas, estéreo la música), con la sonoridad igualada. El volumen de efectos y de música se ajusta en el menú y en la pantalla de ajustes.
 
-Todos están ya. Salen de dos sitios:
+Todos están ya. Los efectos y cortinillas salen de dos sitios, y la música es de Suno:
 
 - **BigSoundBank** (grabaciones reales, CC0: dominio público, sin atribución obligatoria).
 - **Síntesis con código**: [`scripts/sonidos/generar.py`](../../scripts/sonidos/generar.py) los crea desde cero (y recorta y mezcla los de BigSoundBank). Al ser nuestros, no tienen licencia de terceros. Para cambiar uno, edita su función y vuelve a generarlo (ver el README de esa carpeta).
@@ -38,19 +38,21 @@ Para cambiar un archivo por otro: cópialo aquí con el mismo nombre. Para quita
 
 ## Música de fondo (bucles)
 
-Compuesta nota a nota en [`scripts/sonidos/musica.py`](../../scripts/sonidos/musica.py). Cada bucle enlaza su final con el principio, así no se nota el salto.
+Pistas hechas por Miguel Ángel en Suno con los prompts de abajo. [`scripts/sonidos/bucle.py`](../../scripts/sonidos/bucle.py) las prepara: busca un tramo de compases enteros cuyo final suene como su principio, deja fuera el final de la canción, funde 0,6 s del final sobre el principio y las iguala de volumen (-18 LUFS; la de palabras, -21 para que quede más de fondo). Los WAV originales están en los archivos del proyecto (`impostor/musica-suno/`). MP3 estéreo a 128 kbps.
 
-| Archivo | Cuándo suena | Duración | Qué es |
+| Archivo | Cuándo suena | Bucle | Tramo de la pista original |
 | --- | --- | --- | --- |
-| `musica-sala.mp3` | Mientras entran y se hacen el avatar. | 61 s | Jazz de salón noir a 95 bpm: escobillas, contrabajo caminante y vibráfono (re menor). |
-| `musica-palabras.mp3` | Mientras cada uno dice su palabra. Muy de fondo. | 58 s | Pulso de pizzicato grave, charles que hace tic tac y notas sueltas de marimba (100 bpm). |
-| `musica-debate.mp3` | Mientras discuten quién es. | 70 s | Cuerdas en staccato y bajo pulsado; cada 8 compases entra una capa de percusión (110 bpm). |
-| `musica-votacion.mp3` | Mientras votan. | 40 s | Bombo en cada tiempo, tic tac de madera y golpes de metales (120 bpm). |
-| `musica-final.mp3` | Estadísticas al terminar. | 64 s | Swing alegre con trompeta con sordina, contrabajo caminante y escobillas (120 bpm, fa mayor). |
+| `musica-sala.mp3` | Mientras entran y se hacen el avatar. | 75,8 s | 2,7–78,5 s de 90 s (95 bpm) |
+| `musica-palabras.mp3` | Mientras cada uno dice su palabra. | 52,8 s | 0,8–53,6 s de 60 s (100 bpm) |
+| `musica-debate.mp3` | Mientras discuten quién es. | 80,8 s | 3,5–84,3 s de 89,5 s (110 bpm) |
+| `musica-votacion.mp3` | Mientras votan. | 32 s | 3,2–35,2 s de 45,6 s (120 bpm) |
+| `musica-final.mp3` | Estadísticas al terminar. | 182,6 s | 0,5–183,1 s de 209 s (117 bpm) |
 
-## Alternativa: Suno
+Para cambiar una: `python3 -I scripts/sonidos/bucle.py <pista.wav> impostor/sonidos/musica-<nombre>.mp3 -18 <bpm>`.
 
-Si algún bucle o cortinilla no convence, estos prompts sirven en Suno («Style of Music», con «Instrumental» activado). Recorta los bucles a un tramo que enlace bien y las cortinillas a los segundos indicados. Con el plan gratis el uso es no comercial.
+## Prompts de Suno
+
+Para «Style of Music», con «Instrumental» activado. Con el plan gratis de Suno el uso es no comercial.
 
 **sello.mp3** (0,5 s)
 
