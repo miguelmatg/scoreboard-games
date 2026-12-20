@@ -9,7 +9,7 @@
  *     go: '¡Mirad las cartas!', // texto mientras cuenta
  *     end: '¡Tiempo!',          // texto al acabar
  *     endSub: 'Cartas boca abajo',
- *     color: '#d7261e',
+ *     color: '#d7261e',         // opcional; si no, usa --cd-bg o --accent del tema
  *   }).then(completed => …)     // true si llegó a cero, false si se canceló tocando la pantalla
  */
 const Countdown = (() => {
@@ -38,12 +38,14 @@ const Countdown = (() => {
     end: () => { beep(392, 650, 0.35, 'square'); setTimeout(() => beep(262, 700, 0.3, 'square'), 180); vibrate([120, 60, 220]); },
   };
 
+  const ALARM = '<svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="18" r="11" fill="none" stroke="currentColor" stroke-width="3"/><path d="M16 12v6l4 3M5 7l4-3M27 7l-4-3" stroke="currentColor" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
   function start(opts = {}) {
-    const o = { seconds: 3, delay: 1500, ready: 'Preparados…', go: '¡Ya!', end: '¡Tiempo!', endSub: '', color: '#d7261e', ...opts };
+    const o = { seconds: 3, delay: 1500, ready: 'Preparados…', go: '¡Ya!', end: '¡Tiempo!', endSub: '', color: null, ...opts };
     const el = document.createElement('div');
     el.className = 'cd';
     el.setAttribute('role', 'alert');
-    el.style.setProperty('--c', o.color);
+    if (o.color) el.style.setProperty('--c', o.color);
     el.style.setProperty('--sec', o.seconds);
     document.body.appendChild(el);
 
@@ -68,7 +70,7 @@ const Countdown = (() => {
       SOUND.ready();
       at(o.delay, () => { show('count', o.seconds, o.go); SOUND.go(); });
       for (let k = 1; k < o.seconds; k++) at(o.delay + k * 1000, () => { show('count', o.seconds - k, o.go); SOUND.tick(); });
-      at(o.delay + o.seconds * 1000, () => { show('end', '⏰', o.end, o.endSub); SOUND.end(); });
+      at(o.delay + o.seconds * 1000, () => { show('end', ALARM, o.end, o.endSub); SOUND.end(); });
       at(o.delay + o.seconds * 1000 + 2500, () => close(true));
     });
   }

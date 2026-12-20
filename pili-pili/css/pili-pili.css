@@ -1,17 +1,24 @@
-/* Estilos propios del marcador de Pili Pili. Los colores y utilidades comunes vienen de assets/css/base.css. */
-header{background:var(--deep);color:#fff;padding:12px 0 16px;border-radius:0 0 26px 26px}
+/*
+ * Componentes del marcador de Pili Pili. Los colores y fuentes salen de css/theme.css;
+ * el reset y las utilidades comunes, de assets/css/base.css.
+ * Gesto propio: el calor. Las cuentas de chilis se calientan de mostaza a rojo según
+ * se acercan al límite (--h, de 0 a 1), y la cabecera acaba en el borde ondulado de
+ * una etiqueta de salsa.
+ */
+header{position:relative;z-index:1;background:var(--deep);color:#fff;padding:calc(12px + env(safe-area-inset-top)) 0 14px}
+header::after{content:"";position:absolute;left:0;right:0;bottom:-9px;height:10px;background:radial-gradient(circle at 9px 0,var(--deep) 9px,transparent 9.5px) 0 0/18px 10px repeat-x}
 header .top{display:flex;align-items:center;gap:10px;justify-content:space-between}
 .brand{color:#fff;text-decoration:none;font-size:21px;font-weight:800;display:flex;align-items:center;gap:6px}
 .brand svg{width:24px;height:24px}
 .ghost{background:rgba(255,255,255,.16);color:#fff;padding:0 14px;font-weight:700}
 #stepLbl{margin:8px 0 2px;font-weight:700;opacity:.85;font-size:15px}
-#title{font-size:34px;font-weight:800}
+#title{font-size:38px}
 #misTag{display:inline-flex;align-items:center;gap:6px;margin-top:8px;background:rgba(255,255,255,.16);border-radius:99px;padding:2px 12px 2px 4px;font-weight:700;font-size:15px}
 #misTag svg{width:26px;height:26px}
 .dots{display:flex;gap:6px;margin-top:10px}
 .dots i{flex:1;height:6px;border-radius:3px;background:rgba(255,255,255,.22);transition:background .3s}
 .dots i.on{background:var(--gold)}
-main.wrap{padding-top:16px;padding-bottom:180px}
+main.wrap{padding-top:24px;padding-bottom:180px}
 #stage.in{animation:in .28s ease-out}
 #stage.inb{animation:inb .28s ease-out}
 .addrow{display:flex;gap:8px}
@@ -40,7 +47,7 @@ main.wrap{padding-top:16px;padding-bottom:180px}
 .seat .av{--s:40px;transition:transform .2s,box-shadow .2s}
 .seat .nm{font-size:13px;font-weight:800;max-width:70px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:var(--bg);border-radius:8px;padding:0 5px;margin-top:2px}
 .seat.on .av{transform:scale(1.15);box-shadow:0 0 0 4px var(--gold)}
-.seat.on .nm{background:var(--gold);color:#2a1210}
+.seat.on .nm{background:var(--gold);color:#2b120c}
 .dirs{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .dirs button{background:var(--card);border:2px solid var(--line);min-height:62px;font-weight:800;display:flex;align-items:center;justify-content:center;gap:8px;line-height:1.05;font-size:16px;padding:4px}
 .dirs button svg{width:28px;height:28px;flex:none}
@@ -112,6 +119,7 @@ main.wrap{padding-top:16px;padding-bottom:180px}
 .curse[aria-pressed=true]{background:var(--red);color:#fff}
 .curse[aria-pressed=true] .bx{background:#fff;color:var(--red);border-color:#fff}
 .undo{width:100%;margin-top:10px;background:var(--line);font-weight:800}
+.undo svg{width:26px;height:26px;flex:none}
 .pair{background:var(--card);border:2px solid var(--line);border-radius:20px;padding:14px}
 .pair .row{padding:8px 0;border-top:1px solid var(--line)}
 .pair .row:first-of-type{border-top:0}
@@ -131,13 +139,14 @@ main.wrap{padding-top:16px;padding-bottom:180px}
 .rr .av{--s:40px}
 .rr .nm{font-weight:800;font-size:19px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .rr .dl{font-size:14px;font-weight:700;line-height:1.25}
-.rr .tot{font-size:34px;font-weight:800;line-height:1;text-align:end}
+.rr .tot{--heat:color-mix(in oklab,var(--gold),var(--red) calc(var(--h,0)*100%));font-size:30px;line-height:1;text-align:center;min-width:54px;padding:8px 6px 6px;border-radius:14px;background:var(--heat);color:#2b120c;font-variant-numeric:tabular-nums;box-shadow:inset 0 -3px 0 rgb(0 0 0/.12)}
+.rr .tot.hot{color:#fff}
 .chil{display:flex;flex-wrap:wrap;gap:1px;margin-top:3px}
 .chil svg{width:17px;height:17px;opacity:.18;filter:grayscale(1)}
 .chil svg.on{opacity:1;filter:none}
 .chil svg.new{animation:drop .5s backwards}
 .tag{display:inline-block;background:var(--red);color:#fff;border-radius:99px;padding:0 8px;font-size:12px;margin-left:4px;vertical-align:2px;animation:pulse 1.2s infinite}
-.win{background:var(--gold);color:#2a1210;border-radius:20px;padding:16px;margin-bottom:12px;font-weight:800;font-size:26px;line-height:1.1;display:flex;align-items:center;gap:12px;animation:pop .5s}
+.win{background:var(--gold);color:#2b120c;border-radius:20px;padding:16px;margin-bottom:12px;font-weight:800;font-size:26px;line-height:1.1;display:flex;align-items:center;gap:12px;animation:pop .5s}
 .win .av{--s:58px}
 .win small{display:block;font-size:16px;font-weight:700;margin-top:4px}
 .stats{margin-top:14px;display:grid;gap:8px}
@@ -151,7 +160,7 @@ main.wrap{padding-top:16px;padding-bottom:180px}
 .bigc{background:var(--deep);color:#fff;border-radius:16px;padding:12px;display:flex;align-items:center;gap:12px}
 .bigc svg{width:48px;height:48px;flex:none}
 .bigc b{font-size:19px}
-.copy{width:100%;margin-top:12px;background:var(--green);color:#fff;font-weight:800;min-height:54px;font-size:18px}
+.copy{width:100%;margin-top:12px;background:#2f8a3a;color:#fff;font-weight:800;min-height:54px;font-size:18px}
 #confetti{position:fixed;inset:0;pointer-events:none;z-index:30;overflow:hidden}
 #confetti svg{position:absolute;top:-40px;width:26px;height:26px;animation:fall linear forwards}
 .ed{background:var(--card);border:2px solid var(--line);border-radius:18px;padding:12px;margin-bottom:10px}
@@ -163,11 +172,12 @@ footer button,#why{pointer-events:auto}
 #why{color:var(--red);font-weight:700;font-size:15px;margin:0 0 6px;text-align:center}
 footer .row{display:flex;gap:10px}
 .back{background:var(--line);color:var(--ink);font-weight:800;padding:0 18px;min-height:60px}
-.next{flex:1;background:var(--red);color:#fff;font-weight:800;font-size:20px;min-height:60px;line-height:1.1;transition:opacity .2s}
+.next{flex:1;background:var(--red);color:#fff;font-size:22px;min-height:60px;line-height:1.1;box-shadow:var(--shadow);transition:opacity .2s,transform .15s var(--ease-out)}
+.next:active:not(:disabled){transform:scale(.98)}
 .next:disabled{opacity:.4}
 #toast{position:fixed;left:50%;top:14px;transform:translateX(-50%);background:var(--ink);color:var(--bg);font-weight:800;padding:10px 18px;border-radius:99px;z-index:40;animation:pop .3s;max-width:90vw;text-align:center}
 dialog{border:0;border-radius:22px;padding:20px;background:var(--card);color:var(--ink);width:min(92vw,440px);max-height:88vh}
-dialog::backdrop{background:rgba(20,5,3,.55)}
+dialog::backdrop{background:rgb(43 18 12/.55);backdrop-filter:blur(2px)}
 dialog h2{font-size:24px;margin-bottom:10px}
 .col{display:grid;gap:8px;margin-top:14px}
 .col button,.col a{width:100%;font-weight:800}
@@ -191,3 +201,9 @@ textarea{width:100%;min-height:180px;border-radius:12px;border:2px solid var(--l
 .tmr-go{flex:1;display:flex;align-items:center;gap:10px;background:var(--red);color:#fff;font-weight:800;font-size:18px;min-height:62px;padding:6px 12px;text-align:start;line-height:1.1}
 .tmr-go svg{width:34px;height:34px;flex:none}
 .tmr-go small{display:block;font-size:13px;font-weight:600;opacity:.9}
+
+/* Voz de titulares: Lilita One (un solo peso, sin negrita sintética). */
+.brand,#title,.intro .big,.turn h2,.trick h2,#big h2,.rr .tot,.win,.lims button,.pad button,.stp b,.strip button b,.who b,.next,.tmr-go,.done,.mc,dialog h2,.stats h3,.ed h3,.cd-big{font-family:var(--font-display);font-weight:400;font-synthesis:none;letter-spacing:.01em}
+.intro .big{color:var(--red);font-size:96px}
+.mc{font-size:17px}
+.mc small,.who small,.mc span small,.tmr-go small{font-family:var(--font-body);font-weight:700;letter-spacing:0}

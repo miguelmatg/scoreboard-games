@@ -14,8 +14,9 @@ Marcadores para juegos de mesa y de cartas, pensados para usarlos en el móvil d
 index.html              Home: listado de juegos
 catalog.js              Catálogo de juegos que muestra la home
 assets/                 Común a todos los juegos
-  css/base.css          Colores, tipografía, reset y utilidades
-  css/home.css          Estilos de la home
+  css/base.css          Reset, tokens neutros (colores, fuentes, radios) y utilidades
+  css/home.css          Tema y estilos de la home
+  img/palotes.svg       Icono de la home
   css/countdown.css     Estilos de la cuenta atrás
   js/core.js            Utilidades (SB): $, esc, toast, guardado en localStorage
   js/countdown.js       Cuenta atrás a pantalla completa con sonidos
@@ -23,7 +24,8 @@ assets/                 Común a todos los juegos
 pili-pili/              Un juego por carpeta, colgando de la raíz
   index.html            Página del juego
   icon.svg              Icono en la home
-  css/pili-pili.css     Estilos propios
+  css/theme.css         Su tema: paleta, fuentes y radios (solo tokens)
+  css/pili-pili.css     Componentes propios
   js/rules.js           Puntuación, sin interfaz (probada con tests)
   js/icons.js           Dibujos SVG
   js/app.js             Pantallas y navegación
@@ -32,6 +34,16 @@ tests/                  Tests de las reglas de cada juego (node --test)
 ```
 
 Los scripts son clásicos (sin `import`), así que cualquier página funciona también abierta directamente desde el disco.
+
+## Diseño y temas
+
+La home y cada juego tienen su propio aspecto, pero comparten la misma base:
+
+- `assets/css/base.css` no lleva colores ni fuentes de ningún juego: define **tokens** neutros (`--bg`, `--card`, `--ink`, `--mute`, `--line`, `--accent`, `--ok`, `--bad`, `--font-body`, `--font-display`, `--radius`…), el reset y las utilidades.
+- Cada juego carga después su `css/theme.css`, que solo redefine esos tokens (con `light-dark()` para el modo claro y el oscuro) y sus fuentes. Sus componentes, en `css/<slug>.css`, usan siempre los tokens.
+- El tema se inspira en el juego original (ambiente y paleta) sin copiar ilustraciones, logos ni marcas.
+- La home es una libreta de puntos: papel crema, tinta azul marino y palotes. Cada juego sale como la tapa de su caja con los colores del campo `theme` de `catalog.js`.
+- Pili Pili es una etiqueta de salsa picante: rojo chile, mostaza y crema, con Lilita One y Nunito. Los totales se calientan de mostaza a rojo según se acercan al límite de chilis.
 
 ## Usarlo
 
@@ -43,8 +55,9 @@ Los scripts son clásicos (sin `import`), así que cualquier página funciona ta
 
 1. Copia `_plantilla/` como `<slug>/` (minúsculas y guiones) y sigue su README.
 2. Pon la puntuación en `js/rules.js` y sus tests en `tests/<slug>.test.js`.
-3. Añade una entrada en `catalog.js` y una fila en la tabla de arriba.
-4. Haz commit con un mensaje tipo `feat(<slug>): marcador de <Juego>`.
+3. Dale su tema en `css/theme.css` (ver «Diseño y temas»).
+4. Añade una entrada en `catalog.js` (con su `theme`) y una fila en la tabla de arriba.
+5. Haz commit con un mensaje tipo `feat(<slug>): marcador de <Juego>`.
 
 ## Versiones y publicación
 
