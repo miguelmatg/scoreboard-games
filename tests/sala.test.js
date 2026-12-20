@@ -1,0 +1,201 @@
+/* Sala de varios móviles con un transporte en memoria que imita a PeerJS. */
+const test = require('node:test');
+const assert = require('node:assert');
+const Sala = require('../assets/js/sala.js');
+
+const T = { latido: 20, sinLatido: 120, ocupada: 40, abrir: 200, maxEspera: 60 };
+const espera = ms => new Promise(r => setTimeout(r, ms));
+
+function red() {
+  const peers = new Map();
+  let n = 0;
+  class Emisor {
+    constructor() { this.oy = {}; }
+    on(ev, fn) { (this.oy[ev] ||= []).push(fn); return this; }
+    emit(ev, ...a) { (this.oy[ev] || []).forEach(f => f(...a)); }
+  }
+  class Conn extends Emisor {
+    constructor() { super(); this.open = false; }
+    send(m) { if (!this.open) return; const o = this.otro, d = JSON.parse(JSON.stringify(m)); setTimeout(() => o.open && o.emit('data', d), 1); }
+    close() { if (!this.open) return; this.open = false; this.otro.open = false; this.emit('close'); this.otro.emit('close'); }
+  }
+  class P extends Emisor {
+    constructor(id) {
+      super();
+      this.id = id || `anon${++n}`; this.open = false; this.destroyed = false; this.disconnected = false; this.conns = [];
+      setTimeout(() => {
+        if (peers.has(this.id)) { this.emit('error', { type: 'unavailable-id' }); return; }
+        peers.set(this.id, this); this.open = true; this.emit('open', this.id);
+      }, 2);
+    }
+    connect(destino) {
+      const a = new Conn(), b = new Conn();
+      a.otro = b; b.otro = a;
+      setTimeout(() => {
+        const t = peers.get(destino);
+        if (!t || t.destroyed) { this.emit('error', { type: 'peer-unavailable' }); return; }
+        a.open = b.open = true;
+        this.conns.push(a); t.conns.push(b);
+        t.emit('connection', b);
+        a.emit('open'); b.emit('open');
+      }, 2);
+      return a;
+    }
+    reconnect() {}
+    destroy() { this.destroyed = true; this.open = false; if (peers.get(this.id) === this) peers.delete(this.id); this.conns.forEach(c => c.close()); }
+  }
+  return { transporte: id => new P(id), peers, caer: id => peers.get(id)?.destroy() };
+}
+
+test('códigos: 6 caracteres sin vocales ni confusos y limpieza de lo escrito', () => {
+  for (let i = 0; i < 50; i++) {
+    const c = Sala.nuevoCodigo();
+    assert.match(c, /^[BCDFGHJKMNPQRSTVWXZ2-9]{6}$/);
+    assert.equal(Sala.limpiarCodigo(c.toLowerCase().replace(/(...)/, '$1 ')), c);
+  }
+  assert.equal(Sala.limpiarCodigo('ABCDEF'), ''); // A y E son vocales
+  assert.equal(Sala.limpiarCodigo('BCD0FG'), ''); // 0 se confunde con O
+  assert.equal(Sala.codigoDeUrl('https://x.es/impostor/?sala=bcd-fg2', 'sala'), 'BCDFG2');
+  assert.equal(Sala.codigoDeUrl('no es una url', 'sala'), '');
+});
+
+test('un invitado entra, habla con el anfitrión y vuelve solo si se cae', async () => {
+  const r = red(), vistos = [], mensajes = [], salidas = [], estados = [];
+  const host = Sala.anfitrion({
+    id: 'sala-X', transporte: r.transporte, tiempos: T,
+    alHola: (c, h) => { vistos.push(h); host.enviar(c.id, { hola: h.nombre }); },
+    alMensaje: (c, m) => mensajes.push([c.id, m]),
+    alSalir: c => salidas.push(c.id),
+  });
+  const recibidos = [];
+  const inv = Sala.invitado({ destino: 'sala-X', id: 'movil-1', hola: () => ({ nombre: 'Ana' }), transporte: r.transporte, tiempos: T, alMensaje: m => recibidos.push(m), alEstado: e => estados.push(e) });
+  await espera(30);
+  assert.deepEqual(vistos, [{ t: 'hola', id: 'movil-1', nombre: 'Ana' }]);
+  assert.deepEqual(recibidos, [{ hola: 'Ana' }]);
+  inv.enviar({ voto: 'j2' });
+  await espera(10);
+  assert.deepEqual(mensajes, [['movil-1', { voto: 'j2' }]]);
+  assert.ok(estados.includes('conectado'));
+
+  // Se cae la conexión (el móvil se bloquea, cambia de red…): vuelve a entrar con el mismo id.
+  r.peers.get('sala-X').conns.forEach(c => c.close());
+  await espera(150);
+  assert.equal(vistos.length, 2);
+  assert.equal(vistos[1].id, 'movil-1');
+  assert.ok(inv.conectado());
+  assert.equal(host.clientes().length, 1);
+  inv.cerrar(); host.cerrar();
+});
+
+test('el anfitrión se recarga con el mismo código y los invitados vuelven', async () => {
+  const r = red();
+  let holas = 0;
+  const abrir = () => Sala.anfitrion({ id: 'sala-Y', transporte: r.transporte, tiempos: T, alHola: () => holas++ });
+  let host = abrir();
+  const inv = Sala.invitado({ destino: 'sala-Y', id: 'm1', transporte: r.transporte, tiempos: T });
+  await espera(30);
+  assert.equal(holas, 1);
+  host.cerrar();
+  host = abrir();
+  await espera(250);
+  assert.equal(holas, 2);
+  assert.ok(inv.conectado());
+  inv.cerrar(); host.cerrar();
+});
+
+test('si el código está ocupado (otra pestaña), espera y lo reintenta', async () => {
+  const r = red(), estados = [];
+  const a = Sala.anfitrion({ id: 'sala-Z', transporte: r.transporte, tiempos: T });
+  await espera(10);
+  const b = Sala.anfitrion({ id: 'sala-Z', transporte: r.transporte, tiempos: T, alEstado: e => estados.push(e) });
+  await espera(20);
+  assert.ok(estados.includes('ocupada'));
+  a.cerrar();
+  await espera(80);
+  assert.equal(estados.at(-1), 'lista');
+  b.cerrar();
+});
+
+test('la misma id desde otra pestaña sustituye a la vieja, que se queda quieta', async () => {
+  const r = red(), est1 = [];
+  const host = Sala.anfitrion({ id: 'sala-W', transporte: r.transporte, tiempos: T });
+  const p1 = Sala.invitado({ destino: 'sala-W', id: 'm1', transporte: r.transporte, tiempos: T, alEstado: e => est1.push(e) });
+  await espera(30);
+  const p2 = Sala.invitado({ destino: 'sala-W', id: 'm1', transporte: r.transporte, tiempos: T });
+  await espera(60);
+  assert.ok(est1.includes('fuera'));
+  assert.equal(host.clientes().length, 1);
+  await espera(150);
+  assert.ok(p2.conectado());
+  assert.ok(!p1.conectado());
+  p1.cerrar(); p2.cerrar(); host.cerrar();
+});
+
+test('expulsar: el invitado no vuelve a entrar solo', async () => {
+  const r = red(), est = [];
+  let holas = 0;
+  const host = Sala.anfitrion({ id: 'sala-V', transporte: r.transporte, tiempos: T, alHola: () => holas++ });
+  const inv = Sala.invitado({ destino: 'sala-V', id: 'm1', transporte: r.transporte, tiempos: T, alEstado: e => est.push(e) });
+  await espera(30);
+  host.expulsar('m1');
+  await espera(200);
+  assert.equal(est.at(-1), 'expulsado');
+  assert.equal(holas, 1);
+  inv.cerrar(); host.cerrar();
+});
+
+test('invitado sin latidos del anfitrión: da la conexión por perdida y reintenta', async () => {
+  const r = red();
+  let holas = 0;
+  const host = Sala.anfitrion({ id: 'sala-U', transporte: r.transporte, tiempos: { ...T, latido: 10000 }, alHola: () => holas++ });
+  const inv = Sala.invitado({ destino: 'sala-U', id: 'm1', transporte: r.transporte, tiempos: T });
+  await espera(30);
+  assert.equal(holas, 1);
+  await espera(250); // el anfitrión no late: el invitado se va y vuelve a entrar
+  assert.ok(holas >= 2);
+  inv.cerrar(); host.cerrar();
+});
+
+test('pantalla de ayuda: el anfitrión se conecta a ella y vuelve a hacerlo si se recarga', async () => {
+  const r = red(), holas = [], salidas = [];
+  const host = Sala.anfitrion({ id: 'sala-H', transporte: r.transporte, tiempos: T, alHola: (c, h) => { holas.push(h); host.enviar(c.id, { estado: 1 }); }, alSalir: c => salidas.push(c.id) });
+  const abrir = (rec) => Sala.pantalla({ id: 'ayuda-Q', idDispositivo: 'tele', hola: () => ({ pantalla: true }), transporte: r.transporte, tiempos: T, alMensaje: m => rec.push(m) });
+  let rec = [];
+  let pan = abrir(rec);
+  await espera(10);
+  host.conectarA('ayuda-Q');
+  await espera(40);
+  assert.deepEqual(holas, [{ t: 'hola', id: 'tele', pantalla: true }]);
+  assert.deepEqual(rec, [{ estado: 1 }]);
+
+  // La pantalla se recarga: el anfitrión lo nota y se vuelve a conectar.
+  pan.cerrar();
+  await espera(30);
+  assert.deepEqual(salidas, ['tele']);
+  rec = [];
+  pan = abrir(rec);
+  await espera(250);
+  assert.equal(holas.length, 2);
+  assert.deepEqual(rec, [{ estado: 1 }]);
+
+  // Soltarla: deja de intentarlo.
+  host.soltar('ayuda-Q');
+  await espera(20);
+  pan.cerrar();
+  await espera(150);
+  assert.equal(holas.length, 2);
+  host.cerrar();
+});
+
+test('pantalla de ayuda que aún no está abierta: el anfitrión espera a que aparezca', async () => {
+  const r = red();
+  let holas = 0;
+  const host = Sala.anfitrion({ id: 'sala-G', transporte: r.transporte, tiempos: T, alHola: () => holas++ });
+  host.conectarA('ayuda-G');
+  await espera(80);
+  assert.equal(holas, 0);
+  const pan = Sala.pantalla({ id: 'ayuda-G', idDispositivo: 'tablet', transporte: r.transporte, tiempos: T });
+  await espera(200);
+  assert.equal(holas, 1);
+  pan.cerrar(); host.cerrar();
+});

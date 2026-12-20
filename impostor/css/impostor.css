@@ -179,3 +179,43 @@ main.wrap{padding-top:18px;padding-bottom:calc(120px + env(safe-area-inset-botto
 .hoja-l>*{display:flex;align-items:center;justify-content:space-between;min-height:48px;padding:0 14px;border-radius:var(--radius);background:var(--soft);font-weight:700;color:var(--ink);text-decoration:none;font-size:16px;text-align:left}
 .hoja .sec{width:100%}
 #toast{position:fixed;left:50%;top:calc(66px + env(safe-area-inset-top));transform:translateX(-50%);background:var(--ink);color:var(--bg);font-weight:800;padding:10px 18px;border-radius:99px;z-index:40;animation:pop .3s;max-width:90vw;text-align:center}
+
+/* Varios móviles */
+.pila-2{grid-template-columns:1fr 1fr;margin-top:10px}
+.disp{flex:none;font-size:12px;font-weight:800;color:var(--mute);background:var(--soft);border-radius:6px;padding:2px 7px;margin-left:auto}
+.fila .disp{margin-right:4px}
+.disp.on{color:var(--verde)}
+.disp.off{color:var(--bad)}
+.conectar{margin-top:14px;padding:4px 14px 14px}
+.conectar .et{margin-top:12px}
+.qr-c{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.qr{background:#fff;border-radius:var(--radius);padding:6px;width:min(46vw,190px);flex:none;line-height:0}
+.qr svg{width:100%;height:auto}
+.qr-c.grande{flex-direction:column;justify-content:center;margin:18px 0}
+.qr-c.grande .qr{width:min(76vw,340px)}
+.codigo-g{display:grid;margin:0}
+.codigo-g small{font-weight:700;color:var(--mute);font-size:14px}
+.codigo-g b{font:400 clamp(34px,10vw,52px)/1.1 var(--font-display);letter-spacing:.08em}
+.qr-c.grande .codigo-g{text-align:center}
+.codigo-f{display:flex;gap:8px;margin:8px 0}
+.codigo-in{flex:1;min-width:0;min-height:56px;border:2px solid var(--ink);border-radius:var(--radius);padding:0 12px;background:var(--card);color:var(--ink);font:400 28px var(--font-display);letter-spacing:.12em;text-transform:uppercase;text-align:center}
+.codigo-in::placeholder{color:var(--mute);opacity:.6;letter-spacing:.04em}
+.ok-t{font-weight:800;color:var(--verde);margin:4px 0 10px}
+.faltan{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.faltan li{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:var(--radius-lg);padding:6px 10px 6px 6px;min-height:56px}
+.faltan .busto{--s:40px}
+.faltan .fila-n{font-size:17px;flex:1;min-width:0}
+.faltan .disp{margin-left:0}
+.conex{position:sticky;top:calc(56px + env(safe-area-inset-top));z-index:4;background:var(--bad);color:#fff;font-weight:800;text-align:center;padding:8px 16px;font-size:15px}
+.conex-t.sin-anfitrion,.conex-t.expulsado,.conex-t.fuera{color:var(--bad)}
+
+/* Pantalla de ayuda: la partida en grande para que la vea toda la mesa */
+.es-ayuda main.wrap{max-width:1100px}
+.es-ayuda .tit{font-size:clamp(36px,6vw,72px)}
+.es-ayuda .sub{font-size:clamp(17px,2.2vw,26px)}
+.es-ayuda .busto.grande{--s:min(40vh,320px)}
+.es-ayuda .rueda-p{height:min(50vh,420px)}
+.es-ayuda .sus{flex-basis:clamp(120px,14vw,190px)}
+.es-ayuda .ranks{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:0 18px}
+.es-ayuda #tmp .tmp-t{font-size:clamp(30px,5vw,56px)}
+.guia .qr-c{margin:18px 0}

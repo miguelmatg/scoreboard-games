@@ -1,0 +1,6 @@
+/* Lector de QR (assets/js/escaner.js): la cámara a pantalla completa con un aviso y «Cerrar». */
+.escaner{border:0;padding:16px;margin:0;width:100%;max-width:none;height:100%;max-height:none;background:#000;color:#fff;display:grid;grid-template-rows:1fr auto auto;gap:12px}
+.escaner::backdrop{background:#000}
+.escaner video{width:100%;height:100%;object-fit:cover;border-radius:14px;background:#111;min-height:0}
+.escaner-t{margin:0;text-align:center;font-weight:700;font-size:17px}
+.escaner .sec{color:#fff;border-color:#fff;min-height:52px}

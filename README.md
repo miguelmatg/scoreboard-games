@@ -7,7 +7,7 @@ Marcadores para juegos de mesa y de cartas, pensados para usarlos en el móvil d
 | Juego | Carpeta | Qué hace |
 | --- | --- | --- |
 | Pili Pili | [`pili-pili/`](pili-pili/) | Configura la mesa (jugadores, orden, sentido de giro, límite de chilis) y guía cada ronda: misión, apuestas jugador a jugador y bazas una a una. Calcula los chilis, incluidas las misiones que los cambian (Descarte de pilis, Primera y última, Números malditos y Pareja). |
-| El Impostor | [`impostor/`](impostor/) | Juego de fiesta en un móvil: cada uno hace su sospechoso, ve su papel pasando el móvil, dice una palabra y vota en la rueda de reconocimiento. Con pista, varios impostores, última oportunidad, temporizadores y estadísticas. |
+| El Impostor | [`impostor/`](impostor/) | Juego de fiesta con un móvil o uno cada uno (QR o código) y pantalla de ayuda: cada uno hace su sospechoso, ve su papel, dice una palabra y vota en la rueda de reconocimiento. Con pista, varios impostores, última oportunidad, temporizadores y estadísticas. |
 
 ## Estructura
 
@@ -20,11 +20,15 @@ assets/                 Común a todos los juegos
   img/palotes.svg       Icono de la home
   css/countdown.css     Estilos de la cuenta atrás
   css/temporizador.css  Estilos del temporizador en línea
+  css/escaner.css       Estilos del lector de QR
   css/exit.css          Confirmación al salir al menú
   js/core.js            Utilidades (SB): $, esc, toast, guardado en localStorage, partidas a medias
   js/exit.js            Salir de un juego al menú (SB.exitToMenu)
   js/countdown.js       Cuenta atrás a pantalla completa con sonidos
   js/temporizador.js    Temporizador en línea hacia una hora fija (sobrevive a recargar)
+  js/sala.js            Sala de varios móviles con PeerJS: código, latidos y reconexión (con tests)
+  js/escaner.js         Lector de QR dentro de la página (BarcodeDetector o jsQR)
+  vendor/               Librerías de terceros con sus licencias (PeerJS, qrcode-generator, jsQR)
   js/home.js            Pinta el listado a partir del catálogo
 pili-pili/              Un juego por carpeta, colgando de la raíz
   index.html            Página del juego
