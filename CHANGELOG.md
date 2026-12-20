@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.5.0](https://github.com/miguelmatg/scoreboard-games/compare/scoreboard-games-v1.4.0...scoreboard-games-v1.5.0) (2026-12-20)
+
+
+### Novedades
+
+* **impostor:** avatares montados con el kit de dibujos ([a56b2ff](https://github.com/miguelmatg/scoreboard-games/commit/a56b2ff39a3604fda86b1218d9d052a9b046a30e))
+* **impostor:** El Impostor en un solo móvil ([53405e7](https://github.com/miguelmatg/scoreboard-games/commit/53405e75f2af6afe595c7aa9eeaa4575115ee99d))
+* **impostor:** juego en un solo móvil ([a2e6492](https://github.com/miguelmatg/scoreboard-games/commit/a2e64921658d90499a2afc34feba1db62e97ec25))
+* **impostor:** máquina de estados de la partida y estadísticas ([74f84d7](https://github.com/miguelmatg/scoreboard-games/commit/74f84d7e6311165073b07fb524140bfa25550102))
+* **impostor:** palabras y pistas en 9 categorías ([c5faf44](https://github.com/miguelmatg/scoreboard-games/commit/c5faf44214b32a22ea4371535e034f9310714213))
+* **impostor:** reglas del juego con tests ([57f7517](https://github.com/miguelmatg/scoreboard-games/commit/57f751792542fe33f6081cb2dd1d2a5f26493df4))
+
 ## [1.4.0](https://github.com/miguelmatg/scoreboard-games/compare/scoreboard-games-v1.3.0...scoreboard-games-v1.4.0) (2026-12-20)
 
 
