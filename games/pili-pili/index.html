@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#a3140f">
+<title>Marcador Pili Pili</title>
+<meta name="description" content="Marcador paso a paso para el juego de cartas Pili Pili: configura la mesa y guía cada ronda con misión, apuestas y bazas.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/css/base.css">
+<link rel="stylesheet" href="css/pili-pili.css">
+</head>
+<body>
+<header>
+ <div class="wrap">
+  <div class="top">
+   <a class="brand" href="../../" title="Todos los juegos"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M24 6c2 0 4 1 4 3-3 0-5 2-5 4" stroke="#4caf50" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M23 13c6 1 9 6 7 12-3 8-13 12-22 10 9-3 13-9 12-15 0-4 1-7 3-7z" fill="#ff3b2f"/></svg>Pili Pili</a>
+   <button class="ghost" id="menuBtn">Menú</button>
+  </div>
+  <p id="stepLbl"></p>
+  <h1 id="title"></h1>
+  <div id="misTag" class="hide"></div>
+  <div class="dots" id="dots"></div>
+ </div>
+</header>
+
+<main class="wrap"><div id="stage">
+
+<section id="sNames">
+ <p class="hint">Escribe los nombres en el orden en que estáis sentados, siguiendo la mesa. Toca un círculo para cambiar su color.</p>
+ <form class="addrow" id="addForm">
+  <input id="newName" placeholder="Nombre" autocomplete="off" maxlength="14" enterkeyhint="done">
+  <button class="add" type="submit">Añadir</button>
+ </form>
+ <ul class="list" id="plist"></ul>
+</section>
+
+<section id="sTable" class="hide">
+ <p class="hint" id="tblHint"></p>
+ <div class="table" id="table">
+  <div class="felt"></div>
+  <svg class="ring" id="ring" viewBox="0 0 100 100" aria-hidden="true"><g fill="none" stroke="rgba(255,255,255,.55)" stroke-width="4" stroke-linecap="round"><path d="M50 10A40 40 0 0 1 90 50"/><path d="M50 90A40 40 0 0 1 10 50"/></g><g fill="rgba(255,255,255,.85)"><path d="M90 60l-7-11h14z"/><path d="M10 40l7 11H3z"/></g></svg>
+  <div id="needle"><svg viewBox="0 0 40 80" aria-hidden="true"><path d="M20 4c6 6 9 18 8 32-1 8-4 12-8 12s-7-4-8-12C11 22 14 10 20 4z" fill="#ff3b2f" stroke="#7a0d08" stroke-width="2"/><path d="M17 14c-1 6-1 12 0 18" stroke="#fff" stroke-width="2.5" fill="none" stroke-linecap="round" opacity=".6"/><path d="M20 48v10c0 4 3 6 7 6" stroke="#2f8f3a" stroke-width="5" fill="none" stroke-linecap="round"/><circle cx="20" cy="40" r="4" fill="#ffb703"/></svg></div>
+  <div id="seats"></div>
+ </div>
+ <div id="tblExtra"></div>
+</section>
+
+<section id="sLimit" class="hide">
+ <p class="hint">La partida se acaba cuando alguien llega a este número de chilis. Gana quien tenga menos.</p>
+ <div class="lims" id="lims"></div>
+ <p class="note">El reglamento de la caja dice 7. En Board Game Arena se juega a 6.</p>
+</section>
+
+<section id="sRound" class="hide">
+ <div class="intro">
+  <div class="big" id="rBig">1</div>
+  <div class="who" id="rWho"></div>
+  <div class="picker hide" id="rPick"></div>
+  <div class="cards"><div>Cartas por jugador<small>El número de abajo a la izquierda de la misión.</small></div><div class="stp"><button id="cM" aria-label="Menos cartas">−</button><b id="cV">5</b><button id="cP" aria-label="Más cartas">+</button></div></div>
+ </div>
+</section>
+
+<section id="sMission" class="hide">
+ <p class="hint">Elige la carta que ha salido. Solo están las que cambian los chilis; con cualquier otra, pulsa «Otra carta o sin misión».</p>
+ <div class="mgrid" id="mList"></div>
+</section>
+
+<section id="sBet" class="hide">
+ <div class="strip" id="betStrip"></div>
+ <div id="betTurn"></div>
+</section>
+
+<section id="sPlay" class="hide">
+ <div id="playMis"></div>
+ <div id="playBody"></div>
+</section>
+<div id="big" class="hide" role="status"></div>
+
+<section id="sResult" class="hide">
+ <div id="winBox" class="hide"></div>
+ <div class="res" id="resRows"></div>
+ <div id="stats"></div>
+ <button class="copy" id="copyBtn">Copiar resultado para WhatsApp</button>
+</section>
+
+<section id="sEdit" class="hide">
+ <p class="hint">Cambia lo que haga falta y pulsa «Guardar cambios».</p>
+ <div id="edBody"></div>
+</section>
+
+</div></main>
+<div id="confetti"></div>
+
+<footer><div class="wrap"><p id="why" class="hide"></p><div class="row"><button class="back" id="backBtn">Atrás</button><button class="next" id="nextBtn">Siguiente</button></div></div></footer>
+<div id="toast" class="hide" role="status"></div>
+
+<dialog id="menu">
+ <div class="wl"><div>Pantalla siempre encendida<small id="wlState">Evita que el móvil se apague mientras jugáis.</small></div><button class="sw" id="wlBtn" role="switch" aria-checked="false" aria-label="Pantalla siempre encendida"></button></div>
+ <div id="histWrap"><h2 style="margin-top:16px">Historial</h2><div class="scroll" id="hist"></div></div>
+ <div class="col">
+  <button class="s" id="mEdit">Corregir la última ronda</button>
+  <button class="s" id="mCopy">Copiar resultado</button>
+  <button class="s" id="mUndo">Borrar la última ronda</button>
+  <button class="r" id="mAgain">Nueva partida con la misma mesa</button>
+  <button class="s" id="mReset">Cambiar jugadores, mesa o límite</button>
+  <a class="s" href="../../">Ver todos los juegos</a>
+  <button class="s" id="mClose">Cerrar</button>
+ </div>
+</dialog>
+<dialog id="copyDlg">
+ <h2>Copia este texto</h2>
+ <p class="hint">Mantén pulsado el texto, selecciónalo todo y cópialo.</p>
+ <textarea id="copyTxt" readonly></textarea>
+ <div class="col"><button class="s" id="copyClose">Cerrar</button></div>
+</dialog>
+
+<script src="../../assets/js/core.js"></script>
+<script src="js/rules.js"></script>
+<script src="js/icons.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

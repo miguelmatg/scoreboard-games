@@ -41,7 +41,8 @@ jobs:
       - name: Prepare site
         run: |
           mkdir -p _site
-          cp -r index.html .nojekyll pili-pili _site/
+          cp -r index.html .nojekyll assets games _site/
+          rm -rf _site/games/_plantilla
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site

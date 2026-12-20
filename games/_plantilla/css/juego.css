@@ -1,0 +1,6 @@
+/* Estilos propios del juego. Colores y utilidades comunes: assets/css/base.css. */
+header{background:var(--deep);color:#fff;padding:12px 0 18px;border-radius:0 0 26px 26px}
+header h1{font-size:34px;margin-top:6px}
+.home{color:#fff;opacity:.85;text-decoration:none;font-weight:700;font-size:15px}
+main.wrap{padding-top:16px;padding-bottom:40px}
+#toast{position:fixed;left:50%;top:14px;transform:translateX(-50%);background:var(--ink);color:var(--bg);font-weight:800;padding:10px 18px;border-radius:99px;z-index:40;animation:pop .3s}
