@@ -8,7 +8,7 @@
  *     (sin vocales ni caracteres que se confundan) y lo enseña con un QR.
  *   - Cada móvil invitado tiene un id fijo (localStorage) y, al entrar, manda `hola` con él: si
  *     se le cae la conexión o recarga, vuelve a entrar solo y el anfitrión lo reconoce.
- *   - Latidos cada 3 s en los dos sentidos; tras 12 s sin oír al otro, se da por ido y el
+ *   - Latidos cada 3 s en los dos sentidos; tras 20 s sin oír al otro, se da por ido y el
  *     invitado reintenta con esperas cada vez más largas.
  *   - El anfitrión manda: los invitados solo piden cosas y él decide.
  *
@@ -24,7 +24,10 @@
  */
 const Sala = (() => {
   const LETRAS = 'BCDFGHJKMNPQRSTVWXZ23456789', LARGO = 6;
-  const TIEMPOS = { latido: 3000, sinLatido: 12000, ocupada: 4000, abrir: 10000, maxEspera: 10000 };
+  /* sinLatido: con la pantalla apagada o la pestaña en segundo plano, el navegador retrasa los
+     temporizadores; 20 s dan margen antes de dar a alguien por ido. abrir: lo que se espera a
+     que se abra una conexión (en redes lentas, WebRTC puede tardar). */
+  const TIEMPOS = { latido: 3000, sinLatido: 20000, ocupada: 4000, abrir: 20000, maxEspera: 10000 };
 
   function nuevoCodigo() {
     const n = new Uint32Array(LARGO);

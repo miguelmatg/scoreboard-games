@@ -211,12 +211,12 @@ main.wrap{padding-top:18px;padding-bottom:calc(120px + env(safe-area-inset-botto
 .conex-t.sin-anfitrion,.conex-t.expulsado,.conex-t.fuera{color:var(--bad)}
 
 /* Pantalla de ayuda: la partida en grande para que la vea toda la mesa */
-.es-ayuda main.wrap{max-width:1100px}
+.es-ayuda main.wrap,.es-ayuda .cab .wrap{max-width:min(1500px,96vw)}
 .es-ayuda .tit{font-size:clamp(36px,6vw,72px)}
 .es-ayuda .sub{font-size:clamp(17px,2.2vw,26px)}
 .es-ayuda .busto.grande{--s:min(40vh,320px)}
-.es-ayuda .rueda-p{height:min(50vh,420px)}
-.es-ayuda .rueda-f{--sus-w:clamp(120px,14vw,190px)}
+.es-ayuda .rueda-f{--sus-w:clamp(110px,min(16vw,calc((100vh - 400px) / 2.35)),220px);justify-content:center;padding:28px 40px 0}
+.es-ayuda .rueda{overflow:hidden}
 .es-ayuda .ranks{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:0 18px}
 .es-ayuda #tmp .tmp-t{font-size:clamp(30px,5vw,56px)}
 .guia .qr-c{margin:18px 0}
@@ -242,7 +242,35 @@ main.wrap{padding-top:18px;padding-bottom:calc(120px + env(safe-area-inset-botto
    peinados oscuros sobre la pared oscura. */
 @media (prefers-color-scheme:dark){
  :root:not([data-theme=light]) .busto,:root:not([data-theme=light]) .mini button svg{background:radial-gradient(circle at 50% 28%,#7a8088 0,#454a50 45%,#24282c 80%)}
- :root:not([data-theme=light]) .rueda-f::before{content:"";position:absolute;inset:0 0 0 24px;z-index:1;pointer-events:none;background:radial-gradient(ellipse 48% 120px at 50% 70px,rgb(255 244 220/.34),rgb(255 244 220/.1) 60%,transparent 100%) 0 0/var(--sus-w,120px) 100% repeat-x}
+ :root:not([data-theme=light]) .sus::before{content:"";position:absolute;left:-8%;right:-8%;top:-4%;height:62%;z-index:-1;pointer-events:none;background:radial-gradient(ellipse 50% 60% at 50% 36%,rgb(255 244 220/.34),rgb(255 244 220/.1) 60%,transparent 100%)}
  :root:not([data-theme=light]) :is(.ficha-v,.ficha-poli,.rev-p){--pared-fondo:#33383d;--pared-raya:#454b51}
  :root:not([data-theme=light]) :is(.ficha-v,.ficha-poli,.rev-p)::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse 45% 60% at 50% 18%,rgb(255 244 220/.22),transparent 70%)}
 }
+
+/* La pared sigue la altura de los sospechosos (el dibujo es 200 × 470). */
+.rueda-p{height:calc(var(--sus-w,120px) * 2.35)}
+
+/* Pantalla de ayuda en horizontal: la rueda a todo lo ancho y el resto al lado */
+@media (orientation:landscape){
+ .es-ayuda main.wrap{padding-bottom:40px}
+ .es-ayuda[data-p=palabras] #app,.es-ayuda[data-p=oportunidad] #app{display:grid;grid-template-columns:auto 1fr;gap:0 40px;align-items:start}
+ .es-ayuda[data-p=palabras] #app>.tit,.es-ayuda[data-p=palabras] #app>.sub,.es-ayuda[data-p=palabras] #app>.chip-l,.es-ayuda[data-p=oportunidad] #app>.tit,.es-ayuda[data-p=oportunidad] #app>.sub{grid-column:1/-1}
+ .es-ayuda[data-p=palabras] .centro,.es-ayuda[data-p=oportunidad] .centro{grid-row:span 3}
+ .es-ayuda .orden{font-size:18px}
+ .es-ayuda .orden .busto{--s:44px}
+ .es-ayuda .ranks{grid-template-columns:repeat(5,minmax(0,1fr))}
+ .es-ayuda .guia .qr-c{position:fixed;right:2vw;bottom:2vh;background:var(--card);padding:10px 16px;border-radius:var(--radius-lg);box-shadow:var(--shadow)}
+ .es-ayuda .guia .qr{width:min(16vw,170px)}
+}
+
+/* La mesa: los jugadores en círculo, en el orden en que se sientan */
+.mesa{position:relative;width:min(100%,340px);aspect-ratio:1;margin:4px auto 8px}
+.mesa-r{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.mesa-r circle{fill:none;stroke:var(--line);stroke-width:1.4;stroke-dasharray:3 3}
+.mesa-r path{fill:var(--mute)}
+.mesa-c{position:absolute;inset:32%;display:grid;place-items:center;text-align:center;font-size:14px;font-weight:700;color:var(--mute);margin:0;text-wrap:balance}
+.silla{position:absolute;transform:translate(-50%,-50%);background:none;display:flex;flex-direction:column;align-items:center;padding:2px;min-height:0;width:78px;border-radius:14px}
+.silla .busto{--s:52px;transition:transform .2s var(--ease-out),box-shadow .2s;box-shadow:0 0 0 2px var(--line)}
+.silla .nm{font-size:13px;font-weight:800;max-width:76px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:var(--bg);border-radius:6px;padding:0 6px;margin-top:3px}
+.silla.on .busto{transform:scale(1.15);box-shadow:0 0 0 4px var(--accent)}
+.silla.on .nm{background:var(--accent);color:var(--on-accent)}

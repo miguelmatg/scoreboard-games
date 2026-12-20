@@ -13,8 +13,11 @@
  *
  * Guardado local:
  *   impostor-v1         la partida del anfitrión (ImpostorEstado + sala: { otros, ayuda, codigo, ayudaCodigo })
- *   impostor-movil-v1   el invitado: { v, codigo, activo, jugadores: [{ k, nombre, avatar }], papeles }
- *   impostor-ayuda-v1   la pantalla de ayuda: { codigo, activo }
+ *   impostor-movil-v1   el invitado: { v, codigo, activo, disp, jugadores: [{ k, nombre, avatar }], papeles }
+ *   impostor-ayuda-v1   la pantalla de ayuda: { codigo } (se reutiliza para que el anfitrión la encuentre)
+ * Qué es cada pestaña (anfitrión, invitado o ayuda) y su id van en sessionStorage, por pestaña:
+ * así, con dos pestañas abiertas en el mismo navegador (o al recargar una), ninguna se convierte
+ * en la otra ni se pelean por el mismo id. Solo el invitado vuelve solo al reabrir el navegador.
  *   impostor-dispositivo  id fijo de este móvil, para que el anfitrión lo reconozca al volver
  * Lo que solo es de la pantalla (quién tiene el móvil, si se está mirando el papel) vive en V y
  * no se guarda: al recargar, nunca se ve un papel destapado.
@@ -29,9 +32,12 @@ const GSTORE = SB.store('impostor-movil-v1'), AYSTORE = SB.store('impostor-ayuda
 const MAX_JUGADORES = N.MAX_JUGADORES;
 const SALA0 = { otros: false, ayuda: false, codigo: null, ayudaCodigo: null };
 
-/* Id fijo de este móvil. */
-let DISP = DSTORE.load();
-if (typeof DISP !== 'string' || !DISP) DSTORE.save(DISP = 'd' + Math.random().toString(36).slice(2, 12));
+/* Lo de esta pestaña: sobrevive a recargarla, pero no se comparte con otras. */
+const PESTANA = {
+  leer: k => { try { return sessionStorage.getItem(k); } catch (e) { return null; } },
+  poner: (k, v) => { try { if (v == null) sessionStorage.removeItem(k); else sessionStorage.setItem(k, v); } catch (e) { /* sin almacenamiento */ } },
+};
+const nuevoDisp = () => 'd' + Math.random().toString(36).slice(2, 12);
 
 /* ---------- Qué es este móvil ---------- */
 const params = new URLSearchParams(location.search);
@@ -46,16 +52,28 @@ let G = GSTORE.load();
 if (!G || G.v !== 1) G = null;
 let AY = AYSTORE.load();
 
-let MODO = 'anfitrion';
+let MODO = PESTANA.leer('impostor-modo');
 if (salaUrl) {
-  G = { v: 1, codigo: salaUrl, jugadores: G?.jugadores || [], papeles: G?.codigo === salaUrl ? G.papeles : null, activo: true };
-  GSTORE.save(G); MODO = 'invitado';
+  G = { v: 1, codigo: salaUrl, disp: G?.codigo === salaUrl ? G.disp : null, jugadores: G?.jugadores || [], papeles: G?.codigo === salaUrl ? G.papeles : null, activo: true };
+  MODO = 'invitado';
 } else if (ayudaUrl) {
   // QR de una pantalla de ayuda leído con la cámara del móvil de la partida.
   P.sala = { ...P.sala, ayuda: true, ayudaCodigo: ayudaUrl };
   STORE.save(P);
-} else if (G?.activo) MODO = 'invitado';
-else if (AY?.activo) MODO = 'ayuda';
+  MODO = 'anfitrion';
+} else if (!['anfitrion', 'invitado', 'ayuda'].includes(MODO)) MODO = G?.activo ? 'invitado' : 'anfitrion';
+if (MODO === 'invitado' && !G) MODO = 'anfitrion';
+if (MODO === 'ayuda' && !Sala.limpiarCodigo(AY?.codigo)) MODO = 'anfitrion';
+PESTANA.poner('impostor-modo', MODO);
+
+/* Id de este móvil para la sala: fijo en la pestaña. El invitado lo guarda también con su
+   partida, para volver con el mismo si se reabre el navegador. */
+let DISP = PESTANA.leer('impostor-disp');
+if (MODO === 'invitado') DISP = G.disp || DISP || DSTORE.load() || nuevoDisp();
+if (typeof DISP !== 'string' || !DISP) DISP = nuevoDisp();
+PESTANA.poner('impostor-disp', DISP);
+if (MODO === 'invitado' && G.disp !== DISP) G.disp = DISP;
+if (MODO === 'invitado') GSTORE.save(G);
 if (MODO !== 'anfitrion') P = E.nueva(CATS); // se llena con lo que mande el anfitrión
 document.body.classList.add('es-' + MODO);
 
@@ -142,7 +160,8 @@ const etiqueta = j => (j.disp ? `<small class="disp ${conectado(j.disp) ? 'on' :
 
 /* Rueda de reconocimiento: los sospechosos sobre la pared del kit. Con `tocar`, se pueden elegir. */
 function rueda(ids, { tocar = false, sel = null, sellos = {}, nombres = true } = {}) {
-  const w = ids.length * 200 + 80;
+  // En la pantalla de ayuda la pared ocupa todo el ancho (los sospechosos van centrados).
+  const w = MODO === 'ayuda' ? 4000 : ids.length * 200 + 80;
   return `<div class="rueda${tocar ? ' toca' : ''}${sel ? ' hay' : ''}"><div class="rueda-f">
   <svg class="rueda-p" viewBox="0 0 ${w} 470" aria-hidden="true">${A.pared(w)}</svg>
   ${ids.map(id => {
@@ -232,17 +251,30 @@ function bloqueAyuda() {
 
 P_.jugadores = () => {
   const n = P.jugadores.length;
-  return `${titulo('Los sospechosos', 'En el orden en que estáis sentados. Toca a uno para cambiar su ficha.')}
-  <ol class="lista">${P.jugadores.map((j, i) => `<li>
+  return `${titulo('Los sospechosos', n > 1 ? 'Colocadlos como estáis sentados: toca a dos para cambiarlos de sitio.' : 'Añade a quien juega en este móvil.')}
+  ${mesa()}
+  <h3 class="et">Fichas</h3>
+  <ol class="lista">${P.jugadores.map(j => `<li>
    <button class="fila" data-a="editar" data-id="${j.id}">${busto(j.id)}<span class="fila-n">${esc(j.nombre)}</span>${etiqueta(j)}</button>
-   <button class="ic" data-a="subir" data-id="${j.id}" aria-label="Subir a ${esc(j.nombre)}" ${i === 0 ? 'disabled' : ''}>↑</button>
-   <button class="ic" data-a="bajar" data-id="${j.id}" aria-label="Bajar a ${esc(j.nombre)}" ${i === n - 1 ? 'disabled' : ''}>↓</button>
    <button class="ic x" data-a="quitar" data-id="${j.id}" aria-label="Quitar a ${esc(j.nombre)}">×</button></li>`).join('')}</ol>
   ${n < MAX_JUGADORES ? boton('nuevo', '+ Añadir sospechoso en este móvil', 'sec ancho') : ''}
   ${bloqueOtros()}${bloqueAyuda()}
   ${n < R.MIN_JUGADORES ? `<p class="nota">Hacen falta al menos ${R.MIN_JUGADORES} jugadores (faltan ${R.MIN_JUGADORES - n}).</p>` : ''}
   ${barra(boton('ir:ajustes', 'Siguiente: ajustes', 'pri', n < R.MIN_JUGADORES ? 'disabled' : ''))}`;
 };
+
+/* La mesa, como en Pili Pili: todos en círculo en el orden en que se sientan (en el sentido de
+   las agujas del reloj). Se toca a uno y luego a otro para cambiarlos de sitio. */
+function mesa() {
+  const l = P.jugadores, n = l.length;
+  if (n < 2) return '';
+  const R = n > 6 ? 40 : 37;
+  return `<div class="mesa" role="group" aria-label="Orden de la mesa">
+   <svg class="mesa-r" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="${R}" /><path d="M${50 + R * Math.cos(-0.9)} ${50 + R * Math.sin(-0.9)}l-1 -6 6 2z"/></svg>
+   <p class="mesa-c">${V.cambio ? `Ahora toca a quien se cambia con ${nombre(V.cambio)}` : 'Toca a dos para cambiarlos de sitio'}</p>
+   ${l.map((j, i) => { const a = (-90 + (i * 360) / n) * Math.PI / 180; return `<button class="silla${V.cambio === j.id ? ' on' : ''}" style="left:${(50 + R * Math.cos(a)).toFixed(2)}%;top:${(50 + R * Math.sin(a)).toFixed(2)}%" data-a="silla" data-id="${j.id}" aria-pressed="${V.cambio === j.id}" aria-label="${esc(j.nombre)}, sitio ${i + 1}">${busto(j.id)}<span class="nm">${esc(j.nombre)}</span></button>`; }).join('')}
+  </div>`;
+}
 
 /* Lo mismo, a mitad de partida (desde el menú). */
 P_.conexiones = () => `${titulo('Móviles y pantalla de ayuda', E.enCurso(P) ? 'Quien se una ahora entra en la siguiente ronda. Si se cae un móvil, vuelve solo al abrir otra vez El Impostor.' : '')}
@@ -596,7 +628,7 @@ function sonidosCambio(a, b) {
 
 /* ---------- Red: anfitrión ---------- */
 const HOST = (() => {
-  let sala = null, codigo = null, estado = '', ayuda = null, destino = null;
+  let sala = null, codigo = null, estado = '', ayuda = null, destino = null, avisada = null;
   const pendientes = new Map(); // móviles que llegaron con la ronda en marcha
   const papelEnviado = new Map();
   const activa = () => MODO === 'anfitrion' && (P.sala.otros || P.sala.ayuda);
@@ -626,7 +658,9 @@ const HOST = (() => {
     papelEnviado.delete(c.id);
     if (h.pantalla) {
       if (!c.destino || c.destino !== destino) { sala.expulsar(c.id); return; }
-      ayuda = c.id; toast('Pantalla de ayuda conectada'); S.efecto('entra');
+      ayuda = c.id;
+      // Solo se avisa la primera vez: si vuelve tras un corte, sin ruido.
+      if (avisada !== destino) { avisada = destino; toast('Pantalla de ayuda conectada'); S.efecto('entra'); }
       enviarEstado(c); pintar(); return;
     }
     if (!P.sala.otros) { sala.enviar(c.id, { t: 'cerrada' }); setTimeout(() => sala?.expulsar(c.id), 200); return; }
@@ -840,7 +874,6 @@ function guardarFicha() {
   ir('jugadores');
 }
 const cambiaJugadores = fn => { const P2 = copia(P); fn(P2); hacer(P2); };
-const mover = (id, d) => cambiaJugadores(P2 => { const l = P2.jugadores, i = l.findIndex(j => j.id === id), k = i + d; if (k >= 0 && k < l.length) [l[i], l[k]] = [l[k], l[i]]; });
 const ajuste = fn => cambiaJugadores(P2 => fn(P2.ajustes));
 const cambiaSala = fn => { const P2 = copia(P); fn(P2.sala); guardar(P2); HOST.actualizar(); pintar(); };
 
@@ -864,7 +897,8 @@ function crearPartida() {
   if (faltan > 0) { V = { p: null, cadena: faltan }; editar(null); } else ir('jugadores');
 }
 function entrarComoInvitado(codigo) {
-  G = { v: 1, codigo, jugadores: G?.jugadores || [], papeles: null, activo: true };
+  G = { v: 1, codigo, disp: null, jugadores: G?.jugadores || [], papeles: null, activo: true };
+  PESTANA.poner('impostor-modo', 'invitado');
   GSTORE.save(G);
   location.replace(base);
 }
@@ -890,14 +924,19 @@ const ACC = {
     ? { texto: 'Apunta al QR de la pantalla de ayuda', alLeer: t => (Sala.codigoDeUrl(t, 'ayuda') ? conectarAyuda(t) : 'Ese QR no es el de una pantalla de ayuda') }
     : { texto: 'Apunta al QR de la partida', alLeer: t => { const c = Sala.codigoDeUrl(t, 'sala'); if (!c) return 'Ese QR no es el de una partida del Impostor'; entrarComoInvitado(c); return true; } }),
   unirme: () => { const c = Sala.limpiarCodigo($('codSala')?.value); if (!c) { toast('Ese código no vale: son 6 letras y números'); return; } entrarComoInvitado(c); },
-  serAyuda: () => { AY = { codigo: Sala.limpiarCodigo(AY?.codigo) || Sala.nuevoCodigo(), activo: true }; AYSTORE.save(AY); location.replace(base); },
-  dejarAyuda: () => { AYSTORE.save({ ...AY, activo: false }); location.replace(base); },
-  salirPartida: () => { GSTORE.save({ ...G, activo: false }); location.replace(base); },
+  serAyuda: () => { AY = { codigo: Sala.limpiarCodigo(AY?.codigo) || Sala.nuevoCodigo() }; AYSTORE.save(AY); PESTANA.poner('impostor-modo', 'ayuda'); location.replace(base); },
+  dejarAyuda: () => { PESTANA.poner('impostor-modo', 'anfitrion'); location.replace(base); },
+  salirPartida: () => { GSTORE.save({ ...G, activo: false }); PESTANA.poner('impostor-modo', 'anfitrion'); location.replace(base); },
   volverAEntrar: () => INV.otraVez(),
   nuevoMio: () => editarMio(null), editarMio: (_, b) => editarMio(b.dataset.k),
   quitarMio: (_, b) => { G.jugadores = G.jugadores.filter(j => j.k !== b.dataset.k); GSTORE.save(G); INV.presentarse(); pintar(); },
   aqui: (_, b) => { aqui.add(b.dataset.id); V = { p: null }; pintar(); },
-  subir: (_, b) => mover(b.dataset.id, -1), bajar: (_, b) => mover(b.dataset.id, 1),
+  silla: (_, b) => {
+    const id = b.dataset.id, otro = V.cambio;
+    if (!otro || otro === id) { V.cambio = otro === id ? null : id; S.efecto('toque'); pintar(); return; }
+    V.cambio = null; S.efecto('entra');
+    cambiaJugadores(P2 => { const l = P2.jugadores, i = l.findIndex(j => j.id === otro), k = l.findIndex(j => j.id === id); if (i >= 0 && k >= 0) [l[i], l[k]] = [l[k], l[i]]; });
+  },
   quitar: (_, b) => {
     const j = J(b.dataset.id);
     if (j?.disp) { HOST.expulsar(j.disp); hacer(N.quitarDispositivo(P, j.disp)); toast('Ese móvil ya no está en la partida'); return; }
@@ -970,20 +1009,40 @@ $('app').addEventListener('keydown', e => {
   if (e.target.id === 'codSala') { e.preventDefault(); ACC.unirme(); }
 });
 
+/* ---------- Pantalla encendida ---------- */
+/* Para que no se bloquee en mitad de la partida (sobre todo la pantalla de ayuda). Está activado
+   por defecto; el navegador lo suelta al cambiar de pestaña y se vuelve a pedir al volver. */
+const LUZ = SB.store('impostor-pantalla');
+let candado = null, luzPedida = LUZ.load() !== false;
+const hayLuz = () => 'wakeLock' in navigator;
+async function luz(on) {
+  luzPedida = on; LUZ.save(on);
+  try {
+    if (on && !candado && hayLuz() && document.visibilityState === 'visible') {
+      candado = await navigator.wakeLock.request('screen');
+      candado.addEventListener('release', () => { candado = null; });
+    } else if (!on && candado) { await candado.release(); candado = null; }
+  } catch (e) { /* sin permiso (p. ej. modo ahorro): se reintenta en el siguiente toque */ }
+}
+document.addEventListener('visibilitychange', () => { if (luzPedida && document.visibilityState === 'visible') luz(true); });
+addEventListener('pointerdown', () => { if (luzPedida && !candado) luz(true); }, { capture: true, passive: true });
+luz(luzPedida);
+
 /* ---------- Menú ---------- */
 const menu = $('menu');
 function pintarMenu() {
   const libre = !E.enCurso(P), sonido = controlesSonido(false), musica = deslizador('musica', 'Música');
   const salir = `<a href="../" data-exit>Salir al menú de juegos</a>`;
+  const pantallaLuz = hayLuz() ? `<button data-m="luz" role="switch" aria-checked="${luzPedida}">Mantener la pantalla encendida <i></i></button>` : '';
   const l = {
     anfitrion: [
       libre ? `<button data-m="jugadores">Jugadores</button><button data-m="ajustes">Ajustes</button>` : '',
       `<button data-m="conexiones">Móviles y pantalla de ayuda</button>`,
-      `<button data-m="stats">Estadísticas</button><button data-m="ayuda">Cómo se juega</button>`, sonido, musica,
+      `<button data-m="stats">Estadísticas</button><button data-m="ayuda">Cómo se juega</button>`, sonido, musica, pantallaLuz,
       P.ronda || P.historial.length ? `<button data-m="terminar" class="peligro">${V.terminar ? '¿Seguro? Toca otra vez' : 'Terminar la partida'}</button>` : '', salir,
     ],
-    invitado: [`<button data-m="stats">Estadísticas</button><button data-m="ayuda">Cómo se juega</button>`, sonido, `<button data-m="salirPartida" class="peligro">Salir de la partida</button>`, salir],
-    ayuda: [sonido, musica, `<button data-m="dejarAyuda" class="peligro">Dejar de ser pantalla de ayuda</button>`, salir],
+    invitado: [`<button data-m="stats">Estadísticas</button><button data-m="ayuda">Cómo se juega</button>`, sonido, pantallaLuz, `<button data-m="salirPartida" class="peligro">Salir de la partida</button>`, salir],
+    ayuda: [sonido, musica, pantallaLuz, `<button data-m="dejarAyuda" class="peligro">Dejar de ser pantalla de ayuda</button>`, salir],
   };
   $('menuL').innerHTML = l[MODO].join('');
 }
@@ -1005,6 +1064,7 @@ menu.addEventListener('click', e => {
   const b = e.target.closest('[data-m]');
   if (!b) return;
   const m = b.dataset.m;
+  if (m === 'luz') { luz(!luzPedida).then(pintarMenu); return; }
   if (m === 'salirPartida' || m === 'dejarAyuda') { menu.close(); ACC[m](); return; }
   if (m === 'terminar') {
     if (!V.terminar) { V.terminar = true; pintarMenu(); return; }
