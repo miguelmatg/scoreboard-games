@@ -1,0 +1,174 @@
+{
+  "opciones": {
+    "cara": {
+      "redonda": "Redonda",
+      "ovalada": "Ovalada",
+      "cuadrada": "Cuadrada",
+      "alargada": "Alargada",
+      "corazon": "Corazón",
+      "ancha": "Ancha"
+    },
+    "ojos": {
+      "normales": "Normales",
+      "grandes": "Grandes",
+      "entornados": "Desconfiados",
+      "alegres": "Risueños"
+    },
+    "boca": {
+      "picara": "Pícara",
+      "sonrisa": "Sonrisa",
+      "seria": "Seria",
+      "sorpresa": "Sorpresa"
+    },
+    "pelo": {
+      "rapado": "Rapado",
+      "corto": "Corto",
+      "raya": "Con raya",
+      "tupe": "Tupé",
+      "melena": "Melena",
+      "largo": "Largo",
+      "coleta": "Coleta",
+      "mono": "Moño",
+      "rizos": "Rizos",
+      "afro": "Afro",
+      "cresta": "Cresta",
+      "calvo": "Calvo"
+    },
+    "barba": {
+      "ninguna": "Sin barba",
+      "tresdias": "De 3 días",
+      "perilla": "Perilla",
+      "bigote": "Bigote",
+      "manillar": "Manillar",
+      "corta": "Corta",
+      "larga": "Larga"
+    },
+    "extras": {
+      "nada": "Nada",
+      "gafas": "Gafas",
+      "gafascuadradas": "Gafas de pasta",
+      "gafassol": "Gafas de sol",
+      "pendientes": "Pendientes",
+      "gorra": "Gorra",
+      "gorro": "Gorro"
+    },
+    "cuerpo": {
+      "delgado": "Delgado",
+      "normal": "Normal",
+      "fuerte": "Fuerte",
+      "robusto": "Robusto"
+    },
+    "altura": {
+      "baja": "Baja",
+      "media": "Media",
+      "alta": "Alta"
+    },
+    "prenda": {
+      "lisa": "Camiseta",
+      "pico": "Cuello de pico",
+      "rayas": "Rayas",
+      "camisa": "Camisa",
+      "sudadera": "Sudadera",
+      "chaqueta": "Chaqueta"
+    }
+  },
+  "medidasCara": {
+    "redonda": {
+      "ancho": 94,
+      "alto": 94
+    },
+    "ovalada": {
+      "ancho": 88,
+      "alto": 100
+    },
+    "cuadrada": {
+      "ancho": 92,
+      "alto": 98
+    },
+    "alargada": {
+      "ancho": 82,
+      "alto": 110
+    },
+    "corazon": {
+      "ancho": 90,
+      "alto": 100
+    },
+    "ancha": {
+      "ancho": 102,
+      "alto": 92
+    }
+  },
+  "paletas": {
+    "piel": [
+      {
+        "base": "#ffdfc8",
+        "sombra": "#eeb190"
+      },
+      {
+        "base": "#f5c295",
+        "sombra": "#d89165"
+      },
+      {
+        "base": "#e4a77b",
+        "sombra": "#c78258"
+      },
+      {
+        "base": "#bd7954",
+        "sombra": "#995436"
+      },
+      {
+        "base": "#925538",
+        "sombra": "#6d3926"
+      },
+      {
+        "base": "#633c31",
+        "sombra": "#472620"
+      }
+    ],
+    "pelo": [
+      "#392535",
+      "#201c21",
+      "#633726",
+      "#985529",
+      "#da913e",
+      "#f2ca78",
+      "#c5c6cf",
+      "#4856dd",
+      "#df438a"
+    ],
+    "ropa": [
+      "#3266c9",
+      "#da422e",
+      "#12805e",
+      "#df8b09",
+      "#7041bc",
+      "#c12f68",
+      "#087f91",
+      "#30343c",
+      "#faf5e8",
+      "#885642"
+    ],
+    "pantalon": [
+      "#344665",
+      "#292c33",
+      "#b09671",
+      "#626876"
+    ]
+  },
+  "escalas": {
+    "baja": 0.9,
+    "media": 1,
+    "alta": 1.05
+  },
+  "ancla": [
+    100,
+    452
+  ],
+  "coloresDeOrigen": {
+    "piel": "#e4a77b",
+    "sombra": "#c78258",
+    "pelo": "#392535",
+    "ropa": "#3266c9",
+    "pantalon": "#344665"
+  }
+}

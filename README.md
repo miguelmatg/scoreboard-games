@@ -7,6 +7,7 @@ Marcadores para juegos de mesa y de cartas, pensados para usarlos en el móvil d
 | Juego | Carpeta | Qué hace |
 | --- | --- | --- |
 | Pili Pili | [`pili-pili/`](pili-pili/) | Configura la mesa (jugadores, orden, sentido de giro, límite de chilis) y guía cada ronda: misión, apuestas jugador a jugador y bazas una a una. Calcula los chilis, incluidas las misiones que los cambian (Descarte de pilis, Primera y última, Números malditos y Pareja). |
+| El Impostor | [`impostor/`](impostor/) | Juego de fiesta en un móvil: cada uno hace su sospechoso, ve su papel pasando el móvil, dice una palabra y vota en la rueda de reconocimiento. Con pista, varios impostores, última oportunidad, temporizadores y estadísticas. |
 
 ## Estructura
 
@@ -18,10 +19,12 @@ assets/                 Común a todos los juegos
   css/home.css          Tema y estilos de la home
   img/palotes.svg       Icono de la home
   css/countdown.css     Estilos de la cuenta atrás
+  css/temporizador.css  Estilos del temporizador en línea
   css/exit.css          Confirmación al salir al menú
   js/core.js            Utilidades (SB): $, esc, toast, guardado en localStorage, partidas a medias
   js/exit.js            Salir de un juego al menú (SB.exitToMenu)
   js/countdown.js       Cuenta atrás a pantalla completa con sonidos
+  js/temporizador.js    Temporizador en línea hacia una hora fija (sobrevive a recargar)
   js/home.js            Pinta el listado a partir del catálogo
 pili-pili/              Un juego por carpeta, colgando de la raíz
   index.html            Página del juego
@@ -31,6 +34,7 @@ pili-pili/              Un juego por carpeta, colgando de la raíz
   js/rules.js           Puntuación, sin interfaz (probada con tests)
   js/icons.js           Dibujos SVG
   js/app.js             Pantallas y navegación
+scripts/                Herramientas de desarrollo (no se publican): palabras y kit de dibujos del Impostor
 _plantilla/             Punto de partida para un juego nuevo (no se publica)
 tests/                  Tests de las reglas de cada juego (node --test)
 ```
@@ -46,6 +50,7 @@ La home y cada juego tienen su propio aspecto, pero comparten la misma base:
 - El tema se inspira en el juego original (ambiente y paleta) sin copiar ilustraciones, logos ni marcas.
 - La home es una libreta de puntos: papel crema, tinta azul marino y palotes. Cada juego sale como la tapa de su caja con los colores del campo `theme` de `catalog.js`.
 - Pili Pili es una etiqueta de salsa picante: rojo chile, mostaza y crema, con Lilita One y Nunito. Los totales se calientan de mostaza a rojo según se acercan al límite de chilis.
+- El Impostor es una rueda de reconocimiento de comisaría: pared gris con rayas de altura, placas blancas con franja negra, naranja de aviso y el sello rojo, con Anton y Barlow.
 
 ## Salir al menú
 

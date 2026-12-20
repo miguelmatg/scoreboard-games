@@ -15,4 +15,8 @@ const GAMES = [
     slug: 'pili-pili', name: 'Pili Pili', tagline: 'Apuestas, bazas y chilis, ronda a ronda.', players: '2–8', type: 'cartas',
     theme: { bg: '#c4261b', ink: '#fff6e8', accent: '#ffc53d' },
   },
+  {
+    slug: 'impostor', name: 'El Impostor', tagline: 'Todos saben la palabra menos uno. ¿Quién es?', players: '3–12', type: 'fiesta',
+    theme: { bg: '#e3e4df', ink: '#141618', accent: '#ff5a1f' },
+  },
 ];

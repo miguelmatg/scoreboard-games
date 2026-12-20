@@ -1,0 +1,152 @@
+/*
+ * Máquina de estados de la partida del Impostor, sin interfaz (se prueba con `npm test`).
+ * Global: ImpostorEstado. Depende de ImpostorRules (js/rules.js).
+ *
+ * Todas las funciones reciben la partida y devuelven una partida nueva (no la modifican), para
+ * poder guardarla tal cual en localStorage. `ahora` es la hora en ms (Date.now()) y `azar`, una
+ * función como Math.random; se inyectan para probarlo.
+ *
+ * Fases de la ronda:
+ *   reparto → palabras (× vueltas) → debate → votacion → revelacion
+ *   revelacion → oportunidad (si pillan a un impostor y está activada) → …
+ *   revelacion / oportunidad → palabras (varios impostores y quedan) | fin
+ */
+const ImpostorEstado = (() => {
+  const R = typeof ImpostorRules !== 'undefined' ? ImpostorRules : require('./rules.js');
+
+  const AJUSTES = {
+    impostores: 1, pista: true, categorias: null, vueltas: 1,
+    tiempoPalabra: 30, tiempoDebate: 120, tiempoVoto: 0, ultimaOportunidad: true,
+  };
+  const OPCIONES_TIEMPO = { tiempoPalabra: [0, 15, 30, 60], tiempoDebate: [0, 60, 120, 180, 300], tiempoVoto: [0, 30, 60, 120] };
+
+  const copia = x => JSON.parse(JSON.stringify(x));
+  const fin = (seg, ahora) => (seg > 0 ? ahora + seg * 1000 : null);
+
+  function nueva(categorias) {
+    return { v: 1, ajustes: { ...AJUSTES, categorias: categorias.slice() }, jugadores: [], usadas: [], ronda: null, historial: [] };
+  }
+
+  /* Jugadores: { id, nombre, avatar }. El orden de la lista es el orden de la mesa. */
+  const nuevoId = P => 'j' + (Math.max(0, ...P.jugadores.map(j => +j.id.slice(1) || 0)) + 1);
+
+  function empezarRonda(P0, { fuente, azar = Math.random }) {
+    const P = copia(P0), a = P.ajustes, ids = P.jugadores.map(j => j.id);
+    a.impostores = Math.min(a.impostores, R.maxImpostores(ids.length));
+    const w = fuente.siguiente(a.categorias, P.usadas, azar);
+    if (w.reinicio) P.usadas = [];
+    P.usadas.push(w.palabra);
+    const impostores = R.repartir(ids, a.impostores, azar);
+    P.ronda = {
+      n: P.historial.length + 1, categoria: w.categoria, palabra: w.palabra, pista: w.pista,
+      impostores, eliminados: [], fase: 'reparto', vistos: [],
+      orden: R.ordenTurnos(ids, impostores, [], azar), vuelta: 1, turno: 0,
+      votos: {}, acusaciones: [], finFase: null, ganador: null, acerto: null,
+    };
+    return P;
+  }
+
+  const vivos = P => P.jugadores.map(j => j.id).filter(id => !P.ronda.eliminados.includes(id));
+
+  /* Cada jugador ve su papel pasando el móvil; cuando lo han visto todos, empiezan las palabras. */
+  function visto(P0, id, ahora) {
+    const P = copia(P0), r = P.ronda;
+    if (r.fase !== 'reparto') return P0;
+    if (!r.vistos.includes(id)) r.vistos.push(id);
+    if (P.jugadores.every(j => r.vistos.includes(j.id))) {
+      r.fase = 'palabras'; r.vuelta = 1; r.turno = 0; r.finFase = fin(P.ajustes.tiempoPalabra, ahora);
+    }
+    return P;
+  }
+
+  /* Termina el turno de palabra (botón «Hecho» o fin del tiempo). */
+  function hecho(P0, ahora) {
+    const P = copia(P0), r = P.ronda;
+    if (r.fase !== 'palabras') return P0;
+    if (r.turno + 1 < r.orden.length) { r.turno++; r.finFase = fin(P.ajustes.tiempoPalabra, ahora); }
+    else if (r.vuelta < P.ajustes.vueltas) { r.vuelta++; r.turno = 0; r.finFase = fin(P.ajustes.tiempoPalabra, ahora); }
+    else { r.fase = 'debate'; r.finFase = fin(P.ajustes.tiempoDebate, ahora); }
+    return P;
+  }
+
+  function aVotar(P0, ahora) {
+    const P = copia(P0), r = P.ronda;
+    if (r.fase !== 'debate') return P0;
+    r.fase = 'votacion'; r.votos = {}; r.finFase = fin(P.ajustes.tiempoVoto, ahora);
+    return P;
+  }
+
+  /* Siguiente en votar al pasar el móvil (en orden de mesa entre los que siguen), o null. */
+  const siguienteVotante = P => vivos(P).find(id => !(id in P.ronda.votos)) ?? null;
+
+  function votar(P0, votante, a) {
+    const r0 = P0.ronda;
+    if (r0.fase !== 'votacion' || votante in r0.votos || !R.votoValido(votante, a, vivos(P0))) return P0;
+    const P = copia(P0);
+    P.ronda.votos[votante] = a;
+    return P;
+  }
+
+  /* Cierra la votación con los votos que haya (quien no votó se abstiene) y revela. */
+  function cerrarVotacion(P0) {
+    const P = copia(P0), r = P.ronda, a = P.ajustes;
+    if (r.fase !== 'votacion') return P0;
+    for (const id of vivos(P)) if (!(id in r.votos)) r.votos[id] = null;
+    const c = R.recuento(r.votos);
+    const res = R.resolver({ jugadores: P.jugadores.map(j => j.id), impostores: r.impostores, eliminados: r.eliminados, acusado: c.acusado, empate: c.empate, ultimaOportunidad: a.ultimaOportunidad });
+    r.acusaciones.push({ votos: r.votos, conteo: c.conteo, acusado: c.acusado, empate: c.empate, eraImpostor: c.acusado != null && r.impostores.includes(c.acusado), acerto: null, resultado: res.resultado });
+    r.eliminados = res.eliminados; r.votos = {}; r.fase = 'revelacion'; r.finFase = null;
+    return P;
+  }
+
+  const ultima = r => r.acusaciones[r.acusaciones.length - 1];
+
+  function terminar(P, ganador) {
+    const r = P.ronda;
+    r.fase = 'fin'; r.ganador = ganador; r.finFase = null;
+    P.historial.push({
+      n: r.n, categoria: r.categoria, palabra: r.palabra, pista: r.pista,
+      jugadores: P.jugadores.map(j => ({ id: j.id, nombre: j.nombre })),
+      impostores: r.impostores, eliminados: r.eliminados, acusaciones: r.acusaciones, ganador, acerto: r.acerto,
+    });
+    return P;
+  }
+
+  function nuevaVuelta(P, azar) {
+    const r = P.ronda;
+    r.orden = R.ordenTurnos(P.jugadores.map(j => j.id), r.impostores, r.eliminados, azar);
+    r.fase = 'palabras'; r.vuelta = 1; r.turno = 0;
+    return P;
+  }
+
+  /* Tras ver la revelación. */
+  function seguir(P0, ahora, azar = Math.random) {
+    const P = copia(P0), r = P.ronda;
+    if (r.fase !== 'revelacion') return P0;
+    const u = ultima(r);
+    if (u.resultado === 'oportunidad') { r.fase = 'oportunidad'; return P; }
+    if (u.resultado === 'sigue') { nuevaVuelta(P, azar); r.finFase = fin(P.ajustes.tiempoPalabra, ahora); return P; }
+    return terminar(P, u.resultado);
+  }
+
+  /* La mesa marca si el impostor pillado ha acertado la palabra. */
+  function acierto(P0, si, ahora, azar = Math.random) {
+    const P = copia(P0), r = P.ronda;
+    if (r.fase !== 'oportunidad') return P0;
+    const u = ultima(r);
+    u.acerto = !!si;
+    const res = R.resolver({ jugadores: P.jugadores.map(j => j.id), impostores: r.impostores, eliminados: r.eliminados.filter(id => id !== u.acusado), acusado: u.acusado, empate: false, ultimaOportunidad: true, acerto: !!si });
+    u.resultado = res.resultado;
+    if (si) r.acerto = u.acusado;
+    if (res.resultado === 'sigue') { nuevaVuelta(P, azar); r.finFase = fin(P.ajustes.tiempoPalabra, ahora); return P; }
+    return terminar(P, res.resultado);
+  }
+
+  /* Al recargar, nunca se reanuda con un papel destapado: eso lo decide la interfaz; aquí solo
+     se dice si hay partida empezada y sin terminar. */
+  const enCurso = P => !!P && !!P.ronda && P.ronda.fase !== 'fin';
+
+  return { AJUSTES, OPCIONES_TIEMPO, nueva, nuevoId, empezarRonda, vivos, visto, hecho, aVotar, siguienteVotante, votar, cerrarVotacion, seguir, acierto, enCurso, ultima };
+})();
+
+if (typeof module !== 'undefined') module.exports = ImpostorEstado;

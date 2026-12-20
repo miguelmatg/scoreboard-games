@@ -1,0 +1,32 @@
+/*
+ * Tema del Impostor: la rueda de reconocimiento de una comisaría.
+ * Pared gris con rayas de altura, suelo oscuro, placas blancas con franja negra, el naranja
+ * de los botones como luz de aviso y el rojo del sello. Letra de cartel (Anton) para
+ * titulares y placas, y Barlow para el texto. Solo tokens: los componentes van en impostor.css.
+ * Los colores de pared, rayas y suelo son los del kit de dibujos (scripts/arte/kit).
+ */
+:root{
+ --pared-fondo:light-dark(#e3e4df,#1d2023);
+ --pared-raya:light-dark(#24272a,#697077);
+ --pared-suelo:light-dark(#303439,#101215);
+ --bg:light-dark(#ecece7,#121416);
+ --card:light-dark(#fff,#24272a);
+ --ink:light-dark(#141618,#eceee9);
+ --mute:light-dark(#4e5550,#a3aaa5);
+ --line:light-dark(#cfd0ca,#34383b);
+ --soft:light-dark(#dfe0da,#2b2f32);
+ --tinta:#141618;            /* franja de la placa y cabecera */
+ --naranja:#ff5a1f;
+ --sello:#e5361f;
+ --verde:light-dark(#1f7a45,#4cc27f);
+ --accent:var(--naranja);
+ --on-accent:#170700;
+ --ok:var(--verde);
+ --bad:light-dark(#c42a1b,#ff7a64);
+ --focus:var(--naranja);
+ --font-body:"Barlow",system-ui,sans-serif;
+ --font-display:"Anton","Barlow",Impact,sans-serif;
+ --radius:10px;
+ --radius-lg:14px;
+ --shadow:0 10px 24px -12px rgb(0 0 0/.45);
+}
