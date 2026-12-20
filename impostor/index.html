@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#141618">
 <title>El Impostor</title>
-<meta name="description" content="Juego de fiesta para un móvil: todos saben la palabra secreta menos el impostor. Di una palabra, debatid y votad en la rueda de reconocimiento.">
+<meta name="description" content="Juego de fiesta con un móvil o con uno cada uno: todos saben la palabra secreta menos el impostor. Di una palabra, debatid y votad en la rueda de reconocimiento.">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -14,6 +14,7 @@
 <link rel="stylesheet" href="css/theme.css">
 <link rel="stylesheet" href="../assets/css/exit.css">
 <link rel="stylesheet" href="../assets/css/temporizador.css">
+<link rel="stylesheet" href="../assets/css/escaner.css">
 <link rel="stylesheet" href="css/impostor.css">
 </head>
 <body>
@@ -25,6 +26,7 @@
   <button class="cab-b" id="menuBtn" aria-haspopup="dialog">Menú</button>
  </div>
 </header>
+<div id="conex" class="conex hide" role="status"></div>
 <main class="wrap" id="app"></main>
 <div id="toast" class="hide" role="status"></div>
 
@@ -38,12 +40,17 @@
 <script src="../assets/js/exit.js"></script>
 <script src="../assets/js/countdown.js"></script>
 <script src="../assets/js/temporizador.js"></script>
+<script src="../assets/vendor/peerjs.min.js"></script>
+<script src="../assets/vendor/qrcode-generator.js"></script>
+<script src="../assets/js/sala.js"></script>
+<script src="../assets/js/escaner.js"></script>
 <script src="sonidos/lista.js"></script>
 <script src="js/rules.js"></script>
 <script src="js/words.js"></script>
 <script src="js/fuente-palabras.js"></script>
 <script src="js/estado.js"></script>
 <script src="js/stats.js"></script>
+<script src="js/red.js"></script>
 <script src="js/piezas.js"></script>
 <script src="js/avatar.js"></script>
 <script src="js/sonido.js"></script>

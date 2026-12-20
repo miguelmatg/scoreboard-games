@@ -1,18 +1,29 @@
 # El Impostor
 
-Juego de fiesta para un solo móvil que se va pasando. Todos reciben la misma palabra secreta menos el impostor, que solo sabe la categoría (y una pista, si está activada). Cada uno dice una palabra relacionada, se debate y se vota en secreto en la rueda de reconocimiento.
+Juego de fiesta con un solo móvil que se va pasando o con un móvil cada uno. Todos reciben la misma palabra secreta menos el impostor, que solo sabe la categoría (y una pista, si está activada). Cada uno dice una palabra relacionada, se debate y se vota en secreto en la rueda de reconocimiento.
 
 ## Cómo se juega
 
+Al empezar se elige **Nueva partida**, **Continuar partida** (si hay una guardada), **Unirme a una partida** o **Usar como pantalla de ayuda**. En una partida nueva, quien la crea dice cuántos juegan en su móvil y si se unen más jugadores con su propio móvil y una pantalla de ayuda.
+
 1. **Sospechosos.** De 3 a 12 jugadores, en el orden de la mesa. Cada uno hace su ficha: cara, piel, ojos, boca, peinado, barba, gafas o gorro, cuerpo, altura y ropa (o «Al azar»).
 2. **Ajustes.** Impostores (1 por defecto, hasta jugadores − 2), pista sí o no, última oportunidad, vueltas de palabras, tiempos (turno, debate y votación) y categorías.
-3. **Reparto.** Se pasa el móvil; cada uno mantiene pulsado para ver su papel y al soltar se tapa.
+3. **Reparto.** Cada móvil enseña el papel de sus jugadores (si en uno juegan varios, se lo pasan); cada uno mantiene pulsado para ver su papel y al soltar se tapa.
 4. **Palabras.** Empieza alguien al azar, nunca un impostor, y se sigue la mesa.
-5. **Debate** y **votación**: pasando el móvil, cada uno vota en secreto (o pasa).
+5. **Debate** y **votación**: cada uno vota en secreto desde su móvil (o pasa).
 6. **Revelación** con redoble y sello. Empate: gana el impostor. Si pillan al impostor y la última oportunidad está activada, puede ganar diciendo la palabra.
 7. Con varios impostores se juega por eliminación hasta que caen todos o igualan a los inocentes.
 
 Las estadísticas (esta partida y todas las del móvil) cuentan rondas, victorias de cada bando y cinco clasificaciones: más veces impostor, más victorias como impostor y como inocente, más votos acertados y más palabras acertadas en la última oportunidad.
+
+## Varios móviles
+
+- Como mucho un móvil por jugador (un móvil puede llevar a uno o a varios), como mucho una pantalla de ayuda y como poco un móvil para todos, que se van pasando. Hasta 12 jugadores en total.
+- El móvil que crea la partida enseña un **QR y un código** de 6 caracteres. Al escanear el QR con la cámara se abre El Impostor ya dentro de la partida; también se puede tocar «Unirme a una partida» y escribir el código o escanearlo ahí.
+- La **pantalla de ayuda** (otro móvil, una tablet o un ordenador) enseña su propio QR y código; el móvil de la partida la acepta escaneándolo o escribiéndolo (Menú → Móviles y pantalla de ayuda). Enseña la fase, el turno, el tiempo, la rueda, la revelación y las clasificaciones, con la música; nunca la palabra ni quién es el impostor. Con ella conectada, la música suena ahí y no en el móvil de la partida.
+- El móvil de la partida manda: guarda la partida, decide y cuenta a cada móvil solo lo que puede saber (`js/red.js`). Los demás piden (ya lo he visto, hecho, mi voto) y él lo acepta si toca y si el jugador es de ese móvil.
+- Conexión con PeerJS (WebRTC) y su servidor público solo para presentarse (`assets/js/sala.js`), como en games-boards: latidos cada 3 s y, tras 12 s sin respuesta, el móvil vuelve a entrar solo. Si se recarga cualquiera de ellos, la partida sigue: cada móvil guarda lo suyo y el anfitrión lo reconoce por su id fijo.
+- Si un móvil se queda sin conexión a mitad de ronda, el anfitrión puede **hacerlo aquí**: ver su papel o votar por ese jugador pasando su móvil. Quien se une con una ronda empezada entra en la siguiente.
 
 ## Archivos
 
@@ -24,6 +35,7 @@ css/impostor.css        Componentes
 js/rules.js             Reparto, turnos, votos y resultado (con tests)
 js/estado.js            Máquina de estados de la partida (con tests)
 js/stats.js             Estadísticas (con tests)
+js/red.js               Qué se cuenta a cada móvil y qué se acepta de él (con tests)
 js/words.js             Palabras y pistas en 9 categorías (ver scripts/palabras)
 js/fuente-palabras.js   Elige la palabra de cada ronda sin repetir
 js/piezas.js            Piezas del kit de dibujos (generado: scripts/arte/generar-piezas.mjs)
@@ -33,12 +45,11 @@ js/app.js               Pantallas
 sonidos/                Archivos de sonido y lista de los que faltan (ver su README)
 ```
 
-Guarda la partida en `localStorage` (`impostor-v1`), el histórico del móvil en `impostor-historial` y los ajustes de sonido en `impostor-sonido`. Al recargar nunca se ve un papel destapado.
+Guarda en `localStorage` la partida del anfitrión (`impostor-v1`), lo del móvil invitado (`impostor-movil-v1`: código, fichas y papel de la ronda), la pantalla de ayuda (`impostor-ayuda-v1`), el id fijo del móvil (`impostor-dispositivo`), el histórico del móvil (`impostor-historial`) y los ajustes de sonido (`impostor-sonido`). Al recargar nunca se ve un papel destapado.
 
 ## Créditos
 
 - Palabras: candidatos de WordNet en español del Multilingual Central Repository 3.0 (Gonzalez-Agirre, Laparra y Rigau, 2012), CC BY 3.0, revisados a mano.
 - Dibujos: kit propio de piezas SVG (`scripts/arte/kit`).
 - Sonidos: ver `sonidos/README.md`.
-
-Más adelante: varios móviles conectados por QR o código y una pantalla asistente que narra la partida (aparcado de momento).
+- Conexión: [PeerJS](https://peerjs.com) 1.5.5 (MIT), [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) 1.4.4 (MIT) y [jsQR](https://github.com/cozmo/jsQR) 1.4.0 (Apache 2.0), en `assets/vendor/`.
