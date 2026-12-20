@@ -10,12 +10,19 @@
 const PiliRules = (() => {
   const mod = (a, b) => ((a % b) + b) % b;
 
-  /* Solo las cartas de misión que cambian la cuenta de chilis. */
+  /*
+   * Cartas de misión que el marcador conoce: las que cambian la cuenta de chilis
+   * y las que se juegan con cuenta atrás (timer). El resto se juega como «Otra carta».
+   */
   const MISSIONS = [
     { id: 'descarte', n: 'Descarte de pilis', s: 'Acertar quita chilis', t: 'Quien acierte su apuesta se quita tantos chilis como haya apostado.' },
     { id: 'primera', n: 'Primera y última', s: '+1 por la 1ª y la última baza', t: 'Quien gane la primera baza o la última se lleva 1 chili por cada una.' },
     { id: 'malditos', n: 'Números malditos', s: '+1 por baza maldita', t: 'Quien gane una baza con alguno de los números de la carta se lleva 1 chili por cada una.' },
     { id: 'pareja', n: 'Pareja', s: 'Sumas los chilis de otro', t: 'Tras apostar, cada uno elige a otro jugador. Al final se lleva sus chilis más los de ese jugador.' },
+    { id: 'tres', n: '3 segundos', s: 'Cuenta atrás para mirar la mano', t: 'Solo hay 3 segundos para mirar la mano antes de apostar.',
+      timer: { seconds: 3, ready: 'Coged las cartas…', go: '¡Mirad la mano!', end: '¡Tiempo!', endSub: 'Dejad las cartas y a apostar' } },
+    { id: 'ciegas', n: 'A ciegas', s: 'Cuenta atrás para memorizar', t: '3 segundos para memorizar la mano. Luego, cartas boca abajo: se apuesta y se juega sin verlas.',
+      timer: { seconds: 3, ready: 'Coged las cartas…', go: '¡Memorizad!', end: '¡Tiempo!', endSub: 'Cartas boca abajo' } },
   ];
   const MISSION = Object.fromEntries(MISSIONS.map(m => [m.id, m]));
 

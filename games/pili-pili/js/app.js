@@ -6,7 +6,7 @@
 const { $, esc, mod, toast, reducedMotion: RM } = SB;
 const R_ = PiliRules;
 const { MISSIONS: MIS, MISSION: MM } = R_;
-const { MISSION: ICON, NONE, CHILI, DIR: DIRSVG, DICE, CHECK } = PiliIcons;
+const { MISSION: ICON, NONE, CHILI, DIR: DIRSVG, DICE, CHECK, CLOCK } = PiliIcons;
 const KEY = 'pilipili-v5';
 const STORE = SB.store(KEY);
 const COLORS = ['#d7261e','#1e6fd9','#2f8f3a','#f28c00','#8e44ad','#0f9d9a','#c2185b','#6d4c41','#455a64','#e0a800'];
@@ -103,7 +103,8 @@ function render(){
   $('mList').innerHTML=MIS.map(m=>`<button class="mc" data-mis="${m.id}" aria-pressed="${c.mission===m.id}">${ICON[m.id]}${m.n}<small>${m.s}</small></button>`).join('')+`<button class="mc wide" data-mis="" aria-pressed="${c.mission===null}">${NONE}<span>Otra carta o sin misión<br><small>Se juega con su efecto en la mesa; aquí se cuenta normal.</small></span></button>`;
  }
  if(st==='bet'){
-  const o=order(c),e=betErr(c),sum=c.b.reduce((a,b)=>a+(b??0),0);
+  const o=order(c),e=betErr(c),sum=c.b.reduce((a,b)=>a+(b??0),0),tm=MM[c.mission]?.timer;
+  $('betTimer').innerHTML=tm?`<div class="tmr"><button class="tmr-go" id="timerBtn">${CLOCK}<span>Empezar cuenta atrás<small>${esc(MM[c.mission].n)} · ${timerSecs(c)} s para mirar</small></span></button><div class="stp"><button data-ts="-1" aria-label="Menos segundos">−</button><b>${timerSecs(c)}</b><button data-ts="1" aria-label="Más segundos">+</button></div></div>`:'';
   $('betStrip').innerHTML=o.map((i,k)=>`<button class="${k===c.bt?'on':''} ${e===i?'err':''}" data-bt="${k}">${av(i)}${nm(i)}<b>${c.b[i]??'·'}</b></button>`).join('');
   if(c.bt>=0){
    const i=o[c.bt],ban=banned(c,i),bans=Object.entries(ban).map(([v,r])=>`${v} (${r})`).join(', ');
@@ -132,6 +133,13 @@ function renderPlay(){
  const dots=Array.from({length:c.cards},(_,j)=>`<i class="${j<k?'d':j===k?'now':''}" style="${j<k?'--c:'+P(c.log[j].w).c:''}"></i>`).join('');
  const grid=o.map(i=>{const d=c.b[i]-c.t[i];return `<button data-win="${i}" ${done?'disabled':''}>${av(i)}<span><b>${nm(i)}</b><small class="${d===0?'ok':d<0?'bad':''}">${c.t[i]} de ${c.b[i]}${d===0?' ✓':d<0?' · se pasa':''}</small></span></button>`}).join('');
  $('playBody').innerHTML=`<div class="trick">${done?`<p class="done">${CHECK}Ronda terminada</p><p class="sub" style="color:var(--mute);font-weight:700">Pulsa «Ver resultado».</p>`:`<h2>Baza ${k+1} de ${c.cards}</h2><p class="lead">Sale ${av(leader)}${nm(leader)}</p>`}<div class="tdots">${dots}</div>${done?'':'<p class="hint" style="margin:6px 0 0">¿Quién ha ganado esta baza?</p>'}${c.mission==='malditos'&&!done?`<button class="curse" id="curseBtn" aria-pressed="${c.curse}"><span class="bx">${c.curse?'✓':''}</span>Tiene un número maldito</button>`:''}<div class="pgrid">${grid}</div>${k?`<button class="undo" id="undoTrick">Deshacer la última baza</button>`:''}</div>`;
+}
+
+/* Cuenta atrás de las misiones con tiempo («3 segundos», «A ciegas»). */
+const timerSecs=c=>c.timerSecs??MM[c.mission]?.timer?.seconds??3;
+function runTimer(){
+ const c=S.cur,m=MM[c.mission];
+ if(m?.timer)Countdown.start({...m.timer,seconds:timerSecs(c),delay:1500});
 }
 
 function winTrick(i){
@@ -305,10 +313,12 @@ $('lims').addEventListener('click',e=>{const b=e.target.closest('[data-lim]');if
 function nextUnset(){const c=S.cur,o=order(c);for(let k=1;k<=o.length;k++){const q=(c.bt+k)%o.length;if(c.b[o[q]]==null)return q}return -1}
 
 document.querySelector('main').addEventListener('click',e=>{
- const el=e.target.closest('[data-k],[data-mis],[data-seat],[data-dir],[data-pick],[data-pad],[data-bt],[data-win],#spinBtn,#chgStarter,#curseBtn,#undoTrick,#pairDone');
+ const el=e.target.closest('[data-ts],#timerBtn,[data-k],[data-mis],[data-seat],[data-dir],[data-pick],[data-pad],[data-bt],[data-win],#spinBtn,#chgStarter,#curseBtn,#undoTrick,#pairDone');
  if(!el)return;
  const c=S.cur,D=el.dataset;
  if(el.id==='spinBtn'){spin();return}
+ if(el.id==='timerBtn'){runTimer();return}
+ if(D.ts){c.timerSecs=Math.max(1,Math.min(10,timerSecs(c)+ +D.ts));render();return}
  if(el.id==='chgStarter'){$('rPick').classList.toggle('hide');return}
  if(el.id==='curseBtn'){c.curse=!c.curse}
  else if(el.id==='undoTrick'){undoTrick();return}
