@@ -54,7 +54,13 @@ Las versiones las gestiona [release-please](https://github.com/googleapis/releas
 - `fix: …` sube el parche y aparece en «Arreglos».
 - `feat!: …` o `BREAKING CHANGE:` en el cuerpo indica un cambio incompatible.
 
-Cada push a `main` actualiza un pull request de release con el `CHANGELOG.md`. Al fusionarlo se crea la etiqueta y la release, y el mismo workflow despliega la web en GitHub Pages. También se puede desplegar a mano desde **Actions → release-please → Run workflow**.
+Todo es automático con cada push a `main` (workflow `publicar`):
+
+1. Pasan los tests.
+2. Si hay commits `feat`/`fix`, release-please abre su PR de release con el `CHANGELOG.md` y el propio workflow lo fusiona al momento; después crea la etiqueta y la release.
+3. Se despliega la web en GitHub Pages (en cada push, haya versión nueva o no).
+
+También se puede lanzar a mano desde **Actions → publicar → Run workflow**.
 
 ### Configuración necesaria del repo (una vez)
 
