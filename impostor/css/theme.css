@@ -7,7 +7,7 @@
  */
 :root{
  --pared-fondo:light-dark(#e3e4df,#1d2023);
- --pared-raya:light-dark(#24272a,#697077);
+ --pared-raya:light-dark(#b4b6b0,#3c4146);  /* rayas suaves: que no distraigan */
  --pared-suelo:light-dark(#303439,#101215);
  --bg:light-dark(#ecece7,#121416);
  --card:light-dark(#fff,#24272a);

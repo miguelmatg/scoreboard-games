@@ -7,12 +7,12 @@ Juego de fiesta con un solo móvil que se va pasando o con un móvil cada uno. T
 Al empezar se elige **Nueva partida**, **Continuar partida** (si hay una guardada), **Unirme a una partida** o **Usar como pantalla de ayuda**. En una partida nueva, quien la crea dice cuántos juegan en su móvil y si se unen más jugadores con su propio móvil y una pantalla de ayuda.
 
 1. **Sospechosos.** De 3 a 12 jugadores, en el orden de la mesa. Cada uno hace su ficha: cara, piel, ojos, boca, peinado, barba, gafas o gorro, cuerpo, altura y ropa (o «Al azar»).
-2. **Ajustes.** Impostores (1 por defecto, hasta jugadores − 2), pista sí o no, última oportunidad, vueltas de palabras, tiempos (turno, debate y votación) y categorías.
+2. **Ajustes.** Impostores (1 por defecto, hasta jugadores − 2), pista y categoría para el impostor (sí o no), seguir si acusáis a un inocente, cuándo puede adivinar la palabra el impostor, vueltas de palabras, tiempos (turno, debate y votación) y categorías. Se pueden cambiar antes de cada ronda.
 3. **Reparto.** Cada móvil enseña el papel de sus jugadores (si en uno juegan varios, se lo pasan); cada uno mantiene pulsado para ver su papel y al soltar se tapa.
 4. **Palabras.** Empieza alguien al azar, nunca un impostor, y se sigue la mesa.
 5. **Debate** y **votación**: cada uno vota en secreto desde su móvil (o pasa).
-6. **Revelación** con redoble y sello. Empate: gana el impostor. Si pillan al impostor y la última oportunidad está activada, puede ganar diciendo la palabra.
-7. Con varios impostores se juega por eliminación hasta que caen todos o igualan a los inocentes.
+6. **Revelación** con redoble y sello. Empate: gana el impostor. Si acusáis a un inocente, sale de la rueda y se sigue con la misma palabra (otra tanda de vueltas) hasta que caen todos los impostores, adivinan la palabra o quedan tantos impostores como inocentes. Se puede desactivar: entonces, con un impostor, acusar a un inocente le da la victoria.
+7. **Adivinar la palabra.** No hay reglas oficiales (es un juego popular; Spyfall, el más parecido con reglamento, deja al espía descubrirse en cualquier momento), así que es un ajuste: solo si le pillan (última oportunidad, por defecto), en su turno, en cualquier momento de las palabras o el debate, o nunca. Si se descubre él mismo y falla, pierde; si quien dice serlo era inocente, sale de la rueda.
 
 Las estadísticas (esta partida y todas las del móvil) cuentan rondas, victorias de cada bando y cinco clasificaciones: más veces impostor, más victorias como impostor y como inocente, más votos acertados y más palabras acertadas en la última oportunidad.
 

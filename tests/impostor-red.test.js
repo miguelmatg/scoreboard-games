@@ -57,7 +57,9 @@ test('unir con la ronda en marcha: no se toca la partida y los nuevos esperan', 
 });
 
 test('publico: no cuenta la palabra, los impostores ni los votos hasta el final', () => {
-  let P = E.empezarRonda(partida(), { fuente, azar });
+  let P = partida();
+  P.ajustes.seguir = false; // un solo acusado y se acaba
+  P = E.empezarRonda(P, { fuente, azar });
   const txt = JSON.stringify(N.publico(P));
   assert.ok(!txt.includes(JSON.stringify(P.ronda.palabra)));
   assert.ok(!txt.includes(JSON.stringify(P.ronda.pista)));
@@ -115,4 +117,19 @@ test('aplicar: solo lo que toca y de jugadores de ese móvil', () => {
   assert.equal(N.aplicar(P, 'm-sara', { t: 'voto', jugador: sara, a: null }, 0), P); // ya votó
   assert.equal(N.aplicar(P, 'm-iker', { t: 'voto', jugador: id(P, 'Iker'), a: 42 }, 0), P);
   assert.equal(N.aplicar(P, 'm-iker', null, 0), P);
+});
+
+test('papel sin categoría para el impostor y adivinar desde su móvil', () => {
+  let P = partida();
+  P.ajustes = { ...P.ajustes, categoria: false, adivinar: 'siempre' };
+  P = E.empezarRonda(P, { fuente, azar });
+  const imp = P.ronda.impostores[0];
+  assert.equal(N.papelDe(P, imp).categoria, null);
+  const ino = P.jugadores.find(j => !P.ronda.impostores.includes(j.id));
+  assert.equal(N.papelDe(P, ino.id).categoria, P.ronda.categoria);
+  for (const j of P.jugadores) P = E.visto(P, j.id, 0);
+  const remoto = P.jugadores.find(j => j.disp);
+  const otro = P.jugadores.find(j => j.disp && j.disp !== remoto.disp);
+  assert.equal(N.aplicar(P, otro.disp, { t: 'adivina', jugador: remoto.id }, 0), P);
+  assert.notEqual(N.aplicar(P, remoto.disp, { t: 'adivina', jugador: remoto.id }, 0).ronda.fase, 'palabras');
 });

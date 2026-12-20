@@ -9,15 +9,29 @@
  * Fases de la ronda:
  *   reparto → palabras (× vueltas) → debate → votacion → revelacion
  *   revelacion → oportunidad (si pillan a un impostor y está activada) → …
- *   revelacion / oportunidad → palabras (varios impostores y quedan) | fin
+ *   revelacion / oportunidad → palabras (otra vuelta con la misma palabra) | fin
+ *   palabras / debate → oportunidad (el impostor se descubre para adivinar, según `adivinar`)
+ *                     → revelacion (quien dijo serlo era inocente)
+ *
+ * Ajustes de reglas:
+ *   adivinar   cuándo puede decir la palabra el impostor: 'pillado' (última oportunidad al
+ *              acusarle), 'turno' (en su turno de palabra), 'siempre' (en las palabras y el
+ *              debate) o 'nunca'. Fuera de 'pillado', si le pillan pierde sin más.
+ *   seguir     si acusan a un inocente, sale de la rueda y se sigue con la misma palabra hasta
+ *              que caen los impostores, adivinan la palabra o igualan a los inocentes.
+ *   categoria  el impostor ve la categoría.
  */
 const ImpostorEstado = (() => {
   const R = typeof ImpostorRules !== 'undefined' ? ImpostorRules : require('./rules.js');
 
   const AJUSTES = {
     impostores: 1, pista: true, categorias: null, vueltas: 1,
-    tiempoPalabra: 30, tiempoDebate: 120, tiempoVoto: 0, ultimaOportunidad: true,
+    tiempoPalabra: 30, tiempoDebate: 120, tiempoVoto: 0,
+    adivinar: 'pillado', seguir: true, categoria: true,
   };
+  const ADIVINAR = ['pillado', 'turno', 'siempre', 'nunca'];
+  /* Partidas guardadas antes de `adivinar`: tenían ultimaOportunidad sí o no. */
+  const cuando = a => (ADIVINAR.includes(a.adivinar) ? a.adivinar : a.ultimaOportunidad === false ? 'nunca' : 'pillado');
   const OPCIONES_TIEMPO = { tiempoPalabra: [0, 15, 30, 60], tiempoDebate: [0, 60, 120, 180, 300], tiempoVoto: [0, 30, 60, 120] };
 
   const copia = x => JSON.parse(JSON.stringify(x));
@@ -93,7 +107,7 @@ const ImpostorEstado = (() => {
     if (r.fase !== 'votacion') return P0;
     for (const id of vivos(P)) if (!(id in r.votos)) r.votos[id] = null;
     const c = R.recuento(r.votos);
-    const res = R.resolver({ jugadores: P.jugadores.map(j => j.id), impostores: r.impostores, eliminados: r.eliminados, acusado: c.acusado, empate: c.empate, ultimaOportunidad: a.ultimaOportunidad });
+    const res = R.resolver({ jugadores: P.jugadores.map(j => j.id), impostores: r.impostores, eliminados: r.eliminados, acusado: c.acusado, empate: c.empate, ultimaOportunidad: cuando(a) === 'pillado', seguir: a.seguir !== false });
     r.acusaciones.push({ votos: r.votos, conteo: c.conteo, acusado: c.acusado, empate: c.empate, eraImpostor: c.acusado != null && r.impostores.includes(c.acusado), acerto: null, resultado: res.resultado });
     r.eliminados = res.eliminados; r.votos = {}; r.fase = 'revelacion'; r.finFase = null;
     return P;
@@ -135,18 +149,41 @@ const ImpostorEstado = (() => {
     if (r.fase !== 'oportunidad') return P0;
     const u = ultima(r);
     u.acerto = !!si;
-    const res = R.resolver({ jugadores: P.jugadores.map(j => j.id), impostores: r.impostores, eliminados: r.eliminados.filter(id => id !== u.acusado), acusado: u.acusado, empate: false, ultimaOportunidad: true, acerto: !!si });
+    const res = R.resolver({ jugadores: P.jugadores.map(j => j.id), impostores: r.impostores, eliminados: r.eliminados.filter(id => id !== u.acusado), acusado: u.acusado, empate: false, ultimaOportunidad: true, acerto: !!si, seguir: P.ajustes.seguir !== false });
     u.resultado = res.resultado;
     if (si) r.acerto = u.acusado;
     if (res.resultado === 'sigue') { nuevaVuelta(P, azar); r.finFase = fin(P.ajustes.tiempoPalabra, ahora); return P; }
     return terminar(P, res.resultado);
   }
 
+  /* ¿Puede `id` descubrirse ahora para adivinar la palabra? (Lo puede intentar cualquiera: si
+     no era impostor, se ve en la revelación.) */
+  function puedeAdivinar(P, id) {
+    const r = P.ronda, c = cuando(P.ajustes);
+    if (!r || !vivos(P).includes(id)) return false;
+    if (c === 'turno') return r.fase === 'palabras' && r.orden[r.turno] === id;
+    if (c === 'siempre') return r.fase === 'palabras' || r.fase === 'debate';
+    return false;
+  }
+
+  /* `id` dice que es el impostor y va a decir la palabra. Si lo es, pasa a su oportunidad (la
+     mesa marca si acierta); si no, sale de la rueda como un inocente acusado. */
+  function adivina(P0, id, ahora) {
+    if (!puedeAdivinar(P0, id)) return P0;
+    const P = copia(P0), r = P.ronda, imp = r.impostores.includes(id);
+    const res = imp ? { resultado: 'oportunidad', eliminados: r.eliminados.concat(id) }
+      : R.resolver({ jugadores: P.jugadores.map(j => j.id), impostores: r.impostores, eliminados: r.eliminados, acusado: id, empate: false, ultimaOportunidad: false, seguir: P.ajustes.seguir !== false });
+    r.acusaciones.push({ votos: {}, conteo: {}, acusado: id, empate: false, eraImpostor: imp, acerto: null, resultado: res.resultado, adivina: true });
+    r.eliminados = res.eliminados; r.votos = {}; r.finFase = null;
+    r.fase = imp ? 'oportunidad' : 'revelacion';
+    return P;
+  }
+
   /* Al recargar, nunca se reanuda con un papel destapado: eso lo decide la interfaz; aquí solo
      se dice si hay partida empezada y sin terminar. */
   const enCurso = P => !!P && !!P.ronda && P.ronda.fase !== 'fin';
 
-  return { AJUSTES, OPCIONES_TIEMPO, nueva, nuevoId, empezarRonda, vivos, visto, hecho, aVotar, siguienteVotante, votar, cerrarVotacion, seguir, acierto, enCurso, ultima };
+  return { AJUSTES, ADIVINAR, OPCIONES_TIEMPO, cuando, puedeAdivinar, adivina, nueva, nuevoId, empezarRonda, vivos, visto, hecho, aVotar, siguienteVotante, votar, cerrarVotacion, seguir, acierto, enCurso, ultima };
 })();
 
 if (typeof module !== 'undefined') module.exports = ImpostorEstado;
