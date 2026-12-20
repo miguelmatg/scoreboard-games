@@ -1,59 +1,56 @@
 # Sonidos del Impostor
 
-Efectos y música del juego, sobre todo para la pantalla asistente (la guía). El juego solo carga los archivos que aparecen en [`lista.js`](lista.js): mientras falte uno, los efectos suenan con un pitido sintético y la música no suena. Formato: MP3 a 128–192 kbps, con el volumen normalizado.
+Efectos y música del juego, sobre todo para la pantalla asistente (la guía). El juego solo carga los archivos que aparecen en [`lista.js`](lista.js): si falta uno, los efectos suenan con un pitido sintético y la música no suena. Formato: MP3 mono a 44,1 kHz (128 kbps los efectos y cortinillas, 96 kbps los bucles), con la sonoridad igualada.
 
-Al añadir un archivo: cópialo aquí con el nombre de la tabla y añade ese nombre (sin `.mp3`) a `SONIDOS_DISPONIBLES` en `lista.js`.
+Todos están ya. Salen de dos sitios:
 
-- **Librería CC0** (dominio público, sin atribución obligatoria): elige el sonido en el pack enlazado.
-- **Suno**: pega el prompt en «Style of Music», con «Instrumental» activado y sin letra. Recorta los bucles a un tramo que enlace bien y las cortinillas a los segundos indicados. Con el plan gratis el uso es no comercial.
+- **BigSoundBank** (grabaciones reales, CC0: dominio público, sin atribución obligatoria).
+- **Síntesis con código**: [`scripts/sonidos/generar.py`](../../scripts/sonidos/generar.py) los crea desde cero (y recorta y mezcla los de BigSoundBank). Al ser nuestros, no tienen licencia de terceros. Para cambiar uno, edita su función y vuelve a generarlo (ver el README de esa carpeta).
 
-## Ya están
-
-| Archivo | Origen |
-| --- | --- |
-| `tictac.mp3` | El primer segundo (4 tics) de [Chronograph #1](https://bigsoundbank.com/stopwatch-1-s2137.html), de Joseph Sardin en BigSoundBank (CC0), normalizado. Suena cada segundo en los 5 últimos de cada temporizador. |
-| `redoble.mp3` | Los primeros 2,1 s de [Drum roll #1](https://bigsoundbank.com/drum-roll-1-l-s2402.html), de Joseph Sardin en BigSoundBank (CC0), normalizado y con salida suave. |
-
-Los packs de Kenney se descargan desde su web (botón «Download» → «Continue without donating»); elige los sonidos que dice la tabla y renómbralos.
+Para cambiar un archivo por otro: cópialo aquí con el mismo nombre. Para quitarlo, bórralo y sácalo de `SONIDOS_DISPONIBLES` en `lista.js`.
 
 ## Efectos de la interfaz
 
-| Archivo | Cuándo suena | Duración | De dónde sale |
+| Archivo | Cuándo suena | Duración | Origen |
 | --- | --- | --- | --- |
-| `toque.mp3` | Al tocar cualquier botón en el móvil. Muy corto y suave. | 0,1 s | [Kenney · Interface Sounds (100 sonidos, CC0)](https://kenney.nl/assets/interface-sounds): Busca un «click» corto y seco. |
-| `entra.mp3` | En la sala, cuando aparece un avatar nuevo en la rueda. | 0,3 s | [Kenney · UI Audio (50 sonidos, CC0)](https://www.kenney.nl/assets/ui-audio): Un «pop» o «switch» alegre. |
-| `voto.mp3` | En el móvil al confirmar el voto, junto con una vibración corta. | 0,3 s | [Kenney · Interface Sounds (CC0)](https://kenney.nl/assets/interface-sounds): Un «confirmation» discreto. |
-| `turno.mp3` | La guía anuncia de quién es el turno de decir su palabra. | 0,5 s | [Kenney · Interface Sounds (CC0)](https://kenney.nl/assets/interface-sounds): Un aviso de dos notas («question» o «select»). |
-| `todos.mp3` | La guía avisa de que ya están todos los votos. | 0,8 s | [Kenney · Interface Sounds (CC0)](https://kenney.nl/assets/interface-sounds): Un «confirmation» más largo, de cierre. |
+| `toque.mp3` | Al tocar un botón en el móvil. | 0,1 s | Clic del trackpad de [MacBook Pro single click](https://bigsoundbank.com/macbook-pro-trackpad-single-click-s1738.html) (BigSoundBank, CC0), solo la pulsación. |
+| `entra.mp3` | Aparece un avatar nuevo en la rueda. | 0,3 s | «Pop» de [Champagne cork #2](https://bigsoundbank.com/champagne-cork-2-s0648.html) (BigSoundBank, CC0) con dos notas de marimba sintética que suben. |
+| `voto.mp3` | Al confirmar el voto (con vibración). | 0,3 s | Sintetizado: dos notas de marimba muy juntas. |
+| `turno.mp3` | Anuncia de quién es el turno (con vibración). | 0,5 s | Sintetizado: aviso de vibráfono de dos notas, que sube una quinta. |
+| `todos.mp3` | Ya están todos los votos. | 0,8 s | Sintetizado: arpegio mayor de vibráfono con un glockenspiel arriba. |
 
 ## Tensión y revelación
 
-| Archivo | Cuándo suena | Duración | De dónde sale |
+| Archivo | Cuándo suena | Duración | Origen |
 | --- | --- | --- | --- |
-| `tictac.mp3` | Últimos 10 segundos de cada temporizador (turno, debate y votación). Se repite en bucle. | bucle de 1 s | [BigSoundBank · Chronograph #1 (CC0)](https://bigsoundbank.com/stopwatch-1-s2137.html): 4 tics por segundo, pensado para hacer bucle. |
-| `redoble.mp3` | Antes de revelar al acusado, mientras la placa da la vuelta. | 3–5 s | [BigSoundBank · Drum roll #1 (CC0)](https://bigsoundbank.com/drum-roll-1-l-s2402.html): Redoble de caja de 5 s. |
-| `sello.mp3` | Cuando el sello IMPOSTOR (o INOCENTE) cae sobre la placa. | 0,5 s | Suno (abajo) |
+| `tictac.mp3` | Cada segundo en los 5 últimos de cada temporizador. | 1 s | El primer segundo (4 tics) de [Chronograph #1](https://bigsoundbank.com/stopwatch-1-s2137.html), de Joseph Sardin (BigSoundBank, CC0), normalizado. |
+| `redoble.mp3` | Mientras la placa del acusado da la vuelta. | 2,1 s | Los primeros 2,1 s de [Drum roll #1](https://bigsoundbank.com/drum-roll-1-l-s2402.html), de Joseph Sardin (BigSoundBank, CC0), con salida suave. |
+| `sello.mp3` | Cae el sello IMPOSTOR o INOCENTE (con vibración). | 0,45 s | Golpe de [Punch #8](https://bigsoundbank.com/punch-8-s2463.html) (BigSoundBank, CC0) con un golpe grave, papel y madera sintéticos debajo. |
 
 ## Cortinillas
 
-| Archivo | Cuándo suena | Duración | De dónde sale |
+| Archivo | Cuándo suena | Duración | Origen |
 | --- | --- | --- | --- |
-| `inicio.mp3` | Al repartir los papeles. Abre cada ronda. | 4–5 s | Suno (abajo) |
-| `ganan-inocentes.mp3` | Revelación cuando pillan al impostor. | 3–4 s | [Kenney · Music Jingles (85 jingles, CC0)](https://kenney.nl/assets/music-jingles): Un jingle corto ascendente y alegre. O bien Suno (abajo). |
-| `gana-impostor.mp3` | Revelación cuando el impostor se escapa (o empate). | 3–4 s | [Kenney · Music Jingles (CC0)](https://kenney.nl/assets/music-jingles): Un jingle corto descendente y travieso. O bien Suno (abajo). |
-| `acierta.mp3` | Última oportunidad: el impostor adivina la palabra. | 2–3 s | Suno (abajo) |
+| `inicio.mp3` | Al repartir los papeles. | 4,6 s | Sintetizado: contrabajo cromático (re, fa, sol#, la), trompeta con sordina y acorde final seco de cine negro. |
+| `ganan-inocentes.mp3` | Pillan al impostor. | 3,9 s | Sintetizado: fanfarria de metales con redoble de caja y platillo, en si bemol. |
+| `gana-impostor.mp3` | El impostor se escapa (o empate). | 3,8 s | Sintetizado: fagot y pizzicato que bajan a saltitos, como una risa, y un «buah» grave. |
+| `acierta.mp3` | El impostor adivina la palabra. | 2,4 s | Glissando de vibráfono sintético y el «ba-dum-tss» de [Battery joke #2](https://bigsoundbank.com/battery-joke-2-s2409.html) (BigSoundBank, CC0). |
 
 ## Música de fondo (bucles)
 
-| Archivo | Cuándo suena | Duración | De dónde sale |
-| --- | --- | --- | --- |
-| `musica-sala.mp3` | Mientras los jugadores entran y se hacen el avatar. Bucle tranquilo. | bucle de 60–90 s | Suno (abajo) |
-| `musica-palabras.mp3` | Mientras cada uno dice su palabra. Muy de fondo para no distraer. | bucle de 60 s | Suno (abajo) |
-| `musica-debate.mp3` | Cuando todos discuten quién es el impostor. La tensión sube poco a poco. | bucle de 60–90 s | Suno (abajo) |
-| `musica-votacion.mp3` | Mientras votan desde el móvil. Cuenta atrás con pulso marcado. | bucle de 30–45 s | Suno (abajo) |
-| `musica-final.mp3` | Pantalla de estadísticas al terminar la partida. | bucle de 60 s | Suno (abajo) |
+Compuesta nota a nota en [`scripts/sonidos/musica.py`](../../scripts/sonidos/musica.py). Cada bucle enlaza su final con el principio, así no se nota el salto.
 
-## Prompts para Suno
+| Archivo | Cuándo suena | Duración | Qué es |
+| --- | --- | --- | --- |
+| `musica-sala.mp3` | Mientras entran y se hacen el avatar. | 61 s | Jazz de salón noir a 95 bpm: escobillas, contrabajo caminante y vibráfono (re menor). |
+| `musica-palabras.mp3` | Mientras cada uno dice su palabra. Muy de fondo. | 58 s | Pulso de pizzicato grave, charles que hace tic tac y notas sueltas de marimba (100 bpm). |
+| `musica-debate.mp3` | Mientras discuten quién es. | 70 s | Cuerdas en staccato y bajo pulsado; cada 8 compases entra una capa de percusión (110 bpm). |
+| `musica-votacion.mp3` | Mientras votan. | 40 s | Bombo en cada tiempo, tic tac de madera y golpes de metales (120 bpm). |
+| `musica-final.mp3` | Estadísticas al terminar. | 64 s | Swing alegre con trompeta con sordina, contrabajo caminante y escobillas (120 bpm, fa mayor). |
+
+## Alternativa: Suno
+
+Si algún bucle o cortinilla no convence, estos prompts sirven en Suno («Style of Music», con «Instrumental» activado). Recorta los bucles a un tramo que enlace bien y las cortinillas a los segundos indicados. Con el plan gratis el uso es no comercial.
 
 **sello.mp3** (0,5 s)
 

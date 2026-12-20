@@ -20,23 +20,27 @@ const Sonido = (() => {
   const RESERVA = {
     toque: () => b(880, 40, 0.08),
     entra: () => { b(660, 70, 0.14, 'triangle'); setTimeout(() => b(990, 90, 0.14, 'triangle'), 70); },
-    voto: () => { b(740, 80, 0.16, 'triangle'); vib(30); },
-    turno: () => { b(587, 110, 0.2, 'triangle'); setTimeout(() => b(880, 160, 0.2, 'triangle'), 120); vib(40); },
+    voto: () => b(740, 80, 0.16, 'triangle'),
+    turno: () => { b(587, 110, 0.2, 'triangle'); setTimeout(() => b(880, 160, 0.2, 'triangle'), 120); },
     todos: () => [523, 659, 784].forEach((f, i) => setTimeout(() => b(f, 150, 0.2, 'triangle'), i * 110)),
     tictac: () => b(1200, 35, 0.12, 'square'),
     redoble: () => { for (let i = 0; i < 18; i++) setTimeout(() => b(150 + (i % 2) * 20, 45, 0.05 + i * 0.008, 'square'), i * 60); },
-    sello: () => { b(90, 220, 0.4, 'square'); b(60, 300, 0.3, 'sine'); vib([60, 30, 90]); },
+    sello: () => { b(90, 220, 0.4, 'square'); b(60, 300, 0.3, 'sine'); },
     inicio: () => [392, 466, 587].forEach((f, i) => setTimeout(() => b(f, 180, 0.18, 'sawtooth'), i * 150)),
     'ganan-inocentes': () => [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => b(f, 200, 0.2, 'triangle'), i * 130)),
     'gana-impostor': () => [622, 523, 466, 349].forEach((f, i) => setTimeout(() => b(f, 220, 0.2, 'sawtooth'), i * 150)),
     acierta: () => [784, 988, 1318].forEach((f, i) => setTimeout(() => b(f, 120, 0.18, 'sine'), i * 80)),
   };
 
+  /* Vibración que acompaña a algunos efectos, suene el archivo o el pitido. */
+  const VIBRA = { voto: 30, turno: 40, sello: [60, 30, 90] };
+
   const cache = {};
   const audio = nombre => (cache[nombre] ||= Object.assign(new Audio(`sonidos/${nombre}.mp3`), { preload: 'auto' }));
 
   function efecto(nombre) {
     if (!ajustes.efectos) return;
+    if (VIBRA[nombre]) vib(VIBRA[nombre]);
     if (DISPONIBLES.has(nombre)) {
       const a = audio(nombre);
       try { a.currentTime = 0; a.play().catch(() => RESERVA[nombre]?.()); } catch (e) { RESERVA[nombre]?.(); }
