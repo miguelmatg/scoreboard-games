@@ -219,3 +219,20 @@ main.wrap{padding-top:18px;padding-bottom:calc(120px + env(safe-area-inset-botto
 .es-ayuda .ranks{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:0 18px}
 .es-ayuda #tmp .tmp-t{font-size:clamp(30px,5vw,56px)}
 .guia .qr-c{margin:18px 0}
+
+/* Volumen de efectos y música (menú y ajustes) */
+.vol{display:grid;gap:4px;padding:10px 14px 8px;border-radius:var(--radius);background:var(--soft);cursor:pointer}
+.hoja-l>.vol{display:grid;align-items:stretch;justify-content:stretch;padding:10px 14px 8px}
+.tarj .vol{background:none;border-radius:0;padding:12px 0 8px;border-bottom:1px solid var(--line)}
+.vol span{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+.vol output{color:var(--mute);font-size:14px;font-weight:600;font-variant-numeric:tabular-nums}
+.vol input{-webkit-appearance:none;appearance:none;width:100%;height:36px;margin:0;background:none;cursor:pointer;touch-action:pan-y}
+.vol input::-webkit-slider-runnable-track{height:8px;border-radius:4px;background:linear-gradient(to right,var(--accent) var(--v,50%),color-mix(in srgb,var(--ink) 18%,transparent) var(--v,50%))}
+.vol input::-moz-range-track{height:8px;border-radius:4px;background:color-mix(in srgb,var(--ink) 18%,transparent)}
+.vol input::-moz-range-progress{height:8px;border-radius:4px;background:var(--accent)}
+.vol input::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:28px;height:28px;margin-top:-10px;border:0;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgb(0 0 0/.4)}
+.vol input::-moz-range-thumb{width:28px;height:28px;border:0;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgb(0 0 0/.4)}
+.vol input:focus{outline:none}
+.vol input:focus-visible::-webkit-slider-thumb{outline:3px solid var(--focus);outline-offset:2px}
+.vol input:focus-visible::-moz-range-thumb{outline:3px solid var(--focus);outline-offset:2px}
+.tarj .vol:last-child{border-bottom:0}

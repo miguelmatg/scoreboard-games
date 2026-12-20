@@ -187,6 +187,10 @@ P_.inicio = () => {
 
 const pasos = (k, v, min, max, lab, a = 'paso') => `<div class="pasos"><button data-a="${a}" data-k="${k}" data-d="-1" aria-label="${lab} menos" ${v <= min ? 'disabled' : ''}>−</button><b class="num">${v}</b><button data-a="${a}" data-k="${k}" data-d="1" aria-label="${lab} más" ${v >= max ? 'disabled' : ''}>+</button></div>`;
 const interruptor = (k, v, t, sub, a = 'intr') => `<button class="intr" data-a="${a}" data-k="${k}" role="switch" aria-checked="${v}"><span><b>${t}</b><small>${sub}</small></span><i></i></button>`;
+/* Volumen de efectos o música (0–100). Con 0 queda apagado. Se maneja en el listener de 'input' de abajo. */
+const pctVol = v => v ? `${v} %` : 'Apagado';
+const deslizador = (k, t) => { const v = Math.round(S.ajustes[k] * 100); return `<label class="vol"><span><b>${t}</b><output>${pctVol(v)}</output></span><input type="range" min="0" max="100" step="5" value="${v}" data-vol="${k}" style="--v:${v}%"></label>`; };
+const controlesSonido = (musica = true) => deslizador('efectos', 'Efectos de sonido') + (musica ? deslizador('musica', 'Música') : '');
 
 /* Nueva partida: cuántos juegan en este móvil y si se conectan otros móviles o una pantalla. */
 P_.modo = () => {
@@ -323,6 +327,7 @@ P_.ajustes = () => {
   ${interruptor('ultimaOportunidad', a.ultimaOportunidad, 'Última oportunidad', 'Si pillan al impostor, puede ganar adivinando la palabra.')}</div>
   ${tiempos('tiempoPalabra', 'Tiempo por turno de palabra')}${tiempos('tiempoDebate', 'Tiempo de debate')}${tiempos('tiempoVoto', 'Tiempo para votar')}
   <h3 class="et">Categorías</h3><div class="chips">${CATS.map(c => `<button data-a="cat" data-v="${c}" aria-pressed="${a.categorias.includes(c)}">${catNombre(c)}</button>`).join('')}</div>
+  <h3 class="et">Sonido</h3><div class="tarj sonido">${controlesSonido(suenaAqui())}</div>
   ${barra(boton('ir:jugadores', 'Jugadores', 'sec'), boton('empezar', 'Empezar ronda'))}`;
 };
 
@@ -930,8 +935,7 @@ $('app').addEventListener('keydown', e => {
 /* ---------- Menú ---------- */
 const menu = $('menu');
 function pintarMenu() {
-  const libre = !E.enCurso(P), sonido = `<button data-m="efectos" role="switch" aria-checked="${S.ajustes.efectos}">Efectos de sonido <i></i></button>`;
-  const musica = `<button data-m="musica" role="switch" aria-checked="${S.ajustes.musica}">Música <i></i></button>`;
+  const libre = !E.enCurso(P), sonido = controlesSonido(false), musica = deslizador('musica', 'Música');
   const salir = `<a href="../" data-exit>Salir al menú de juegos</a>`;
   const l = {
     anfitrion: [
@@ -945,13 +949,24 @@ function pintarMenu() {
   };
   $('menuL').innerHTML = l[MODO].join('');
 }
+/* Volumen: en el menú y en la pantalla de ajustes. Al soltar el de efectos suena un toque de prueba. */
+document.addEventListener('input', e => {
+  const t = e.target.closest?.('[data-vol]');
+  if (!t) return;
+  const v = +t.value, k = t.dataset.vol;
+  S.volumen(k, v / 100);
+  document.querySelectorAll(`[data-vol=${k}]`).forEach(i => { // el del menú y el de ajustes, a la vez
+    i.value = v; i.style.setProperty('--v', `${v}%`);
+    i.parentElement.querySelector('output').textContent = pctVol(v);
+  });
+});
+document.addEventListener('change', e => { if (e.target.dataset?.vol === 'efectos') S.efecto('toque'); });
 $('menuBtn').addEventListener('click', () => { V.terminar = false; pintarMenu(); menu.showModal(); });
 menu.addEventListener('click', e => {
   if (e.target === menu || e.target.closest('[data-cerrar]')) { menu.close(); return; }
   const b = e.target.closest('[data-m]');
   if (!b) return;
   const m = b.dataset.m;
-  if (m === 'efectos' || m === 'musica') { S.cambiar(m); pintarMenu(); if (m === 'musica') pintar(); return; }
   if (m === 'salirPartida' || m === 'dejarAyuda') { menu.close(); ACC[m](); return; }
   if (m === 'terminar') {
     if (!V.terminar) { V.terminar = true; pintarMenu(); return; }
