@@ -56,3 +56,15 @@ test('el último no puede hacer que las apuestas sumen las cartas', () => {
   assert.deepEqual(R.bannedBets(r, ord, 1), {});
   assert.deepEqual(R.bannedBets(round({ cards: 3, b: [2, 3, null] }), ord, 2), {});
 });
+
+test('las misiones con cuenta atrás no cambian la puntuación y traen su temporizador', () => {
+  for (const id of ['tres', 'ciegas']) {
+    const r = round({ mission: id, b: [1, 3, 0], t: [1, 1, 3] });
+    assert.deepEqual([0, 1, 2].map(i => R.roundPoints(r, i)), [0, 2, 3]);
+    assert.equal(R.MISSION[id].timer.seconds, 3);
+  }
+});
+
+test('Números malditos se acumula: +1 por cada baza maldita ganada en la ronda', () => {
+  assert.equal(R.roundPoints(round({ mission: 'malditos', b: [2, 2, 1], t: [5, 0, 0], cursed: [5, 0, 0] }), 0), 3 + 5);
+});

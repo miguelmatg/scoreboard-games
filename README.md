@@ -16,6 +16,7 @@ assets/
   css/base.css          Colores, tipografía, reset y utilidades comunes
   css/home.css          Estilos de la home
   js/core.js            Utilidades comunes (SB): $, esc, toast, guardado en localStorage
+  js/countdown.js       Cuenta atrás a pantalla completa con sonidos (+ css/countdown.css)
   js/home.js            Pinta el listado a partir del catálogo
 games/
   catalog.js            Catálogo de juegos que muestra la home

@@ -1,0 +1,12 @@
+/* Cuenta atrás a pantalla completa (assets/js/countdown.js). */
+.cd{position:fixed;inset:0;z-index:60;display:grid;place-items:center;text-align:center;padding:24px;background:var(--c);color:#fff;cursor:pointer;-webkit-user-select:none;user-select:none}
+.cd[data-phase=ready]{background:#2a1210}
+.cd[data-phase=end]{background:#2a1210}
+.cd-in{animation:zoom .25s}
+.cd-big{font-size:min(56vw,280px);font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
+.cd[data-phase=count] .cd-big{animation:cd-beat 1s ease-out}
+.cd[data-phase=ready] .cd-big{animation:pulse .8s infinite}
+.cd-txt{font-size:30px;font-weight:800;margin:8px 0 0}
+.cd-sub{font-size:22px;font-weight:700;margin:4px 0 0;opacity:.9}
+.cd-tap{font-size:15px;opacity:.7;margin-top:28px}
+@keyframes cd-beat{0%{transform:scale(1.25);opacity:.4}25%{transform:scale(1);opacity:1}}

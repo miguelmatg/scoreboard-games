@@ -187,3 +187,7 @@ dialog h2{font-size:24px;margin-bottom:10px}
 .hist tfoot td{font-weight:800;border:0}
 .scroll{overflow-x:auto}
 textarea{width:100%;min-height:180px;border-radius:12px;border:2px solid var(--line);background:var(--bg);padding:10px;font-size:15px}
+.tmr{display:flex;align-items:center;gap:10px;background:var(--card);border:2px solid var(--line);border-radius:18px;padding:8px;margin-bottom:10px}
+.tmr-go{flex:1;display:flex;align-items:center;gap:10px;background:var(--red);color:#fff;font-weight:800;font-size:18px;min-height:62px;padding:6px 12px;text-align:start;line-height:1.1}
+.tmr-go svg{width:34px;height:34px;flex:none}
+.tmr-go small{display:block;font-size:13px;font-weight:600;opacity:.9}
