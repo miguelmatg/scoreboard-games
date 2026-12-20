@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.9.1](https://github.com/miguelmatg/scoreboard-games/compare/scoreboard-games-v1.9.0...scoreboard-games-v1.9.1) (2026-12-20)
+
+
+### Arreglos
+
+* **impostor:** pantalla de ayuda estable, horizontal, mesa en círculo y pantalla encendida ([218c22f](https://github.com/miguelmatg/scoreboard-games/commit/218c22f8717757edaf0addfd134fb107ae1f36c5))
+* **impostor:** pantalla de ayuda estable, horizontal, mesa en círculo y pantalla encendida ([26280b0](https://github.com/miguelmatg/scoreboard-games/commit/26280b04354287931c93c783226c63a96802272d))
+
 ## [1.9.0](https://github.com/miguelmatg/scoreboard-games/compare/scoreboard-games-v1.8.0...scoreboard-games-v1.9.0) (2026-12-20)
 
 
