@@ -68,3 +68,29 @@ test('las misiones con cuenta atrás no cambian la puntuación y traen su tempor
 test('Números malditos se acumula: +1 por cada baza maldita ganada en la ronda', () => {
   assert.equal(R.roundPoints(round({ mission: 'malditos', b: [2, 2, 1], t: [5, 0, 0], cursed: [5, 0, 0] }), 0), 3 + 5);
 });
+
+test('Prohibido el 0 / el 1: nadie puede apostar ese número', () => {
+  const ord = R.order(0, 1, 3);
+  assert.ok(0 in R.bannedBets(round({ mission: 'sin0', b: [null, null, null] }), ord, 0));
+  assert.ok(1 in R.bannedBets(round({ mission: 'sin1', b: [null, null, null] }), ord, 1));
+  assert.ok(!(0 in R.bannedBets(round({ mission: 'sin1', b: [null, null, null] }), ord, 1)));
+});
+
+test('No copiar: no se puede repetir la apuesta del jugador anterior', () => {
+  const ord = R.order(1, 1, 3); // 1, 2, 0
+  const r = round({ mission: 'nocopiar', b: [null, 2, null] });
+  assert.deepEqual(Object.keys(R.bannedBets(r, ord, 2)), ['2']);
+  assert.deepEqual(R.bannedBets(r, ord, 1), {});
+});
+
+test('si las misiones dejan a alguien sin apuesta posible, solo cuenta la regla de la suma', () => {
+  const ord = R.order(0, 1, 2);
+  // 1 carta, prohibido el 0, y al último la suma le prohíbe el 1 → se ignora la misión.
+  const r = round({ mission: 'sin0', cards: 1, b: [0, null], t: [0, 0], a: [0, 0], cursed: [0, 0], pair: [null, null] });
+  assert.deepEqual(Object.keys(R.bannedBets(r, ord, 1)), ['1']);
+});
+
+test('Carta al azar: se juega una baza más', () => {
+  assert.equal(R.tricks(round({ mission: 'azar', cards: 5 })), 6);
+  assert.equal(R.tricks(round({ cards: 5 })), 5);
+});

@@ -75,12 +75,12 @@ function render(){
  $('nextBtn').textContent=val(cfg.next);
  const showTag=c&&['bet','play'].includes(st);
  $('misTag').classList.toggle('hide',!showTag);
- if(showTag){const m=MM[c.mission];$('misTag').innerHTML=`${m?ICON[m.id]:NONE}${m?esc(m.n):'Sin misión'} · ${c.cards} cartas`}
+ if(showTag){const m=MM[c.mission];$('misTag').innerHTML=`${m?ICON[m.id]:NONE}${m?esc(m.n):'Sin misión'} · ${c.cards} cartas${m?.extraTricks?` + ${m.extraTricks}`:''}`}
  const ph=SETUP.includes(st)?SETUP:ROUND,ix=ph.indexOf(st==='edit'?'result':st);
  $('dots').innerHTML=ph.map((s,k)=>`<i class="${ix>=k?'on':''}"></i>`).join('');
  $('backBtn').classList.toggle('hide',st==='names'||(st==='round'&&!S.rounds.length&&false));
  $('backBtn').textContent=st==='result'?'Corregir':st==='edit'?'Cancelar':'Atrás';
- $('nextBtn').classList.toggle('hide',st==='play'&&c&&c.log.length<c.cards);
+ $('nextBtn').classList.toggle('hide',st==='play'&&c&&c.log.length<R_.tricks(c));
  let why='';
 
  if(st==='names'){
@@ -108,7 +108,7 @@ function render(){
   $('betStrip').innerHTML=o.map((i,k)=>`<button class="${k===c.bt?'on':''} ${e===i?'err':''}" data-bt="${k}">${av(i)}${nm(i)}<b>${c.b[i]??'·'}</b></button>`).join('');
   if(c.bt>=0){
    const i=o[c.bt],ban=banned(c,i),bans=Object.entries(ban).map(([v,r])=>`${v} (${r})`).join(', ');
-   $('betTurn').innerHTML=`<div class="turn" data-key="${c.bt}"><h2>${av(i)}${nm(i)}</h2><p class="sub">${c.bt===0?'Apuesta primero':c.bt===o.length-1?'Apuesta el último':`Apuesta ${c.bt+1}º`} · ¿cuántas bazas ganará?${bans?`<br><span class="bad">No puede apostar ${bans}</span>`:''}</p><div class="pad">${Array.from({length:c.cards+1},(_,v)=>`<button data-pad="${v}" aria-pressed="${c.b[i]===v}" ${ban[v]?'disabled':''}>${v}</button>`).join('')}</div></div>`;
+   $('betTurn').innerHTML=`<div class="turn" data-key="${c.bt}"><h2>${av(i)}${nm(i)}</h2><p class="sub">${c.bt===0?'Apuesta primero':c.bt===o.length-1?'Apuesta el último':`Apuesta ${c.bt+1}º`} · ¿cuántas bazas ganará?${bans?`<br><span class="bad">No puede apostar ${bans}</span>`:''}</p><div class="pad">${Array.from({length:R_.tricks(c)+1},(_,v)=>`<button data-pad="${v}" aria-pressed="${c.b[i]===v}" ${ban[v]?'disabled':''}>${v}</button>`).join('')}</div></div>`;
   }else $('betTurn').innerHTML=`<div class="turn"><p class="done">${CHECK}Apuestas hechas</p><p class="sumrow"><span>Total apostado</span><span>${sum} de ${c.cards}</span></p><p class="sub">Toca un nombre arriba para cambiar su apuesta.</p></div>`;
   if(e>=0)why=`${nm(e)}: ${Object.values(banned(c,e))[0]}`;
   else if(c.b.some(v=>v==null))why='Faltan apuestas';
@@ -128,11 +128,11 @@ function renderPlay(){
   $('playBody').innerHTML=`<div class="pair"><h2 style="font-size:24px;margin-bottom:4px">¿A quién elige cada uno?</h2>${o.map(i=>`<div class="row"><b>${av(i)}${nm(i)} elige a…</b>${chips('pair',i,c.pair[i],i)}</div>`).join('')}<button class="undo" id="pairDone" style="background:var(--red);color:#fff" ${c.pair.some(p=>p==null)?'disabled':''}>Empezar a jugar</button></div>`;
   return;
  }
- const k=c.log.length,done=k>=c.cards;
+ const k=c.log.length,T=R_.tricks(c),done=k>=T;
  const leader=k?c.log[k-1].w:c.starter;
- const dots=Array.from({length:c.cards},(_,j)=>`<i class="${j<k?'d':j===k?'now':''}" style="${j<k?'--c:'+P(c.log[j].w).c:''}"></i>`).join('');
+ const dots=Array.from({length:T},(_,j)=>`<i class="${j<k?'d':j===k?'now':''}" style="${j<k?'--c:'+P(c.log[j].w).c:''}"></i>`).join('');
  const grid=o.map(i=>{const d=c.b[i]-c.t[i];return `<button data-win="${i}" ${done?'disabled':''}>${av(i)}<span><b>${nm(i)}</b><small class="${d===0?'ok':d<0?'bad':''}">${c.t[i]} de ${c.b[i]}${d===0?' ✓':d<0?' · se pasa':''}</small></span></button>`}).join('');
- $('playBody').innerHTML=`<div class="trick">${done?`<p class="done">${CHECK}Ronda terminada</p><p class="sub" style="color:var(--mute);font-weight:700">Pulsa «Ver resultado».</p>`:`<h2>Baza ${k+1} de ${c.cards}</h2><p class="lead">Sale ${av(leader)}${nm(leader)}</p>`}<div class="tdots">${dots}</div>${done?'':'<p class="hint" style="margin:6px 0 0">¿Quién ha ganado esta baza?</p>'}${c.mission==='malditos'&&!done?`<button class="curse" id="curseBtn" aria-pressed="${c.curse}"><span class="bx">${c.curse?'✓':''}</span>Tiene un número maldito</button>`:''}<div class="pgrid">${grid}</div>${k?`<button class="undo" id="undoTrick">Deshacer la última baza</button>`:''}</div>`;
+ $('playBody').innerHTML=`<div class="trick">${done?`<p class="done">${CHECK}Ronda terminada</p><p class="sub" style="color:var(--mute);font-weight:700">Pulsa «Ver resultado».</p>`:`<h2>Baza ${k+1} de ${T}</h2><p class="lead">Sale ${av(leader)}${nm(leader)}</p>`}<div class="tdots">${dots}</div>${done?'':'<p class="hint" style="margin:6px 0 0">¿Quién ha ganado esta baza?</p>'}${c.mission==='malditos'&&!done?`<button class="curse" id="curseBtn" aria-pressed="${c.curse}"><span class="bx">${c.curse?'✓':''}</span>Tiene un número maldito</button>`:''}<div class="pgrid">${grid}</div>${k?`<button class="undo" id="undoTrick">Deshacer la última baza</button>`:''}</div>`;
 }
 
 /* Cuenta atrás de las misiones con tiempo («3 segundos», «A ciegas»). */
@@ -148,16 +148,18 @@ function winTrick(i){
  c.t[i]++;
  if(c.log[k].cu)c.cursed[i]++;
  if(k===0)c.first=i;
- if(k===c.cards-1)c.last=i;
+ const T=R_.tricks(c);
+ if(k===T-1)c.last=i;
  c.curse=false;
  const extras=[];
  if(c.mission==='primera'&&k===0)extras.push('+1 chili por la primera baza');
- if(c.mission==='primera'&&k===c.cards-1)extras.push('+1 chili por la última baza');
+ if(c.mission==='primera'&&k===T-1)extras.push('+1 chili por la última baza');
  if(c.log[k].cu)extras.push('+1 chili por número maldito');
+ if(c.mission==='intercambio'&&k<T-1)extras.push('Cambia una carta con quien elijas');
  const d=c.b[i]-c.t[i];
  showBig(i,`Gana la baza ${k+1}`,`Lleva ${c.t[i]} de ${c.b[i]}${d===0?' · ¡justo!':d<0?' · se ha pasado':''}`,extras);
  render();
- if(c.log.length>=c.cards)setTimeout(()=>{if(S.step==='play'&&S.cur.log.length>=S.cur.cards)finishRound()},RM?400:1700);
+ if(c.log.length>=T)setTimeout(()=>{if(S.step==='play'&&S.cur.log.length>=R_.tricks(S.cur))finishRound()},RM?400:1700);
 }
 let bigT;
 function showBig(i,h,p,extras){
@@ -170,7 +172,7 @@ $('big').addEventListener('click',()=>{clearTimeout(bigT);$('big').classList.add
 function undoTrick(){
  const c=S.cur,l=c.log.pop();if(!l)return;
  c.t[l.w]--;if(l.cu)c.cursed[l.w]--;
- const k=c.log.length;if(k===0)c.first=null;if(k===c.cards-1)c.last=null;
+ const k=c.log.length;if(k===0)c.first=null;if(k===R_.tricks(c)-1)c.last=null;
  render();
 }
 function finishRound(){S.rounds.push(JSON.parse(JSON.stringify(S.cur)));animateResult=true;go('result')}
@@ -225,7 +227,7 @@ function renderEdit(){
  let h=o.map(i=>`<div class="ed"><h3>${av(i)}${nm(i)}</h3><div class="erow"><span>Apuesta</span>${stp('b',i,c.b[i]??0,'Apuesta')}</div><div class="erow"><span>Bazas</span>${stp('t',i,c.t[i],'Bazas')}</div>${m==='malditos'?`<div class="erow"><span>Bazas malditas</span>${stp('cursed',i,c.cursed[i],'Malditas')}</div>`:''}<div class="erow"><span>Ajuste a mano</span>${stp('a',i,c.a[i],'Ajuste')}</div>${m==='pareja'?`<div class="erow" style="display:block"><span>Eligió a</span>${chips('pair',i,c.pair[i],i)}</div>`:''}</div>`).join('');
  if(m==='primera')h=`<div class="ed"><h3>Primera baza</h3>${chips('first',-1,c.first)}<h3 style="margin-top:10px">Última baza</h3>${chips('last',-1,c.last)}</div>`+h;
  const sum=c.t.reduce((a,b)=>a+b,0);
- $('edBody').innerHTML=(sum!==c.cards?`<p class="bad" style="font-weight:800">Las bazas suman ${sum}, pero se jugaron ${c.cards}.</p>`:'')+h;
+ $('edBody').innerHTML=(sum!==R_.tricks(c)?`<p class="bad" style="font-weight:800">Las bazas suman ${sum}, pero se jugaron ${R_.tricks(c)}.</p>`:'')+h;
 }
 
 function confetti(){
@@ -324,7 +326,7 @@ document.querySelector('main').addEventListener('click',e=>{
  else if(el.id==='undoTrick'){undoTrick();return}
  else if(el.id==='pairDone'){c.paired=true}
  else if(D.win!=null){winTrick(+D.win);return}
- else if(D.k){const k=D.k,i=+D.i;let x=(c[k][i]??0)+ +D.d;if(k!=='a')x=Math.max(0,Math.min(x,c.cards));c[k][i]=x}
+ else if(D.k){const k=D.k,i=+D.i;let x=(c[k][i]??0)+ +D.d;if(k!=='a')x=Math.max(0,Math.min(x,R_.tricks(c)));c[k][i]=x}
  else if(D.mis!=null){c.mission=D.mis||null;render();setTimeout(()=>$('nextBtn').focus(),0);return}
  else if(D.seat!=null){S.first=+D.seat}
  else if(D.dir){S.dir=+D.dir}
