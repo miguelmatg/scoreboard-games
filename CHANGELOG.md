@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.8.0](https://github.com/miguelmatg/scoreboard-games/compare/scoreboard-games-v1.7.0...scoreboard-games-v1.8.0) (2026-12-20)
+
+
+### Novedades
+
+* **impostor:** música de Suno en bucle y volumen de efectos y música ([c1a78a8](https://github.com/miguelmatg/scoreboard-games/commit/c1a78a8b1b7920cdaf9d3bf176dd365526e037d5))
+
 ## [1.7.0](https://github.com/miguelmatg/scoreboard-games/compare/scoreboard-games-v1.6.0...scoreboard-games-v1.7.0) (2026-12-20)
 
 
