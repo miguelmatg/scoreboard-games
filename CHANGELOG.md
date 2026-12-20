@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.7.0](https://github.com/miguelmatg/scoreboard-games/compare/scoreboard-games-v1.6.0...scoreboard-games-v1.7.0) (2026-12-20)
+
+
+### Novedades
+
+* **impostor:** jugar con varios móviles y pantalla de ayuda ([9f611c4](https://github.com/miguelmatg/scoreboard-games/commit/9f611c41f4392d30626c9a52fd768ab6253518aa))
+* **impostor:** varios móviles y pantalla de ayuda ([28d291b](https://github.com/miguelmatg/scoreboard-games/commit/28d291bb547dd6308d76f09df336c24183269391))
+
 ## [1.6.0](https://github.com/miguelmatg/scoreboard-games/compare/scoreboard-games-v1.5.0...scoreboard-games-v1.6.0) (2026-12-20)
 
 
