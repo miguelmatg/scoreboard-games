@@ -12,6 +12,7 @@
  *   visto { jugador }          ya ha visto su papel
  *   hecho { jugador }          ha dicho su palabra (solo en su turno)
  *   voto  { jugador, a }       su voto (a: id o null para pasar)
+ *   adivina { jugador }        dice que es el impostor y va a decir la palabra (según el ajuste)
  *
  * Cada jugador de un invitado lleva `disp` (el id fijo del móvil) y `k` (su número en ese móvil),
  * para reconocerlo cuando el móvil vuelve a entrar.
@@ -48,7 +49,7 @@ const ImpostorRed = (() => {
   function papelDe(P, id) {
     const r = P.ronda, imp = r.impostores.includes(id);
     return imp
-      ? { impostor: true, categoria: r.categoria, pista: P.ajustes.pista ? r.pista : null, varios: r.impostores.length > 1 }
+      ? { impostor: true, categoria: P.ajustes.categoria === false ? null : r.categoria, pista: P.ajustes.pista ? r.pista : null, varios: r.impostores.length > 1 }
       : { impostor: false, categoria: r.categoria, palabra: r.palabra };
   }
 
@@ -125,6 +126,7 @@ const ImpostorRed = (() => {
     if (!mio) return P;
     if (m.t === 'visto' && r.fase === 'reparto') return E.visto(P, m.jugador, ahora);
     if (m.t === 'hecho' && r.fase === 'palabras' && r.orden[r.turno] === m.jugador) return E.hecho(P, ahora);
+    if (m.t === 'adivina') return E.adivina(P, m.jugador, ahora);
     if (m.t === 'voto' && r.fase === 'votacion' && (m.a === null || typeof m.a === 'string')) return E.votar(P, m.jugador, m.a);
     return P;
   }

@@ -79,7 +79,24 @@ const Sonido = (() => {
     try { a.currentTime = 0; a.play().catch(() => RESERVA[nombre]?.()); } catch (e) { RESERVA[nombre]?.(); }
   }
 
+  /* Efectos largos (redoble, sello, inicio, finales): mientras suenan, la música baja casi del
+     todo y una música nueva espera a que terminen, para que no se pisen. */
+  const LARGOS = new Set(['redoble', 'sello', 'inicio', 'ganan-inocentes', 'gana-impostor', 'acierta']);
+  let calladoHasta = 0, volver = null;
+  function callar(seg) {
+    calladoHasta = Math.max(calladoHasta, Date.now() + seg * 1000);
+    if (pista?.gan) pista.gan.gain.setTargetAtTime(0.12, ctx.currentTime, 0.05);
+    else if (pista) pista.volume = ganancia('musica') * 0.12;
+    clearTimeout(volver);
+    volver = setTimeout(() => {
+      if (pista?.gan) pista.gan.gain.setTargetAtTime(1, ctx.currentTime, 0.25);
+      else if (pista) pista.volume = ganancia('musica');
+      if (actual && !pista) arrancar();
+    }, calladoHasta - Date.now());
+  }
+
   function efecto(nombre) {
+    if (LARGOS.has(nombre) && ajustes.efectos > 0) callar(buffers[nombre]?.duration ?? 2.5);
     if (ajustes.efectos <= 0) return;
     if (VIBRA[nombre]) vib(VIBRA[nombre]);
     if (!DISPONIBLES.has(nombre)) { RESERVA[nombre]?.(); return; }
@@ -102,6 +119,7 @@ const Sonido = (() => {
   function arrancar() {
     const f = MUSICA[actual];
     if (pista || !f || !DISPONIBLES.has(f) || ajustes.musica <= 0) return;
+    if (Date.now() < calladoHasta) return; // la arranca callar() al terminar el efecto
     const a = new Audio(`sonidos/${f}.mp3`);
     a.loop = true;
     const c = contexto();

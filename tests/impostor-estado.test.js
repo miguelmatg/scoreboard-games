@@ -36,7 +36,7 @@ function votarA(P, a) {
 }
 
 test('ronda completa con un impostor: le pillan y ganan los inocentes', () => {
-  let P = partida(['Ana', 'Luis', 'Sara', 'Iker'], { ultimaOportunidad: false });
+  let P = partida(['Ana', 'Luis', 'Sara', 'Iker'], { adivinar: 'nunca' });
   P = E.empezarRonda(P, { fuente, azar: semilla(1) });
   assert.equal(P.ronda.fase, 'reparto');
   assert.equal(P.ronda.impostores.length, 1);
@@ -95,7 +95,7 @@ test('votos no válidos se ignoran y quien no vota se abstiene', () => {
 });
 
 test('última oportunidad: si acierta, gana el impostor y cuenta en estadísticas', () => {
-  let P = partida(['Ana', 'Luis', 'Sara', 'Iker'], { ultimaOportunidad: true });
+  let P = partida(['Ana', 'Luis', 'Sara', 'Iker'], { adivinar: 'pillado' });
   P = E.empezarRonda(P, { fuente, azar: semilla(6) });
   const imp = P.ronda.impostores[0];
   P = votarA(hastaDebate(P), imp);
@@ -110,7 +110,7 @@ test('última oportunidad: si acierta, gana el impostor y cuenta en estadística
 });
 
 test('dos impostores por eliminación: se juega hasta que caen los dos', () => {
-  let P = partida(['A', 'B', 'C', 'D', 'E', 'F'], { impostores: 2, ultimaOportunidad: false });
+  let P = partida(['A', 'B', 'C', 'D', 'E', 'F'], { impostores: 2, adivinar: 'nunca' });
   P = E.empezarRonda(P, { fuente, azar: semilla(7) });
   const [i1, i2] = P.ronda.impostores;
   P = votarA(hastaDebate(P), i1);
@@ -127,7 +127,7 @@ test('dos impostores por eliminación: se juega hasta que caen los dos', () => {
 });
 
 test('dos impostores: si se elimina a inocentes hasta igualar, ganan los impostores', () => {
-  let P = partida(['A', 'B', 'C', 'D', 'E'], { impostores: 2, ultimaOportunidad: false });
+  let P = partida(['A', 'B', 'C', 'D', 'E'], { impostores: 2, adivinar: 'nunca' });
   P = E.empezarRonda(P, { fuente, azar: semilla(8) });
   const inocente = P.jugadores.map(j => j.id).find(id => !P.ronda.impostores.includes(id));
   P = votarA(hastaDebate(P), inocente);
@@ -163,4 +163,63 @@ test('estadísticas: juntan por nombre y ordenan de más a menos', () => {
   assert.deepEqual(st.rankings.ganaImpostor.map(j => j.nombre), ['Ana', 'Luis']);
   assert.deepEqual(st.rankings.ganaInocente.map(j => [j.nombre, j.ganaInocente]), [['Luis', 2], ['Ana', 1], ['Sara', 1]]);
   assert.deepEqual(st.rankings.votosAcertados.map(j => [j.nombre, j.votosAcertados]), [['Ana', 1], ['Luis', 1], ['Sara', 1]]);
+});
+
+test('seguir: si acusáis a un inocente sale de la rueda y se sigue con la misma palabra', () => {
+  let P = partida(['A', 'B', 'C', 'D', 'E'], { adivinar: 'nunca' });
+  P = E.empezarRonda(P, { fuente, azar: semilla(30) });
+  const palabra = P.ronda.palabra, imp = P.ronda.impostores[0];
+  const inocentes = P.jugadores.map(j => j.id).filter(id => id !== imp);
+  P = votarA(hastaDebate(P), inocentes[0]);
+  assert.equal(E.ultima(P.ronda).resultado, 'sigue');
+  P = E.seguir(P, 0);
+  assert.equal(P.ronda.fase, 'palabras');
+  assert.equal(P.ronda.palabra, palabra);
+  assert.ok(!P.ronda.orden.includes(inocentes[0]));
+  while (P.ronda.fase === 'palabras') P = E.hecho(P, 0);
+  P = votarA(P, inocentes[1]); // quedan 3: 1 impostor y 2 inocentes, sigue
+  P = E.seguir(P, 0);
+  while (P.ronda.fase === 'palabras') P = E.hecho(P, 0);
+  P = votarA(P, inocentes[2]); // 1 contra 1: gana el impostor
+  assert.equal(E.seguir(P, 0).ronda.ganador, 'impostores');
+  // Sin seguir, el primer inocente acusado da la victoria al impostor.
+  let Q = partida(['A', 'B', 'C', 'D', 'E'], { adivinar: 'nunca', seguir: false });
+  Q = E.empezarRonda(Q, { fuente, azar: semilla(30) });
+  Q = votarA(hastaDebate(Q), inocentes[0]);
+  assert.equal(E.seguir(Q, 0).ronda.ganador, 'impostores');
+});
+
+test('adivinar en su turno o en cualquier momento; si falla, pierde', () => {
+  let P = partida(['A', 'B', 'C', 'D'], { adivinar: 'turno' });
+  P = E.empezarRonda(P, { fuente, azar: semilla(31) });
+  const imp = P.ronda.impostores[0];
+  for (const j of P.jugadores) P = E.visto(P, j.id, 0);
+  assert.equal(E.puedeAdivinar(P, imp), false); // nunca empieza el impostor
+  while (P.ronda.orden[P.ronda.turno] !== imp) P = E.hecho(P, 0);
+  assert.equal(E.puedeAdivinar(P, imp), true);
+  P = E.adivina(P, imp, 0);
+  assert.equal(P.ronda.fase, 'oportunidad');
+  assert.equal(E.ultima(P.ronda).adivina, true);
+  assert.equal(E.acierto(P, true, 0).ronda.ganador, 'impostores');
+  assert.equal(E.acierto(P, false, 0).ronda.ganador, 'inocentes');
+
+  let Q = partida(['A', 'B', 'C', 'D'], { adivinar: 'siempre' });
+  Q = E.empezarRonda(Q, { fuente, azar: semilla(32) });
+  Q = hastaDebate(Q);
+  const ino = Q.jugadores.map(j => j.id).find(id => !Q.ronda.impostores.includes(id));
+  Q = E.adivina(Q, ino, 0); // un inocente que dice serlo: sale de la rueda
+  assert.equal(Q.ronda.fase, 'revelacion');
+  assert.equal(E.ultima(Q.ronda).eraImpostor, false);
+  assert.equal(E.seguir(Q, 0).ronda.fase, 'palabras');
+
+  let N = partida(['A', 'B', 'C'], { adivinar: 'pillado' });
+  N = hastaDebate(E.empezarRonda(N, { fuente, azar: semilla(33) }));
+  assert.equal(E.puedeAdivinar(N, N.ronda.impostores[0]), false);
+  assert.equal(E.adivina(N, N.ronda.impostores[0], 0), N);
+});
+
+test('partidas guardadas con ultimaOportunidad: se respetan', () => {
+  assert.equal(E.cuando({ ultimaOportunidad: false }), 'nunca');
+  assert.equal(E.cuando({ ultimaOportunidad: true }), 'pillado');
+  assert.equal(E.cuando({ adivinar: 'siempre', ultimaOportunidad: false }), 'siempre');
 });

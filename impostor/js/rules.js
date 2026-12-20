@@ -52,21 +52,23 @@ const ImpostorRules = (() => {
   /*
    * Qué pasa tras una votación.
    *   r: { jugadores, impostores, eliminados (antes de esta votación), acusado, empate,
-   *        ultimaOportunidad (ajuste), acerto (null si aún no se ha jugado la última oportunidad) }
+   *        ultimaOportunidad (ajuste), acerto (null si aún no se ha jugado la última oportunidad),
+   *        seguir (ajuste: si acusan a un inocente, sale de la rueda y se sigue con la misma palabra;
+   *        si no, con un solo impostor gana él) }
    * Devuelve { resultado, eliminados }:
    *   'impostores' | 'inocentes'  fin de la ronda
    *   'oportunidad'               pillado un impostor: falta saber si acierta la palabra
-   *   'sigue'                     varios impostores: otra vuelta con los que quedan
+   *   'sigue'                     otra vuelta con los que quedan y la misma palabra
    */
   function resolver(r) {
-    const { jugadores, impostores, acusado, empate, ultimaOportunidad = true, acerto = null } = r;
+    const { jugadores, impostores, acusado, empate, ultimaOportunidad = true, acerto = null, seguir = false } = r;
     const antes = r.eliminados || [];
     if (empate || acusado == null) return { resultado: 'impostores', eliminados: antes };
     const eliminados = antes.concat(acusado);
     const eraImpostor = impostores.includes(acusado);
     if (eraImpostor && ultimaOportunidad && acerto === null) return { resultado: 'oportunidad', eliminados };
     if (eraImpostor && acerto === true) return { resultado: 'impostores', eliminados };
-    if (impostores.length === 1) return { resultado: eraImpostor ? 'inocentes' : 'impostores', eliminados };
+    if (impostores.length === 1 && !seguir) return { resultado: eraImpostor ? 'inocentes' : 'impostores', eliminados };
     const vivos = jugadores.filter(id => !eliminados.includes(id));
     const impVivos = vivos.filter(id => impostores.includes(id)).length;
     if (impVivos === 0) return { resultado: 'inocentes', eliminados };

@@ -108,6 +108,7 @@ const hacer = P2 => { if (P2 !== P) { if (manda()) guardar(P2); else P = P2; } p
 function repintar(faseAntes) {
   const ocupado = !!document.querySelector('.papel.viendo') || V.p === 'ficha';
   if (ocupado && r()?.fase === faseAntes) { pintarConex(); return; }
+  if (V.p === 'quien' && r()?.fase !== faseAntes) V = { p: null };
   if (V.p === 'ficha' && r()?.fase !== faseAntes && E.enCurso(P)) V = { p: null };
   pintar();
 }
@@ -316,6 +317,12 @@ P_.ficha = () => {
   ${barra(boton('cancelarFicha', 'Cancelar', 'sec'), boton('guardarFicha', nuevo ? 'Entrar en la rueda' : 'Guardar ficha'))}</div>`;
 };
 
+const ADIVINAR = {
+  pillado: ['Si le pillan', 'Si le acusáis, tiene una última oportunidad: si dice la palabra, gana él.'],
+  turno: ['En su turno', 'En su turno puede decir que es el impostor y decir la palabra en vez de una pista. Si acierta, gana; si falla, pierde.'],
+  siempre: ['En cualquier momento', 'Durante las palabras o el debate puede decir que es el impostor y decir la palabra. Si acierta, gana; si falla, pierde.'],
+  nunca: ['Nunca', 'Si le pillan, pierde. No hay última oportunidad.'],
+};
 const TXT_T = s => (s ? (s < 60 ? `${s} s` : `${s / 60} min`) : 'Sin límite');
 P_.ajustes = () => {
   const a = P.ajustes, n = P.jugadores.length;
@@ -323,8 +330,12 @@ P_.ajustes = () => {
   return `${titulo('Ajustes', `${n} jugadores.`)}
   <div class="tarj"><div class="fila-aj"><span><b>Impostores</b><small>Con más de uno se juega por eliminación.</small></span>${pasos('impostores', Math.min(a.impostores, R.maxImpostores(n)), 1, R.maxImpostores(n), 'Impostores')}</div>
   <div class="fila-aj"><span><b>Vueltas de palabras</b><small>Antes de debatir y votar.</small></span>${pasos('vueltas', a.vueltas, 1, 3, 'Vueltas')}</div>
-  ${interruptor('pista', a.pista, 'Pista para el impostor', 'Además de la categoría, que la ve siempre.')}
-  ${interruptor('ultimaOportunidad', a.ultimaOportunidad, 'Última oportunidad', 'Si pillan al impostor, puede ganar adivinando la palabra.')}</div>
+  ${interruptor('pista', a.pista, 'Pista para el impostor', 'Una palabra que le orienta un poco.')}
+  ${interruptor('categoria', a.categoria !== false, 'Categoría para el impostor', 'Sabe de qué tema es la palabra.')}
+  ${interruptor('seguir', a.seguir !== false, 'Seguir si acusáis a un inocente', 'Sale de la rueda y otra vuelta con la misma palabra. Si no, gana el impostor.')}</div>
+  <h3 class="et">Cuándo puede adivinar la palabra el impostor</h3>
+  <div class="chips">${Object.entries(ADIVINAR).map(([v, [l]]) => `<button data-a="adivinarModo" data-v="${v}" aria-pressed="${E.cuando(a) === v}">${l}</button>`).join('')}</div>
+  <p class="nota">${ADIVINAR[E.cuando(a)][1]}</p>
   ${tiempos('tiempoPalabra', 'Tiempo por turno de palabra')}${tiempos('tiempoDebate', 'Tiempo de debate')}${tiempos('tiempoVoto', 'Tiempo para votar')}
   <h3 class="et">Categorías</h3><div class="chips">${CATS.map(c => `<button data-a="cat" data-v="${c}" aria-pressed="${a.categorias.includes(c)}">${catNombre(c)}</button>`).join('')}</div>
   <h3 class="et">Sonido</h3><div class="tarj sonido">${controlesSonido(suenaAqui())}</div>
@@ -348,15 +359,15 @@ P_.reparto = () => {
    ${barra(boton('soy', `Soy ${esc(j.nombre)}`))}`;
   const pa = papelDe(id);
   if (!pa) return `${titulo(`${esc(j.nombre)}, tu papel`, 'Recibiendo tu papel…')}<div class="centro">${busto(id, 'grande')}</div>`;
-  const imp = pa.impostor, cat = fuente.nombre(pa.categoria);
+  const imp = pa.impostor, cat = pa.categoria ? fuente.nombre(pa.categoria) : null;
   const papel = imp
-    ? `<p class="papel-t imp">Eres el impostor</p><p class="papel-s">No sabes la palabra. Categoría: <b>${esc(cat)}</b>.${pa.pista ? ` Pista: <b>${esc(pa.pista)}</b>.` : ''}${pa.varios ? ' Hay más impostores, pero no sabes quiénes.' : ''}</p>`
+    ? `<p class="papel-t imp">Eres el impostor</p><p class="papel-s">${cat ? `No sabes la palabra. Categoría: <b>${esc(cat)}</b>.` : 'No sabes la palabra ni la categoría.'}${pa.pista ? ` Pista: <b>${esc(pa.pista)}</b>.` : ''}${pa.varios ? ' Hay más impostores, pero no sabes quiénes.' : ''}</p>`
     : `<p class="papel-t">La palabra es <b>${esc(pa.palabra)}</b></p><p class="papel-s">Categoría: <b>${esc(cat)}</b>. Di algo relacionado, sin ponérselo fácil al impostor.</p>`;
   const sig = mis.find(x => x !== id);
   return `${titulo(`${esc(j.nombre)}, tu papel`, 'Mantén pulsado para verlo. Al soltar se tapa.')}
   <div class="papel" data-hold tabindex="0" role="button" aria-label="Mantén pulsado para ver tu papel">
    <div class="papel-tapa"><span>Mantén pulsado</span></div>
-   <div class="papel-ver"><div class="pared ficha-poli">${A.figura(j.avatar, { recorte: 1, fondo: 1, palabra: imp ? '???' : pa.palabra.toUpperCase(), cat: `Nº ${num(id)} · ${cat.toUpperCase()}` })}</div>${papel}</div>
+   <div class="papel-ver"><div class="pared ficha-poli">${A.figura(j.avatar, { recorte: 1, fondo: 1, palabra: imp ? '???' : pa.palabra.toUpperCase(), cat: `Nº ${num(id)} · ${cat ? cat.toUpperCase() : '???'}` })}</div>${papel}</div>
   </div>
   ${barra(boton('visto', 'Ya lo he visto', 'pri', V.mirado ? '' : 'disabled'))}
   <p class="nota" id="sigue">${sig ? `Después, pásale el móvil a ${nombre(sig)}.` : n + 1 < tot ? 'Cuando lo hayáis visto todos, empiezan las palabras.' : 'Eres el último: después empiezan las palabras.'}</p>`;
@@ -372,13 +383,26 @@ P_.palabras = () => {
   <div class="centro">${busto(id, 'grande turno')}</div>
   ${ro.finFase ? '<div id="tmp"></div>' : ''}
   <ol class="orden">${ro.orden.map((x, i) => `<li class="${i < ro.turno ? 'ya' : i === ro.turno ? 'ahora' : ''}">${busto(x)}<span>${nombre(x)}</span></li>`).join('')}</ol>
-  ${puedo ? barra(boton('hecho', ro.turno + 1 < ro.orden.length || ro.vuelta < vueltas ? 'Hecho, siguiente' : 'Hecho, a debatir')) : ''}`;
+  ${puedo ? barra(botonAdivinar(), boton('hecho', ro.turno + 1 < ro.orden.length || ro.vuelta < vueltas ? 'Hecho, siguiente' : 'Hecho, a debatir')) : botonAdivinar() ? barra(botonAdivinar()) : ''}`;
+};
+
+/* «Adivinar la palabra»: quien diga que es el impostor y la diga. Sale para todos los que
+   pueden, sean impostores o no, para no delatar a nadie. */
+const candidatosAdivinar = () => (manda() ? E.vivos(P) : mios()).filter(id => E.puedeAdivinar(P, id));
+const botonAdivinar = () => (candidatosAdivinar().length ? boton('adivinar', 'Adivinar', 'sec') : '');
+P_.quien = () => {
+  const c = candidatosAdivinar();
+  if (!c.length) return `${titulo('Ya no se puede adivinar')}${barra(boton('volver', 'Volver', 'sec'))}`;
+  if (!c.includes(V.sel)) V.sel = c.length === 1 ? c[0] : null;
+  return `${titulo('Adivinar la palabra', 'Quien lo intente dice que es el impostor y dice la palabra en voz alta. Si acierta, gana; si falla, pierde. Si no era el impostor, sale de la rueda.')}
+  ${c.length > 1 ? rueda(c, { tocar: true, sel: V.sel }) : `<div class="centro">${busto(c[0], 'grande')}</div>`}
+  ${barra(boton('volver', 'Cancelar', 'sec'), boton('confirmarAdivinar', V.sel ? `${nombre(V.sel)} va a adivinar` : 'Elige quién', 'pri', V.sel ? '' : 'disabled'))}`;
 };
 
 P_.debate = () => `${titulo('Debate', '¿Quién no sabía de qué hablaba? Discutidlo en voz alta.')}
   ${r().finFase ? '<div id="tmp"></div>' : ''}
   ${rueda(E.vivos(P))}
-  ${manda() ? barra(boton('aVotar', 'A votar')) : `<p class="nota">${MODO === 'invitado' ? 'Cuando acabe el debate, votarás aquí, en tu móvil.' : 'Después, cada uno vota en secreto.'}</p>`}`;
+  ${manda() ? barra(botonAdivinar(), boton('aVotar', 'A votar')) : `${botonAdivinar() ? barra(botonAdivinar()) : ''}<p class="nota">${MODO === 'invitado' ? 'Cuando acabe el debate, votarás aquí, en tu móvil.' : 'Después, cada uno vota en secreto.'}</p>`}`;
 
 /* Votación: cada móvil vota por sus jugadores, en secreto. Si en uno juegan varios, se lo pasan. */
 P_.votacion = () => {
@@ -413,19 +437,21 @@ P_.revelacion = () => {
   const sig = u.resultado === 'oportunidad' ? 'Última oportunidad' : u.resultado === 'sigue' ? 'Seguir jugando' : 'Ver el resultado';
   const quedan = u.resultado === 'sigue' ? `<p class="sub">${imp ? 'Pero aún quedan impostores en la rueda.' : 'Los impostores siguen en la rueda.'} Otra vuelta con los que quedan.</p>` : '';
   return `<div class="rev${V.animar ? ' rev-espera' : ''}">
-   ${titulo(`${nombre(u.acusado)} ${imp ? 'era el impostor' : 'era inocente'}`, `El más votado, con ${u.conteo[u.acusado]} ${plural(u.conteo[u.acusado], 'voto', 'votos')}.`)}
+   ${titulo(`${nombre(u.acusado)} ${imp ? 'era el impostor' : 'era inocente'}`, u.adivina ? 'Dijo que era el impostor, pero no.' : `El más votado, con ${u.conteo[u.acusado]} ${plural(u.conteo[u.acusado], 'voto', 'votos')}.`)}
    <div class="rev-p pared">${A.figura(J(u.acusado).avatar, { num: num(u.acusado), fondo: 1, sello: imp ? SELLO_IMP : SELLO_INO })}</div>
-   <p class="rev-redoble" aria-hidden="true">Y el más votado es…</p>
-   ${quedan}${listaVotos(u.votos)}
+   <p class="rev-redoble" aria-hidden="true">${u.adivina ? '¿Era el impostor…?' : 'Y el más votado es…'}</p>
+   ${quedan}${u.adivina ? '' : listaVotos(u.votos)}
    ${manda() ? barra(boton('seguir', sig)) : esperaAnfitrion()}</div>`;
 };
 
 P_.oportunidad = () => {
-  const ro = r(), id = E.ultima(ro).acusado;
+  const ro = r(), u = E.ultima(ro), id = u.acusado;
   const abajo = !manda() ? `<p class="nota">La mesa decide si ha acertado.</p>`
     : V.mostrar ? `<p class="palabra">${esc(ro.palabra)}</p><p class="sub centro-t">¿Ha acertado?</p>${barra(boton('acierto:no', 'Ha fallado', 'sec'), boton('acierto:si', 'Ha acertado'))}`
       : barra(boton('mostrar', 'Ya lo ha dicho: enseñar la palabra'));
-  return `${titulo(`${nombre(id)}, última oportunidad`, 'Di en voz alta cuál crees que era la palabra. Si aciertas, ganas tú.')}
+  const t = u.adivina ? titulo(`${nombre(id)} es el impostor`, 'Lo ha confesado. Que diga en voz alta la palabra: si acierta, gana; si falla, pierde.')
+    : titulo(`${nombre(id)}, última oportunidad`, 'Di en voz alta cuál crees que era la palabra. Si aciertas, ganas tú.');
+  return `${t}
   <div class="centro">${busto(id, 'grande')}</div>${abajo}`;
 };
 
@@ -433,7 +459,8 @@ P_.fin = () => {
   const ro = r(), gImp = ro.ganador === 'impostores', varios = ro.impostores.length > 1;
   const sellos = Object.fromEntries(ro.impostores.map(id => [id, SELLO_IMP]));
   const quien = ro.impostores.map(nombre).join(' y ');
-  const motivo = ro.acerto ? `${nombre(ro.acerto)} ha adivinado la palabra.` : gImp ? (E.ultima(ro)?.empate ? 'Ha habido empate en la votación.' : `${plural(ro.impostores.length, 'El impostor era', 'Los impostores eran')} ${quien}.`) : `${plural(ro.impostores.length, 'El impostor era', 'Los impostores eran')} ${quien}.`;
+  const u = E.ultima(ro);
+  const motivo = u?.adivina && u.eraImpostor && !u.acerto ? `${nombre(u.acusado)} dijo que era el impostor y falló la palabra.` : ro.acerto ? `${nombre(ro.acerto)} ha adivinado la palabra.` : gImp ? (E.ultima(ro)?.empate ? 'Ha habido empate en la votación.' : `${plural(ro.impostores.length, 'El impostor era', 'Los impostores eran')} ${quien}.`) : `${plural(ro.impostores.length, 'El impostor era', 'Los impostores eran')} ${quien}.`;
   const botones = manda()
     ? `${barra(boton('ir:stats', 'Estadísticas', 'sec'), boton('empezar', 'Otra ronda'))}${boton('ir:jugadores', 'Cambiar jugadores o ajustes', 'sec ancho')}`
     : MODO === 'invitado' ? `<p class="nota">Esperando a que empiece otra ronda.</p>${barra(boton('ir:stats', 'Estadísticas', 'sec'))}`
@@ -471,8 +498,8 @@ P_.ayuda = () => `${titulo('Cómo se juega')}
    <li><b>Debate.</b> Discutid quién parece no saber de qué va la cosa.</li>
    <li><b>Votación.</b> Votad en secreto. El más votado queda acusado.</li>
   </ol>
-  <p>Si el acusado es el impostor, ganan los inocentes… salvo que adivine la palabra en su <b>última oportunidad</b>. Si acusáis a un inocente o hay <b>empate</b>, gana el impostor.</p>
-  <p>Con <b>varios impostores</b> se juega por eliminación: el más votado sale de la rueda y se sigue hasta que caen todos los impostores (ganan los inocentes) o hay tantos impostores como inocentes (ganan ellos).</p>
+  <p>Si el acusado es el impostor, ganan los inocentes. Si es inocente, sale de la rueda y se sigue con <b>la misma palabra</b> hasta que caen todos los impostores (ganan los inocentes) o quedan tantos impostores como inocentes (ganan ellos). Con <b>empate</b> gana el impostor.</p>
+  <p>El impostor puede ganar <b>adivinando la palabra</b>. Según los ajustes: solo cuando le pillan (su última oportunidad), en su turno, en cualquier momento de las palabras o el debate, o nunca. Si se descubre él mismo y falla, pierde.</p>
   <h3 class="et">Con varios móviles</h3>
   <p>Quien crea la partida elige cuántos juegan en su móvil y si se unen otros. Cada móvil se une con el QR o el código de la partida y puede llevar a uno o a varios jugadores. Si se cae la conexión o se recarga, vuelve solo.</p>
   <p>La <b>pantalla de ayuda</b> (otro móvil, una tablet o un ordenador) enseña a todos el turno, el tiempo, la rueda y las clasificaciones, con la música. Nunca enseña la palabra ni quién es el impostor.</p>
@@ -480,7 +507,7 @@ P_.ayuda = () => `${titulo('Cómo se juega')}
 
 /* ---------- Pintar ---------- */
 let reloj = null;
-const MUSICA = { inicio: 'sala', modo: 'sala', jugadores: 'sala', conexiones: 'sala', unirse: 'sala', mesa: 'sala', ayudaEspera: null, ayudaSala: 'sala', ficha: 'sala', ajustes: 'sala', ayuda: 'sala', reparto: 'sala', palabras: 'palabras', debate: 'debate', votacion: 'votacion', revelacion: null, oportunidad: null, fin: 'final', stats: 'final' };
+const MUSICA = { inicio: 'sala', modo: 'sala', jugadores: 'sala', conexiones: 'sala', unirse: 'sala', mesa: 'sala', ayudaEspera: null, ayudaSala: 'sala', ficha: 'sala', ajustes: 'sala', ayuda: 'sala', reparto: 'sala', palabras: 'palabras', debate: 'debate', votacion: 'votacion', revelacion: null, oportunidad: null, quien: null, fin: 'final', stats: 'final' };
 /* Suena donde se ve la partida: en la pantalla de ayuda si la hay; si no, en el anfitrión. */
 const suenaAqui = () => MODO === 'ayuda' || (MODO === 'anfitrion' && !HOST.hayAyuda());
 function pintar() {
@@ -882,11 +909,22 @@ const ACC = {
   cancelarFicha: () => { V.cadena = 0; if (MODO === 'invitado') alJuego(); else ir('jugadores'); },
   guardarFicha,
   paso: (_, b) => ajuste(a => { const k = b.dataset.k, max = k === 'vueltas' ? 3 : R.maxImpostores(P.jugadores.length); a[k] = Math.max(1, Math.min(max, Math.min(a[k], max) + +b.dataset.d)); }),
-  intr: (_, b) => ajuste(a => { a[b.dataset.k] = !a[b.dataset.k]; }),
+  intr: (_, b) => ajuste(a => { a[b.dataset.k] = !(a[b.dataset.k] ?? true); }),
   tiempo: (_, b) => ajuste(a => { a[b.dataset.k] = +b.dataset.v; }),
   cat: (_, b) => ajuste(a => { const c = b.dataset.v, l = a.categorias; if (l.includes(c)) { if (l.length > 1) a.categorias = l.filter(x => x !== c); else toast('Deja al menos una categoría'); } else a.categorias = CATS.filter(x => x === c || l.includes(x)); }),
   soy: () => { V.ver = true; pintar(); },
   visto: () => { const id = V.quien; V = { p: null }; if (MODO === 'invitado') INV.enviar({ t: 'visto', jugador: id }); hacer(E.visto(P, id, ahora())); scrollTo(0, 0); },
+  adivinar: () => { V = { p: 'quien', sel: null }; pintar(); scrollTo(0, 0); },
+  confirmarAdivinar: () => {
+    const id = V.sel;
+    if (!id) return;
+    if (MODO === 'invitado') {
+      if (!papelDe(id)?.impostor) { toast('Tú sabes la palabra: solo el impostor puede adivinarla'); return; }
+      V = { p: null }; INV.enviar({ t: 'adivina', jugador: id }); pintar(); return;
+    }
+    V = { p: null }; hacer(E.adivina(P, id, ahora())); scrollTo(0, 0);
+  },
+  adivinarModo: (_, b) => ajuste(a => { a.adivinar = b.dataset.v; delete a.ultimaOportunidad; }),
   hecho: () => { const id = r().orden[r().turno]; S.efecto('turno'); if (MODO === 'invitado') INV.enviar({ t: 'hecho', jugador: id }); hacer(E.hecho(P, ahora())); },
   aVotar: () => { V = { p: null }; hacer(E.aVotar(P, ahora())); },
   voyAVotar: () => { V.elegir = true; pintar(); },
