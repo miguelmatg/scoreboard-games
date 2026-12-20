@@ -1,0 +1,8 @@
+/* Temporizador en línea (assets/js/temporizador.js). Solo usa tokens de base.css. */
+.tmp{display:flex;align-items:center;gap:10px;font-weight:800}
+.tmp-t{font-family:var(--font-display);font-size:22px;min-width:3.2ch}
+.tmp-b{flex:1;height:8px;border-radius:4px;background:color-mix(in srgb,var(--ink) 14%,transparent);overflow:hidden}
+.tmp-b i{display:block;height:100%;background:var(--ink);transform-origin:left;transition:transform .2s linear}
+.tmp-poco .tmp-t{color:var(--bad)}
+.tmp-poco .tmp-b i{background:var(--bad)}
+@media (prefers-reduced-motion:reduce){.tmp-b i{transition:none}}
