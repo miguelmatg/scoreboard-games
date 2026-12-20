@@ -1,5 +1,15 @@
 # Changelog
 
+## [1.9.0](https://github.com/miguelmatg/scoreboard-games/compare/scoreboard-games-v1.8.0...scoreboard-games-v1.9.0) (2026-12-20)
+
+
+### Novedades
+
+* **impostor:** misma palabra hasta pillarle, cuándo adivina y diseño más claro ([8befdbc](https://github.com/miguelmatg/scoreboard-games/commit/8befdbc84d0d709e524bc3ae262c1f8d654a1d91))
+* **impostor:** misma palabra hasta pillarle, cuándo adivina y diseño más claro ([970197c](https://github.com/miguelmatg/scoreboard-games/commit/970197c790f2f3644885e6c934626c3f9c2fd304))
+* versión visible y web siempre actualizada, sin caché ([4ffc687](https://github.com/miguelmatg/scoreboard-games/commit/4ffc687f6fa300a4c1fa204aa29d2f33695f8318))
+* versión visible y web siempre actualizada, sin caché ([53ffea8](https://github.com/miguelmatg/scoreboard-games/commit/53ffea81dbff61a7f4bbe1dceab1dc117b74477d))
+
 ## [1.8.0](https://github.com/miguelmatg/scoreboard-games/compare/scoreboard-games-v1.7.0...scoreboard-games-v1.8.0) (2026-12-20)
 
 
