@@ -19,6 +19,11 @@ const PiliRules = (() => {
     { id: 'primera', n: 'Primera y última', s: '+1 por la 1ª y la última baza', t: 'Quien gane la primera baza o la última se lleva 1 chili por cada una.' },
     { id: 'malditos', n: 'Números malditos', s: '+1 por baza maldita', t: 'Quien gane una baza con alguno de los números de la carta se lleva 1 chili por cada una.' },
     { id: 'pareja', n: 'Pareja', s: 'Sumas los chilis de otro', t: 'Tras apostar, cada uno elige a otro jugador. Al final se lleva sus chilis más los de ese jugador.' },
+    { id: 'sin0', n: 'Prohibido el 0', s: 'Nadie puede apostar 0', t: 'En esta ronda nadie puede apostar 0 bazas.', ban: 0 },
+    { id: 'sin1', n: 'Prohibido el 1', s: 'Nadie puede apostar 1', t: 'En esta ronda nadie puede apostar 1 baza.', ban: 1 },
+    { id: 'nocopiar', n: 'No copiar', s: 'No repetir la apuesta anterior', t: 'Nadie puede apostar lo mismo que el jugador que acaba de apostar antes que él.' },
+    { id: 'azar', n: 'Carta al azar', s: 'Una baza más', t: 'Después de apostar, cada uno roba una carta al azar: se juega una baza más de las cartas repartidas.', extraTricks: 1 },
+    { id: 'intercambio', n: 'Intercambio', s: 'Quien gana baza cambia una carta', t: 'Cada vez que alguien gana una baza, intercambia una carta con el jugador que elija; cada uno escoge la que da.' },
     { id: 'tres', n: '3 segundos', s: 'Cuenta atrás para mirar la mano', t: 'Solo hay 3 segundos para mirar la mano antes de apostar.',
       timer: { seconds: 3, ready: 'Coged las cartas…', go: '¡Mirad la mano!', end: '¡Tiempo!', endSub: 'Dejad las cartas y a apostar' } },
     { id: 'ciegas', n: 'A ciegas', s: 'Cuenta atrás para memorizar', t: '3 segundos para memorizar la mano. Luego, cartas boca abajo: se apuesta y se juega sin verlas.',
@@ -50,18 +55,33 @@ const PiliRules = (() => {
   }
   const isOver = (rounds, n, limit) => rounds.length > 0 && totals(rounds, n).some(v => v >= limit);
 
-  /* Apuestas prohibidas para i: el último en apostar no puede hacer que la suma sea igual a las cartas. */
+  /* Bazas que se juegan en la ronda: las cartas repartidas más las que añada la misión. */
+  const tricks = r => r.cards + (MISSION[r.mission]?.extraTricks || 0);
+
+  /*
+   * Apuestas prohibidas para i, como { valor: motivo }:
+   * - el último en apostar no puede hacer que la suma sea igual a las cartas;
+   * - «Prohibido el 0 / el 1» prohíbe ese número a todos;
+   * - «No copiar» prohíbe repetir la apuesta del jugador anterior.
+   * Si las misiones dejaran a alguien sin ninguna apuesta posible, se ignoran.
+   */
   function bannedBets(r, ord, i) {
-    const out = {};
+    const out = {}, pos = ord.indexOf(i), m = MISSION[r.mission];
+    if (m && m.ban != null) out[m.ban] = `misión: prohibido el ${m.ban}`;
+    if (r.mission === 'nocopiar' && pos > 0 && r.b[ord[pos - 1]] != null) out[r.b[ord[pos - 1]]] = 'misión: no copiar la apuesta anterior';
     const rest = ord.slice(0, -1);
-    if (ord.indexOf(i) === ord.length - 1 && rest.every(j => r.b[j] != null)) {
+    let sumBan = null;
+    if (pos === ord.length - 1 && rest.every(j => r.b[j] != null)) {
       const f = r.cards - rest.reduce((s, j) => s + r.b[j], 0);
-      if (f >= 0) out[f] = `la suma daría ${r.cards}`;
+      if (f >= 0) sumBan = f;
     }
-    return out;
+    if (sumBan != null) out[sumBan] = `la suma daría ${r.cards}`;
+    const max = tricks(r);
+    for (let v = 0; v <= max; v++) if (!(v in out)) return out;
+    return sumBan != null ? { [sumBan]: `la suma daría ${r.cards}` } : {};
   }
 
-  return { MISSIONS, MISSION, order, own, roundPoints, totals, isOver, bannedBets };
+  return { MISSIONS, MISSION, order, tricks, own, roundPoints, totals, isOver, bannedBets };
 })();
 
 if (typeof module !== 'undefined') module.exports = PiliRules;
