@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.3.0](https://github.com/miguelmatg/scoreboard-games/compare/scoreboard-games-v1.2.0...scoreboard-games-v1.3.0) (2026-12-20)
+
+
+### Novedades
+
+* **pili-pili:** misiones Prohibido el 0/1, No copiar, Carta al azar e Intercambio ([8109236](https://github.com/miguelmatg/scoreboard-games/commit/8109236493be7889de552cecb0e63a504f0fb98d))
+* **pili-pili:** misiones Prohibido el 0/1, No copiar, Carta al azar e Intercambio ([61f290f](https://github.com/miguelmatg/scoreboard-games/commit/61f290f768b640b0d4b74dc9f77037733caee217))
+
 ## [1.2.0](https://github.com/miguelmatg/scoreboard-games/compare/scoreboard-games-v1.1.0...scoreboard-games-v1.2.0) (2026-12-20)
 
 
