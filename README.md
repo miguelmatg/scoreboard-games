@@ -38,7 +38,7 @@ pili-pili/              Un juego por carpeta, colgando de la raíz
   js/rules.js           Puntuación, sin interfaz (probada con tests)
   js/icons.js           Dibujos SVG
   js/app.js             Pantallas y navegación
-scripts/                Herramientas de desarrollo (no se publican): palabras y kit de dibujos del Impostor
+scripts/                Herramientas de desarrollo (no se publican): preparar la web, palabras y kit de dibujos del Impostor
 _plantilla/             Punto de partida para un juego nuevo (no se publica)
 tests/                  Tests de las reglas de cada juego (node --test)
 ```
@@ -104,6 +104,16 @@ Todo es automático con cada push a `main` (workflow `publicar`):
 1. Pasan los tests.
 2. Si hay commits `feat`/`fix`, release-please abre su PR de release con el `CHANGELOG.md` y el propio workflow lo fusiona al momento; después crea la etiqueta y la release.
 3. Se despliega la web en GitHub Pages (en cada push, haya versión nueva o no).
+
+### Versión visible y sin caché
+
+La web no usa service worker ni guarda nada para funcionar sin conexión: siempre se carga la última versión publicada. Como GitHub Pages no deja cambiar las cabeceras de caché, al desplegar `scripts/preparar-web.mjs` (`node scripts/preparar-web.mjs _site` para probarlo en local):
+
+- Pone en cada página la versión (`<meta name="sb-version">`, la de release-please) y el build (`<meta name="sb-build">`, versión + commit).
+- Añade `?v=<build>` a los scripts, estilos e iconos propios, así que cada despliegue usa URLs nuevas.
+- Escribe `version.json` con la última versión.
+
+`assets/js/core.js` consulta `version.json` sin caché al abrir la página (y al volver a ella): si la página es de otra versión, la recarga con `?v=<nueva>` conservando el resto de la URL. Además muestra «Versión X.Y.Z» en el pie de la home y al final del menú (`<dialog id="menu">`) de cada juego, sin que el juego tenga que hacer nada; en cualquier otro sitio basta un elemento con `data-sb-version`. Abierta desde el disco pone «Versión local».
 
 También se puede lanzar a mano desde **Actions → publicar → Run workflow**.
 

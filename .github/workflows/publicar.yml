@@ -78,15 +78,14 @@ jobs:
         with:
           ref: main
       - uses: actions/configure-pages@v5
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      # Copia la home, lo común y cada juego (carpetas con index.html que no empiezan por _),
+      # pone la versión en cada página y versiona las URLs de scripts y estilos para que
+      # nadie se quede con archivos viejos en caché (ver scripts/preparar-web.mjs).
       - name: Preparar la web
-        run: |
-          mkdir -p _site
-          cp -r index.html .nojekyll catalog.js assets _site/
-          # Cada carpeta con index.html es un juego; las que empiezan por _ no se publican.
-          for d in */; do
-            case "$d" in _*) continue;; esac
-            if [ -f "$d/index.html" ]; then cp -r "$d" _site/; fi
-          done
+        run: node scripts/preparar-web.mjs _site
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
