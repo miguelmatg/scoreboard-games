@@ -1,0 +1,8 @@
+{
+  "name": "scoreboard-games",
+  "private": true,
+  "description": "Marcadores para juegos de mesa y de cartas. Sin dependencias: solo hace falta Node para los tests.",
+  "scripts": {
+    "test": "node --test"
+  }
+}

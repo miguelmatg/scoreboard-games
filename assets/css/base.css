@@ -1,0 +1,22 @@
+/* Base compartida por la home y todos los juegos: colores, tipografía, reset y utilidades. */
+:root{color-scheme:light dark;--bg:light-dark(#fff8f2,#1a0f0d);--card:light-dark(#fff,#2a1916);--ink:light-dark(#2a1210,#fbe9e4);--mute:light-dark(#7a5b55,#c4a49c);--red:#d7261e;--deep:light-dark(#a3140f,#6e0d09);--green:#2f8f3a;--felt:light-dark(#2f8f3a,#1d5a25);--gold:#ffb703;--line:light-dark(#f0d9d0,#43281f);--soft:light-dark(#ffe9e4,#4a1c16)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 "Baloo 2",system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent;min-height:100vh}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;border-radius:14px;min-height:44px;touch-action:manipulation}
+button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+h1,h2,h3{line-height:1.05;margin:0}
+.wrap{max-width:560px;margin:0 auto;padding:0 16px;width:100%}
+.hide{display:none!important}
+.hint{color:var(--mute);font-size:15px;margin:0 0 12px}
+.ok{color:var(--green)}.bad{color:var(--red)}
+.av{--s:34px;width:var(--s);height:var(--s);border-radius:50%;background:var(--c);color:#fff;display:inline-grid;place-items:center;font-weight:800;font-size:calc(var(--s)*.48);flex:none;line-height:1;box-shadow:inset 0 -3px 0 rgba(0,0,0,.18)}
+@keyframes in{from{opacity:0;transform:translateX(24px)}}
+@keyframes inb{from{opacity:0;transform:translateX(-24px)}}
+@keyframes pop{0%{transform:scale(.6)}60%{transform:scale(1.12)}100%{transform:none}}
+@keyframes drop{0%{transform:translateY(-40px) rotate(-40deg);opacity:0}70%{transform:translateY(3px) rotate(8deg);opacity:1}100%{transform:none}}
+@keyframes fall{to{transform:translateY(110vh) rotate(var(--r))}}
+@keyframes pulse{50%{transform:scale(1.06)}}
+@keyframes zoom{from{opacity:0;transform:scale(.4)}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}

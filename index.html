@@ -3,28 +3,21 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#a3140f">
 <title>Marcadores de juegos</title>
+<meta name="description" content="Marcadores para juegos de mesa y de cartas, pensados para el móvil.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
-<style>
-:root{color-scheme:light dark;--bg:light-dark(#fff8f2,#1a0f0d);--card:light-dark(#fff,#2a1916);--ink:light-dark(#2a1210,#fbe9e4);--mute:light-dark(#7a5b55,#c4a49c);--deep:light-dark(#a3140f,#6e0d09);--line:light-dark(#f0d9d0,#43281f)}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 "Baloo 2",system-ui,sans-serif}
-header{background:var(--deep);color:#fff;padding:28px 0 32px;border-radius:0 0 26px 26px}
-.wrap{max-width:560px;margin:0 auto;padding:0 16px}
-h1{font-size:40px;line-height:1.05;margin:0}
-header p{margin:6px 0 0;opacity:.9}
-main{padding:20px 0 40px;display:grid;gap:12px}
-a.game{display:flex;align-items:center;gap:14px;background:var(--card);border:2px solid var(--line);border-radius:20px;padding:14px;color:inherit;text-decoration:none}
-a.game svg{width:56px;height:56px;flex:none}
-a.game b{display:block;font-size:22px;line-height:1.1}
-a.game span{color:var(--mute);font-size:15px}
-</style>
+<link rel="stylesheet" href="assets/css/base.css">
+<link rel="stylesheet" href="assets/css/home.css">
 </head>
 <body>
 <header><div class="wrap"><h1>Marcadores de juegos</h1><p>Elige el juego y lleva la puntuación desde el móvil.</p></div></header>
 <main class="wrap">
- <a class="game" href="pili-pili/"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="19" fill="#ffe9c7"/><path d="M24 6c2 0 4 1 4 3-3 0-5 2-5 4" stroke="#2f8f3a" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M23 13c6 1 9 6 7 12-3 8-13 12-22 10 9-3 13-9 12-15 0-4 1-7 3-7z" fill="#d7261e"/></svg><div><b>Pili Pili</b><span>Apuestas, bazas y chilis, ronda a ronda.</span></div></a>
+ <ul class="games" id="games"></ul>
 </main>
+<script src="assets/js/core.js"></script>
+<script src="games/catalog.js"></script>
+<script src="assets/js/home.js"></script>
 </body>
 </html>
