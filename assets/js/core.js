@@ -51,5 +51,51 @@ const SB = (() => {
     },
   };
 
-  return { $, esc, mod, reducedMotion, store, toast, go, progress };
+  /* Versión de la web. Al publicar, scripts/preparar-web.mjs pone en cada HTML
+     <meta name="sb-version"> y <meta name="sb-build">; abierta en local no hay. */
+  const meta = name => document.querySelector(`meta[name="${name}"]`);
+  const version = meta('sb-version')?.content || '';
+  const build = meta('sb-build')?.content || '';
+
+  /* Sin caché: se pregunta a version.json (sin caché) cuál es la última publicada y, si esta
+     página es de otra, se vuelve a cargar con ?v=<nueva>, una URL que el navegador no tiene
+     guardada, así que baja el HTML nuevo y, con él, los scripts y estilos nuevos.
+     Si ya se pidió esa misma ?v y sigue llegando la vieja (GitHub tarda un poco en
+     publicarla) no se insiste, para no entrar en bucle. Se comprueba al abrir la página
+     y al volver a ella tras un rato en segundo plano. */
+  let lastCheck = 0;
+  const checkUpdate = (href = location.href) => {
+    if (!build || !location.protocol.startsWith('http') || Date.now() - lastCheck < 30000) return;
+    lastCheck = Date.now();
+    const root = meta('sb-build').dataset.raiz || '';
+    fetch(new URL(`${root}version.json?t=${Date.now()}`, location.href), { cache: 'no-store' })
+      .then(r => (r.ok ? r.json() : null))
+      .then(latest => {
+        if (!latest?.build || latest.build === build) return;
+        const url = new URL(href);
+        if (url.searchParams.get('v') === latest.build) return;
+        url.searchParams.set('v', latest.build);
+        location.replace(url.href);
+      })
+      .catch(() => {});
+  };
+  checkUpdate(location.href); // la URL de entrada, antes de que el juego la limpie (p. ej. ?sala= del QR)
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkUpdate(); });
+
+  /* Muestra la versión en pequeño: en los elementos con data-sb-version y al final del menú
+     (<dialog id="menu">) de cada juego, sin que el juego tenga que hacer nada. */
+  const versionText = version ? `Versión ${version}` : 'Versión local';
+  const showVersion = () => {
+    const menu = $('menu');
+    if (menu?.tagName === 'DIALOG' && !menu.querySelector('[data-sb-version]')) {
+      const p = document.createElement('p');
+      p.className = 'sb-version';
+      p.dataset.sbVersion = '';
+      menu.append(p);
+    }
+    document.querySelectorAll('[data-sb-version]').forEach(e => { e.textContent = versionText; if (build) e.title = build; });
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', showVersion); else showVersion();
+
+  return { $, esc, mod, reducedMotion, store, toast, go, progress, version, build };
 })();
