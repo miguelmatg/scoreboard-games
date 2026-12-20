@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const R = require('../games/pili-pili/js/rules.js');
+const R = require('../pili-pili/js/rules.js');
 
 // Ronda de 3 jugadores con valores por defecto; se sobrescribe lo que haga falta.
 const round = over => ({ mission: null, cards: 5, starter: 0, b: [1, 2, 1], t: [1, 2, 2], a: [0, 0, 0], cursed: [0, 0, 0], pair: [null, null, null], first: null, last: null, ...over });
