@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.4.0](https://github.com/miguelmatg/scoreboard-games/compare/scoreboard-games-v1.3.0...scoreboard-games-v1.4.0) (2026-12-20)
+
+
+### Novedades
+
+* salir de cada juego al menú de juegos ([f6829e8](https://github.com/miguelmatg/scoreboard-games/commit/f6829e8790f967cdb33fbfb5292ed918f2002863))
+
 ## [1.3.0](https://github.com/miguelmatg/scoreboard-games/compare/scoreboard-games-v1.2.0...scoreboard-games-v1.3.0) (2026-12-20)
 
 
