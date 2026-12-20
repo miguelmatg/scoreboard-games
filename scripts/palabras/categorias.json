@@ -1,0 +1,9 @@
+{
+  "comida": { "nombre": "Comida", "raices": ["dish.n.02", "edible_fruit.n.01", "vegetable.n.01", "baked_goods.n.01", "dairy_product.n.01", "meat.n.01", "seafood.n.01", "dessert.n.01", "sandwich.n.01", "beverage.n.01", "candy.n.01", "condiment.n.01", "pasta.n.02", "soup.n.01", "edible_nut.n.01", "cereal.n.03"] },
+  "animales": { "nombre": "Animales", "raices": ["animal.n.01"] },
+  "lugares": { "nombre": "Lugares", "raices": ["building.n.01", "geological_formation.n.01", "body_of_water.n.01", "room.n.01", "mercantile_establishment.n.01", "place_of_worship.n.01", "facility.n.01", "tract.n.01", "public_square.n.01", "road.n.01"] },
+  "profesiones": { "nombre": "Profesiones", "raices": ["worker.n.01", "professional.n.01", "skilled_worker.n.01", "performer.n.01", "serviceman.n.01", "official.n.01", "scientist.n.01", "creator.n.02"] },
+  "casa": { "nombre": "Objetos de casa", "raices": ["furniture.n.01", "home_appliance.n.01", "kitchen_utensil.n.01", "tableware.n.01", "cutlery.n.02", "bedclothes.n.01", "lamp.n.01", "cleaning_implement.n.01", "toiletry.n.01", "clock.n.01", "mirror.n.01", "receptacle.n.01", "hand_tool.n.01", "home_appliance.n.01", "electronic_equipment.n.01", "toy.n.01", "musical_instrument.n.01"] },
+  "deportes": { "nombre": "Deportes", "raices": ["sport.n.01", "game.n.01"], "limite": 30000 },
+  "transporte": { "nombre": "Transporte", "raices": ["vehicle.n.01", "craft.n.02", "conveyance.n.03"], "limite": 30000 }
+}
