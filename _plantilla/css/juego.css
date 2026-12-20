@@ -1,4 +1,4 @@
-/* Estilos propios del juego. Colores y utilidades comunes: assets/css/base.css. */
+/* Componentes del juego. Colores y fuentes: css/theme.css. Reset y utilidades: assets/css/base.css. */
 header{background:var(--deep);color:#fff;padding:12px 0 18px;border-radius:0 0 26px 26px}
 header h1{font-size:34px;margin-top:6px}
 .home{color:#fff;opacity:.85;text-decoration:none;font-weight:700;font-size:15px}

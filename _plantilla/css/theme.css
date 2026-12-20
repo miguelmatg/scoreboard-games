@@ -1,0 +1,21 @@
+/*
+ * Tema del juego: solo tokens. Inspíralo en el juego original (su ambiente y su paleta),
+ * sin copiar ilustraciones, logos ni marcas. Los componentes van en juego.css.
+ * Tokens disponibles: ver la cabecera de assets/css/base.css.
+ * Usa light-dark(claro, oscuro) para que funcione en los dos modos.
+ * Pon las mismas bg/ink/accent en la entrada del juego en el catálogo (campo theme).
+ */
+:root{
+ --bg:light-dark(#f6f4ef,#17161b);
+ --card:light-dark(#fff,#222027);
+ --ink:light-dark(#1d1b20,#f1eee9);
+ --mute:light-dark(#65606b,#b3adb8);
+ --line:light-dark(#e6e1db,#36323c);
+ --soft:light-dark(#efebe6,#2a2730);
+ --deep:light-dark(#2f3a8f,#1f2763);   /* cabecera */
+ --accent:light-dark(#3b46c4,#8f98ff);
+ --on-accent:light-dark(#fff,#111);
+ --focus:var(--accent);
+ --font-body:"Nunito",system-ui,sans-serif;
+ --font-display:"Nunito",system-ui,sans-serif;
+}

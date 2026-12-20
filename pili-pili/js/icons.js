@@ -1,7 +1,7 @@
 /* Dibujos SVG del marcador de Pili Pili (misiones, chili, iconos). Global: PiliIcons. */
 const PiliIcons = (() => {
   const card = (x, y, r = 0, f = '#fff') => `<rect x="${x}" y="${y}" width="14" height="20" rx="2.5" fill="${f}" stroke="#2a1210" stroke-width="2" transform="rotate(${r} ${x + 7} ${y + 10})"/>`;
-  const T = (x, y, s, sz = 13, f = '#2a1210') => `<text x="${x}" y="${y}" font-size="${sz}" font-weight="800" text-anchor="middle" fill="${f}" font-family="Baloo 2,sans-serif">${s}</text>`;
+  const T = (x, y, s, sz = 13, f = '#2a1210') => `<text x="${x}" y="${y}" font-size="${sz}" font-weight="800" text-anchor="middle" fill="${f}" font-family="Lilita One,Nunito,sans-serif">${s}</text>`;
   const arr = (d, c = '#d7261e') => `<path d="${d}" stroke="${c}" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
   const chili = (x, y, s = 1) => `<g transform="translate(${x} ${y}) scale(${s})"><path d="M10 0c1 0 2 1 2 2-1 0-2 1-2 2" stroke="#2f8f3a" stroke-width="2" fill="none"/><path d="M10 4c4 0 6 4 4 9-2 5-8 7-14 6 6-2 8-6 8-10 0-3 1-5 2-5z" fill="#d7261e"/></g>`;
   const svg = b => `<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="23" fill="#ffe9c7"/>${b}</svg>`;
