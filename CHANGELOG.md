@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.6.0](https://github.com/miguelmatg/scoreboard-games/compare/scoreboard-games-v1.5.0...scoreboard-games-v1.6.0) (2026-12-20)
+
+
+### Novedades
+
+* **impostor:** todos los sonidos y bucles de música ([c879c69](https://github.com/miguelmatg/scoreboard-games/commit/c879c6943261782cf6b858cf3d1f656fcffa27bd))
+
 ## [1.5.0](https://github.com/miguelmatg/scoreboard-games/compare/scoreboard-games-v1.4.0...scoreboard-games-v1.5.0) (2026-12-20)
 
 
