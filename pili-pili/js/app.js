@@ -13,7 +13,10 @@ const COLORS = ['#d7261e','#1e6fd9','#2f8f3a','#f28c00','#8e44ad','#0f9d9a','#c2
 
 let S,needleDeg=0;
 const fresh=()=>({step:'names',players:[],dir:1,first:0,limit:7,rounds:[],cur:null});
-const save=()=>STORE.save(S);
+/* Salir al menú de juegos: confirma si hay partida a medias (ver assets/js/exit.js). */
+const playing=()=>n()>=2&&(S.rounds.length>0||ROUND.includes(S.step))&&!(S.step==='result'&&over());
+const syncExit=SB.exitToMenu({slug:'pili-pili',inProgress:()=>!!S&&playing(),status:()=>S.step==='result'?`Tras la ronda ${S.rounds.length}`:`Ronda ${rn()}`});
+const save=()=>{STORE.save(S);syncExit()};
 const n=()=>S.players.length;
 const z=v=>S.players.map(()=>v);
 const P=i=>S.players[i];

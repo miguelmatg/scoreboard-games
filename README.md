@@ -18,7 +18,9 @@ assets/                 Común a todos los juegos
   css/home.css          Tema y estilos de la home
   img/palotes.svg       Icono de la home
   css/countdown.css     Estilos de la cuenta atrás
-  js/core.js            Utilidades (SB): $, esc, toast, guardado en localStorage
+  css/exit.css          Confirmación al salir al menú
+  js/core.js            Utilidades (SB): $, esc, toast, guardado en localStorage, partidas a medias
+  js/exit.js            Salir de un juego al menú (SB.exitToMenu)
   js/countdown.js       Cuenta atrás a pantalla completa con sonidos
   js/home.js            Pinta el listado a partir del catálogo
 pili-pili/              Un juego por carpeta, colgando de la raíz
@@ -44,6 +46,27 @@ La home y cada juego tienen su propio aspecto, pero comparten la misma base:
 - El tema se inspira en el juego original (ambiente y paleta) sin copiar ilustraciones, logos ni marcas.
 - La home es una libreta de puntos: papel crema, tinta azul marino y palotes. Cada juego sale como la tapa de su caja con los colores del campo `theme` de `catalog.js`.
 - Pili Pili es una etiqueta de salsa picante: rojo chile, mostaza y crema, con Lilita One y Nunito. Los totales se calientan de mostaza a rojo según se acercan al límite de chilis.
+
+## Salir al menú
+
+Todos los juegos tienen una salida clara al menú de juegos (la home), con el mismo comportamiento:
+
+- En la cabecera hay un botón «‹ Juegos» y, si el juego tiene menú, una opción «Salir al menú de juegos». Ambos son enlaces a `../` marcados con `data-exit`.
+- Si hay una partida empezada y sin terminar, se pide confirmación («Salir al menú» o «Seguir jugando»). La partida no se borra: sigue guardada en `localStorage` y al volver se retoma donde se dejó.
+- La home marca los juegos con partida a medias («En curso · Ronda 3») y cambia «Jugar» por «Seguir partida».
+
+Para usarlo en un juego, carga `assets/css/exit.css` y `assets/js/exit.js` (después de `core.js`), marca los enlaces con `data-exit` y llama una vez a:
+
+```js
+const syncExit = SB.exitToMenu({
+  slug: 'mi-juego',                     // la carpeta, como en catalog.js
+  inProgress: () => partidaEmpezada(),   // true si salir debe pedir confirmación
+  status: () => `Ronda ${ronda}`,        // opcional: lo que se ve en la home
+});
+// y cada vez que guardes la partida: syncExit();
+```
+
+La plantilla ya viene así.
 
 ## Usarlo
 

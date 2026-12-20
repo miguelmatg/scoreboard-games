@@ -8,9 +8,12 @@
 header{position:relative;z-index:1;background:var(--deep);color:#fff;padding:calc(12px + env(safe-area-inset-top)) 0 14px}
 header::after{content:"";position:absolute;left:0;right:0;bottom:-9px;height:10px;background:radial-gradient(circle at 9px 0,var(--deep) 9px,transparent 9.5px) 0 0/18px 10px repeat-x}
 header .top{display:flex;align-items:center;gap:10px;justify-content:space-between}
+header .top .brand{margin-inline-end:auto}
 .brand{color:#fff;text-decoration:none;font-size:21px;font-weight:800;display:flex;align-items:center;gap:6px}
 .brand svg{width:24px;height:24px}
 .ghost{background:rgba(255,255,255,.16);color:#fff;padding:0 14px;font-weight:700}
+.exit{display:inline-flex;align-items:center;gap:2px;min-height:44px;border-radius:var(--radius);padding:0 14px 0 8px;text-decoration:none}
+.exit svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
 #stepLbl{margin:8px 0 2px;font-weight:700;opacity:.85;font-size:15px}
 #title{font-size:38px}
 #misTag{display:inline-flex;align-items:center;gap:6px;margin-top:8px;background:rgba(255,255,255,.16);border-radius:99px;padding:2px 12px 2px 4px;font-weight:700;font-size:15px}

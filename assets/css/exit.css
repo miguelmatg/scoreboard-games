@@ -1,0 +1,11 @@
+/* Confirmación al salir de un juego al menú (assets/js/exit.js). Solo usa tokens de base.css,
+   así que toma el aspecto de cada juego; su css propio puede ajustarlo si hace falta. */
+.sb-exit{border:0;border-radius:var(--radius-lg);padding:22px 20px 20px;background:var(--card);color:var(--ink);width:min(92vw,400px);box-shadow:var(--shadow)}
+.sb-exit::backdrop{background:rgb(0 0 0/.5);backdrop-filter:blur(2px)}
+.sb-exit[open]{animation:pop .25s var(--ease-out)}
+.sb-exit h2{font-size:24px;margin:0 0 8px}
+.sb-exit p{margin:0;color:var(--mute);text-wrap:pretty}
+.sb-exit-btns{display:grid;gap:8px;margin-top:18px}
+.sb-exit-btns button{width:100%;min-height:52px;font-weight:800}
+.sb-exit-go{background:var(--accent);color:var(--on-accent)}
+.sb-exit-stay{background:var(--soft)}
