@@ -5,7 +5,7 @@
  *
  *   Avatar.cabeza(a, fondo)   busto, viewBox 200×200
  *   Avatar.figura(a, opts)    cuerpo entero con placa, viewBox 200×470
- *                             opts: { num, cat, palabra, sello, recorte, fondo }
+ *                             opts: { num, nombre, cat, palabra, sello, recorte, fondo }
  *                             fondo: pinta detrás las rayas de la pared, desbordando el dibujo
  *                             sello: { t, c } (con t 'IMPOSTOR' usa el sello del kit)
  *   Avatar.rueda(lista, opts) rueda de reconocimiento entera sobre la pared del kit
@@ -80,6 +80,13 @@ const Avatar = (() => {
         + `<text x="100" y="246" text-anchor="middle" font-family="Barlow,sans-serif" font-weight="700" font-size="8.5" letter-spacing=".6" fill="#fff">${esc(o.cat ?? '')}</text>`
         + `<text x="100" y="${277 - (27 - fs) / 3}" text-anchor="middle" font-family="Anton,sans-serif" font-size="${fs}" fill="#14171a"${largo}>${esc(w)}</text>`;
     }
+    if (o.nombre) {
+      // El nombre en lugar del número: más pequeño cuanto más largo y, si aun así no cabe, se estrecha.
+      const w = String(o.nombre).toUpperCase(), n = [...w].length, fs = n <= 4 ? 30 : n <= 6 ? 24 : n <= 8 ? 19 : 16;
+      // Las manos tapan los bordes de la placa: el texto cabe en unos 68 de ancho.
+      const largo = n * fs * 0.5 > 68 ? ' textLength="68" lengthAdjust="spacingAndGlyphs"' : '';
+      return pz('placa-vacia') + `<text x="100" y="${279 - (30 - fs) / 2.6}" text-anchor="middle" font-family="Anton,sans-serif" font-size="${fs}" fill="#14171a"${largo}>${esc(w)}</text>`;
+    }
     if (o.num === '' || o.num == null) return pz('placa-vacia');
     const d = String(o.num).replace(/\D/g, '').padStart(4, '0').slice(-4);
     return pz('placa-vacia') + [-21, -7, 7, 21].map((dx, i) => `<g transform="translate(${dx} 0)">${pz(`digitos/${d[i]}`)}</g>`).join('');
@@ -103,7 +110,7 @@ const Avatar = (() => {
   function figura(a, o = {}) {
     const vb = o.recorte ? '10 8 180 300' : '0 0 200 470';
     const fondo = o.fondo ? `<g transform="translate(-1500 0)">${pared(3200, false).replace(/<g transform="translate\([^"]*\) scale\(1\)">.*?<\/g>/g, '')}</g>` : '';
-    return `<svg viewBox="${vb}"${o.fondo ? ' overflow="visible" style="overflow:visible"' : ''} role="img" aria-label="Sospechoso ${esc(o.num ?? '')}">${fondo}${cuerpo(a, o)}</svg>`;
+    return `<svg viewBox="${vb}"${o.fondo ? ' overflow="visible" style="overflow:visible"' : ''} role="img" aria-label="Sospechoso ${esc(o.nombre ?? o.num ?? '')}">${fondo}${cuerpo(a, o)}</svg>`;
   }
 
   /* Pared de la rueda (1000 × 470) estirada a cualquier ancho: rayas largas y alturas en los bordes.

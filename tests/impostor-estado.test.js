@@ -223,3 +223,28 @@ test('partidas guardadas con ultimaOportunidad: se respetan', () => {
   assert.equal(E.cuando({ ultimaOportunidad: true }), 'pillado');
   assert.equal(E.cuando({ adivinar: 'siempre', ultimaOportunidad: false }), 'siempre');
 });
+
+test('sentido: al revés, los turnos siguen la mesa en el otro sentido', () => {
+  const nombres = ['Ana', 'Luis', 'Sara', 'Iker', 'Eva'];
+  for (let s = 1; s < 6; s++) {
+    const a = E.empezarRonda(partida(nombres), { fuente, azar: semilla(s) }).ronda.orden;
+    const b = E.empezarRonda(partida(nombres, { sentido: -1 }), { fuente, azar: semilla(s) }).ronda.orden;
+    const sig = (o, i) => o[(i + 1) % o.length];
+    // En un sentido, después de jX va jX+1; en el otro, jX-1.
+    const ids = partida(nombres).jugadores.map(j => j.id);
+    for (let i = 0; i < a.length; i++) assert.equal(ids.indexOf(sig(a, i)), (ids.indexOf(a[i]) + 1) % 5);
+    for (let i = 0; i < b.length; i++) assert.equal(ids.indexOf(sig(b, i)), (ids.indexOf(b[i]) + 4) % 5);
+  }
+});
+
+test('sin turnos: un solo «hecho» pasa al debate y no hay reloj de palabra', () => {
+  let P = partida(['Ana', 'Luis', 'Sara', 'Iker'], { turnos: false, vueltas: 2, tiempoPalabra: 30, adivinar: 'turno' });
+  P = E.empezarRonda(P, { fuente, azar: semilla(3) });
+  for (const j of P.jugadores) P = E.visto(P, j.id, 0);
+  assert.equal(P.ronda.fase, 'palabras');
+  assert.equal(P.ronda.finFase, null);
+  // Con «en su turno» y sin turnos, cualquiera puede descubrirse mientras se dicen las palabras.
+  assert.ok(P.jugadores.every(j => E.puedeAdivinar(P, j.id)));
+  P = E.hecho(P, 0);
+  assert.equal(P.ronda.fase, 'debate');
+});

@@ -27,6 +27,7 @@ const ImpostorEstado = (() => {
   const AJUSTES = {
     impostores: 1, pista: true, categorias: null, vueltas: 1,
     tiempoPalabra: 30, tiempoDebate: 120, tiempoVoto: 0,
+    sentido: 1, turnos: true,
     adivinar: 'pillado', seguir: true, categoria: true,
   };
   const ADIVINAR = ['pillado', 'turno', 'siempre', 'nunca'];
@@ -42,6 +43,11 @@ const ImpostorEstado = (() => {
   }
 
   /* Jugadores: { id, nombre, avatar }. El orden de la lista es el orden de la mesa. */
+  /* Ids en el orden en que se habla: el de la mesa, o al revés si se cambia el sentido. */
+  const idsMesa = P => { const ids = P.jugadores.map(j => j.id); return P.ajustes.sentido === -1 ? ids.reverse() : ids; };
+  /* Fin del turno de palabra. Sin turnos (cada uno dice la suya en orden sin tocar nada) no hay reloj. */
+  const finPalabra = (P, ahora) => (P.ajustes.turnos === false ? null : fin(P.ajustes.tiempoPalabra, ahora));
+
   const nuevoId = P => 'j' + (Math.max(0, ...P.jugadores.map(j => +j.id.slice(1) || 0)) + 1);
 
   function empezarRonda(P0, { fuente, azar = Math.random }) {
@@ -54,7 +60,7 @@ const ImpostorEstado = (() => {
     P.ronda = {
       n: P.historial.length + 1, categoria: w.categoria, palabra: w.palabra, pista: w.pista,
       impostores, eliminados: [], fase: 'reparto', vistos: [],
-      orden: R.ordenTurnos(ids, impostores, [], azar), vuelta: 1, turno: 0,
+      orden: R.ordenTurnos(idsMesa(P), impostores, [], azar), vuelta: 1, turno: 0,
       votos: {}, acusaciones: [], finFase: null, ganador: null, acerto: null,
     };
     return P;
@@ -68,16 +74,17 @@ const ImpostorEstado = (() => {
     if (r.fase !== 'reparto') return P0;
     if (!r.vistos.includes(id)) r.vistos.push(id);
     if (P.jugadores.every(j => r.vistos.includes(j.id))) {
-      r.fase = 'palabras'; r.vuelta = 1; r.turno = 0; r.finFase = fin(P.ajustes.tiempoPalabra, ahora);
+      r.fase = 'palabras'; r.vuelta = 1; r.turno = 0; r.finFase = finPalabra(P, ahora);
     }
     return P;
   }
 
-  /* Termina el turno de palabra (botón «Hecho» o fin del tiempo). */
+  /* Termina el turno de palabra (botón «Hecho» o fin del tiempo). Sin turnos, pasa al debate. */
   function hecho(P0, ahora) {
     const P = copia(P0), r = P.ronda;
     if (r.fase !== 'palabras') return P0;
-    if (r.turno + 1 < r.orden.length) { r.turno++; r.finFase = fin(P.ajustes.tiempoPalabra, ahora); }
+    if (P.ajustes.turnos === false) { r.fase = 'debate'; r.finFase = fin(P.ajustes.tiempoDebate, ahora); }
+    else if (r.turno + 1 < r.orden.length) { r.turno++; r.finFase = fin(P.ajustes.tiempoPalabra, ahora); }
     else if (r.vuelta < P.ajustes.vueltas) { r.vuelta++; r.turno = 0; r.finFase = fin(P.ajustes.tiempoPalabra, ahora); }
     else { r.fase = 'debate'; r.finFase = fin(P.ajustes.tiempoDebate, ahora); }
     return P;
@@ -128,7 +135,7 @@ const ImpostorEstado = (() => {
 
   function nuevaVuelta(P, azar) {
     const r = P.ronda;
-    r.orden = R.ordenTurnos(P.jugadores.map(j => j.id), r.impostores, r.eliminados, azar);
+    r.orden = R.ordenTurnos(idsMesa(P), r.impostores, r.eliminados, azar);
     r.fase = 'palabras'; r.vuelta = 1; r.turno = 0;
     return P;
   }
@@ -139,7 +146,7 @@ const ImpostorEstado = (() => {
     if (r.fase !== 'revelacion') return P0;
     const u = ultima(r);
     if (u.resultado === 'oportunidad') { r.fase = 'oportunidad'; return P; }
-    if (u.resultado === 'sigue') { nuevaVuelta(P, azar); r.finFase = fin(P.ajustes.tiempoPalabra, ahora); return P; }
+    if (u.resultado === 'sigue') { nuevaVuelta(P, azar); r.finFase = finPalabra(P, ahora); return P; }
     return terminar(P, u.resultado);
   }
 
@@ -152,7 +159,7 @@ const ImpostorEstado = (() => {
     const res = R.resolver({ jugadores: P.jugadores.map(j => j.id), impostores: r.impostores, eliminados: r.eliminados.filter(id => id !== u.acusado), acusado: u.acusado, empate: false, ultimaOportunidad: true, acerto: !!si, seguir: P.ajustes.seguir !== false });
     u.resultado = res.resultado;
     if (si) r.acerto = u.acusado;
-    if (res.resultado === 'sigue') { nuevaVuelta(P, azar); r.finFase = fin(P.ajustes.tiempoPalabra, ahora); return P; }
+    if (res.resultado === 'sigue') { nuevaVuelta(P, azar); r.finFase = finPalabra(P, ahora); return P; }
     return terminar(P, res.resultado);
   }
 
@@ -161,7 +168,7 @@ const ImpostorEstado = (() => {
   function puedeAdivinar(P, id) {
     const r = P.ronda, c = cuando(P.ajustes);
     if (!r || !vivos(P).includes(id)) return false;
-    if (c === 'turno') return r.fase === 'palabras' && r.orden[r.turno] === id;
+    if (c === 'turno') return r.fase === 'palabras' && (P.ajustes.turnos === false || r.orden[r.turno] === id);
     if (c === 'siempre') return r.fase === 'palabras' || r.fase === 'debate';
     return false;
   }
