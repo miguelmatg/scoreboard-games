@@ -85,7 +85,7 @@ jobs:
           # Cada carpeta con index.html es un juego; las que empiezan por _ no se publican.
           for d in */; do
             case "$d" in _*) continue;; esac
-            [ -f "$d/index.html" ] && cp -r "$d" _site/
+            if [ -f "$d/index.html" ]; then cp -r "$d" _site/; fi
           done
       - uses: actions/upload-pages-artifact@v3
         with:
