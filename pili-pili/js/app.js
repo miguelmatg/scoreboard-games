@@ -187,7 +187,7 @@ function renderResult(){
   let ch='';
   for(let j=0;j<S.limit;j++)ch+=CHILI.replace('<svg',`<svg class="${j<t[i]?'on':''} ${animateResult&&j>=prevT[i]&&j<t[i]?'new':''}" style="animation-delay:${(j-prevT[i])*.12+.5}s"`);
   const left=S.limit-t[i],danger=!o&&left<=2;
-  return `<div class="rr ${t[i]===min?'lead1':''} ${danger?'danger':''}" data-from="${prevOrd.indexOf(i)}" data-to="${k}"><span class="pos">${k+1}</span>${av(i)}<div><div class="nm">${nm(i)}${danger?`<span class="tag">a ${left} del final</span>`:''}</div><div class="dl ${d>0?'bad':'ok'}">${d>0?'+'+d:d===0?'Sin chilis':d} · ${parts.join(' · ')}</div><div class="chil">${ch}</div></div><span class="tot" data-to="${t[i]}" data-from="${prevT[i]}">${animateResult&&!RM?prevT[i]:t[i]}</span></div>`;
+  return `<div class="rr ${t[i]===min?'lead1':''} ${danger?'danger':''}" data-from="${prevOrd.indexOf(i)}" data-to="${k}"><span class="pos">${k+1}</span>${av(i)}<div><div class="nm">${nm(i)}${danger?`<span class="tag">a ${left} del final</span>`:''}</div><div class="dl ${d>0?'bad':'ok'}">${d>0?'+'+d:d===0?'Sin chilis':d} · ${parts.join(' · ')}</div><div class="chil">${ch}</div></div><span class="tot ${t[i]/S.limit>=.7?'hot':''}" style="--h:${Math.min(1,t[i]/S.limit).toFixed(2)}" data-to="${t[i]}" data-from="${prevT[i]}">${animateResult&&!RM?prevT[i]:t[i]}</span></div>`;
  }).join('');
  if(animateResult&&!RM){
   const rows=[...$('resRows').children],h=rows[0]?rows[0].offsetHeight+8:0;
