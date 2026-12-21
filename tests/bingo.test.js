@@ -174,14 +174,9 @@ test('revisar: repasa la fila o el cartón al que menos le falta, el mismo que d
   assert.equal(R.revisar(P, 'nadie', 'linea'), null);
 });
 
-test('voz: a trozos con entonación, con entrada opcional y sin números con dibujos', () => {
-  const v = F.voz(22, { entrada: 0 });
-  assert.equal(v.partes[0].texto, F.ENTRADAS[0]);
-  assert.deepEqual(v.partes.slice(1).map(p => p.texto), ['¡El veintidós!', 'Dos… dos.', '¡Los dos patitos!']);
-  assert.equal(F.voz(7).partes.length, 1);
-  const d = F.voz(22, { dibujos: true, entrada: 2 });
-  assert.ok(d.partes.every(p => !/\d|veinti|dos/.test(p.texto)));
-  assert.equal(F.enhorabuena('bingo', ['Ana', 'Luis', 'Eva']), '¡Bingo correcto! ¡Enhorabuena por su bingo, Ana, Luis y Eva!');
+test('felicitación sin nombres: se puede grabar', () => {
+  assert.ok(F.FRASES['bien-linea'].includes('Línea correcta'));
+  assert.ok(F.FRASES['bien-bingo'].includes('Bingo correcto'));
 });
 
 test('master: el primero que entra, pasa al siguiente si se va y se conserva entre partidas', () => {
@@ -199,4 +194,42 @@ test('master: el primero que entra, pasa al siguiente si se va y se conserva ent
   P = R.quitar(P, 'm-lucia');
   assert.equal(P.master, 'm-ana');
   assert.equal(R.quitar(P, 'm-ana').master, null);
+});
+
+test('jugadores: el master decide cartones (solo en la sala) y ayuda', () => {
+  let P = partida();
+  P = R.unir(P, 'm-ana', { nombre: 'Ana', cartones: 3 });
+  assert.equal(P.jugadores['m-ana'].pide, 2, 'al volver no cambia los cartones que tenía');
+  P = R.ajustarJugador(P, 'm-ana', { pide: 3, ayuda: true });
+  assert.equal(P.jugadores['m-ana'].pide, 3);
+  assert.equal(R.paraMovil(P, 'm-ana').yo.ayuda, true);
+  assert.equal(R.paraMovil(P, 'm-lucia').detalle, null, 'solo el master ve a todos');
+  assert.equal(R.paraMovil(P, 'm-ana').detalle.length, 2);
+  P = R.empezar(P);
+  assert.equal(P.jugadores['m-ana'].cartones.length, 3);
+  assert.equal(P.jugadores['m-ana'].ayuda, true, 'la ayuda sigue al empezar');
+  P = R.ajustarJugador(P, 'm-ana', { pide: 1, ayuda: false });
+  assert.equal(P.jugadores['m-ana'].cartones.length, 3, 'con la partida empezada ya no se cambian');
+  assert.equal(P.jugadores['m-ana'].ayuda, false);
+});
+
+test('apuesta: se limpia, se fija al empezar y el bote se reparte entre línea y bingo', () => {
+  let P = partida();
+  assert.equal(R.bote(P), null);
+  P = R.ajustar(P, { apuesta: { on: true, nombre: ' chuches ', icono: 'caramelo', precio: '1,5', linea: 40 } });
+  assert.deepEqual(P.ajustes.apuesta, { on: true, nombre: 'chuches', icono: 'caramelo', precio: 1.5, linea: 40 });
+  assert.equal(R.ajustar(P, { apuesta: { icono: 'nada', precio: -3, linea: 33 } }).ajustes.apuesta.icono, 'caramelo');
+  const b = R.bote(P); // Ana 2 cartones, Lucía 1
+  assert.deepEqual(b, { total: 4.5, linea: 1.8, bingo: 2.7, pone: { 'm-ana': 3, 'm-lucia': 1.5 } });
+  P = R.empezar(P);
+  assert.equal(R.ajustar(P, { apuesta: { precio: 9 } }).ajustes.apuesta.precio, 1.5, 'con la partida empezada no se cambia');
+  P = { ...P, lineas: [{ disp: 'm-ana' }, { disp: 'm-lucia' }], bingos: [{ disp: 'm-ana' }] };
+  assert.equal(R.premio(P, 'linea'), 0.9);
+  assert.equal(R.premio(P, 'bingo'), 2.7);
+  const sinLinea = R.ajustar(R.otra(P), { linea: false });
+  assert.equal(R.bote(sinLinea).bingo, 4.5);
+});
+
+test('iconos de la apuesta: los mismos en las reglas y en los dibujos', () => {
+  assert.deepEqual(Object.keys(F.ICONOS_APUESTA), R.ICONOS_APUESTA);
 });
