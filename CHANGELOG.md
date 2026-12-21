@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.11.0](https://github.com/miguelmatg/scoreboard-games/compare/scoreboard-games-v1.10.1...scoreboard-games-v1.11.0) (2026-12-21)
+
+
+### Novedades
+
+* **bingo:** bingo con pantalla de bombo y cartones en el móvil ([8dc9f24](https://github.com/miguelmatg/scoreboard-games/commit/8dc9f24d87d800cbf5c4d57f7dbade88f0395a1e))
+* **bingo:** bingo con pantalla de bombo y cartones en el móvil ([e644824](https://github.com/miguelmatg/scoreboard-games/commit/e64482486b708825901b77f7d3c3d2f50c8ec5ae))
+
 ## [1.10.1](https://github.com/miguelmatg/scoreboard-games/compare/scoreboard-games-v1.10.0...scoreboard-games-v1.10.1) (2026-12-21)
 
 
