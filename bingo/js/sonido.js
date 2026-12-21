@@ -4,7 +4,7 @@
  * sonidos/lista.js (SONIDOS_DISPONIBLES) y de voz/lista.js (VOZ_DISPONIBLES): solo se cargan los
  * archivos que ya existen.
  *
- *   Sonido.efecto('bola')       un efecto (toque, entra, manivela, bola, marca, canto, linea, bingo, novale)
+ *   Sonido.efecto('bola')       un efecto (toque, entra, motor, pinza, cae, abre, papel, magia, bola, marca, tic, fallo, canto, linea, bingo, novale)
  *   Sonido.musica('juego')      música de fondo en bucle (sala, juego, fin) o null
  *   Sonido.decir({ id, texto }) canta una frase: voz/<id>.mp3 si está grabada, y si no, la voz
  *                               del navegador. Devuelve una promesa que se cumple al terminar.
@@ -33,7 +33,14 @@ const Sonido = (() => {
     toque: () => b(880, 40, 0.08),
     marca: () => b(1046, 60, 0.12, 'triangle'),
     entra: () => { b(660, 70, 0.14, 'triangle'); setTimeout(() => b(990, 90, 0.14, 'triangle'), 70); },
-    manivela: () => { for (let i = 0; i < 8; i++) setTimeout(() => b(220 + (i % 2) * 40, 30, 0.12, 'square'), i * 90); },
+    motor: () => { for (let i = 0; i < 6; i++) setTimeout(() => b(140, 60, 0.05, 'sawtooth'), i * 120); },
+    pinza: () => b(1600, 40, 0.15, 'square'),
+    cae: () => { b(200, 80, 0.2, 'sine'); setTimeout(() => b(1800, 30, 0.1), 140); },
+    abre: () => b(900, 50, 0.15, 'sine'),
+    papel: () => b(3000, 60, 0.04, 'sawtooth'),
+    magia: () => [1046, 1318, 1568, 2093].forEach((f, i) => setTimeout(() => b(f, 90, 0.12, 'triangle'), i * 60)),
+    tic: () => b(1318, 60, 0.14, 'triangle'),
+    fallo: () => b(160, 220, 0.18, 'sawtooth'),
     bola: () => { b(520, 60, 0.2, 'sine'); setTimeout(() => b(780, 120, 0.2, 'sine'), 60); },
     canto: () => [880, 880, 880].forEach((f, i) => setTimeout(() => b(f, 90, 0.2, 'square'), i * 140)),
     linea: () => [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => b(f, 160, 0.2, 'triangle'), i * 110)),

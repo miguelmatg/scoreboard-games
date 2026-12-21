@@ -140,7 +140,35 @@ test('frases: 90 bolas con dibujo y la voz en letras', () => {
   assert.equal(F.letras(22), 'veintidós');
   assert.equal(F.letras(45), 'cuarenta y cinco');
   assert.equal(F.letras(90), 'noventa');
-  assert.deepEqual(F.voz(22), { id: 'n22', texto: '¡El veintidós! Los dos patitos.' });
+  assert.deepEqual(F.voz(22), { id: 'n22', texto: '¡El veintidós! Dos, dos. Los dos patitos.' });
+  assert.deepEqual(F.voz(47), { id: 'n47', texto: '¡El cuarenta y siete! Cuatro, siete.' });
+  assert.deepEqual(F.voz(44), { id: 'n44', texto: '¡El cuarenta y cuatro! Cuatro, cuatro. Capicúa.' });
+  assert.deepEqual(F.voz(90), { id: 'n90', texto: '¡El noventa! Nueve, cero. El abuelo.' });
   assert.deepEqual(F.voz(22, { dibujos: true }), { id: 'd22', texto: '¡El pato!' });
   assert.deepEqual(F.voz(7), { id: 'n7', texto: '¡El siete!' });
+});
+
+test('coletillas: ids únicos y cada una dice cuándo se usa', () => {
+  assert.equal(new Set(F.COLETILLAS.map(c => c.id)).size, F.COLETILLAS.length);
+  F.COLETILLAS.forEach(c => assert.ok(['siempre', 'linea', 'bingo'].includes(c.cuando) && c.texto));
+  for (const cuando of ['linea', 'bingo']) assert.ok(F.COLETILLAS.filter(c => c.cuando === 'siempre' || c.cuando === cuando).length >= 3);
+});
+
+test('revisar: repasa la fila o el cartón al que menos le falta, el mismo que da por bueno cantar', () => {
+  let P = R.empezar(partida());
+  const c = P.jugadores['m-ana'].cartones[1];
+  const fila = c.filas[2].filter(x => x != null);
+  // Salen los cinco de la última fila del segundo cartón de Ana, y uno más de su primera fila.
+  P = { ...P, sacadas: [...fila, c.filas[0].find(x => x != null)], bolsa: P.bolsa.filter(n => !fila.includes(n)) };
+  const r = R.revisar(P, 'm-ana', 'linea');
+  assert.equal(r.carton.id, c.id);
+  assert.equal(r.fila, 2);
+  assert.deepEqual(r.nums, fila);
+  const res = R.cantar(P, 'm-ana', 'linea');
+  assert.ok(res.ok);
+  assert.equal(res.carton, c.id);
+  const b = R.revisar(P, 'm-ana', 'bingo');
+  assert.equal(b.fila, -1);
+  assert.equal(b.nums.length, 15);
+  assert.equal(R.revisar(P, 'nadie', 'linea'), null);
 });
