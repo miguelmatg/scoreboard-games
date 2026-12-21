@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.10.1](https://github.com/miguelmatg/scoreboard-games/compare/scoreboard-games-v1.10.0...scoreboard-games-v1.10.1) (2026-12-21)
+
+
+### Arreglos
+
+* **impostor:** redoble antes de cada resultado ([baf9e21](https://github.com/miguelmatg/scoreboard-games/commit/baf9e21c4cdfc2afe3107acca12127239630f4f0))
+* **impostor:** sorteo con azar criptográfico y empieza cualquiera ([bc65da5](https://github.com/miguelmatg/scoreboard-games/commit/bc65da5d108cf237715f8401764038741a3c9f82))
+
 ## [1.10.0](https://github.com/miguelmatg/scoreboard-games/compare/scoreboard-games-v1.9.2...scoreboard-games-v1.10.0) (2026-12-21)
 
 
