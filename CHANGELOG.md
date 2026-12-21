@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.12.0](https://github.com/miguelmatg/scoreboard-games/compare/scoreboard-games-v1.11.0...scoreboard-games-v1.12.0) (2026-12-21)
+
+
+### Novedades
+
+* **bingo:** gancho de feria, tablero de huecos y comprobación casilla a casilla ([6aa4dcc](https://github.com/miguelmatg/scoreboard-games/commit/6aa4dcceb73fc0dd86741447c468b9bc0239c3dc))
+* **bingo:** gancho de feria, tablero de huecos y comprobación casilla a casilla ([256d1e4](https://github.com/miguelmatg/scoreboard-games/commit/256d1e4fc242014c721294f7b40f9772bb67d78f))
+
 ## [1.11.0](https://github.com/miguelmatg/scoreboard-games/compare/scoreboard-games-v1.10.1...scoreboard-games-v1.11.0) (2026-12-21)
 
 
