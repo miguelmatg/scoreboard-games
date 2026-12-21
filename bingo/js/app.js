@@ -1,19 +1,22 @@
 /*
  * Interfaz del bingo. Cada pestaña es una de estas:
  *   pantalla  el bombo (tele, ordenador o tablet). Crea la partida (con números o con dibujos),
- *             enseña el QR, saca las bolas,
- *             las canta con voz y comprueba las líneas y los bingos. Es quien manda y la guarda.
+ *             enseña el QR, saca las bolas con el gancho de feria (js/gancho.js), las canta con voz,
+ *             las deja en su hueco del tablero y comprueba las líneas y los bingos número a número.
+ *             Es quien manda y la guarda.
  *   movil     un jugador con su cartón (o varios). Se une con el QR o el código, marca y canta.
+ *             Con números marca él (si se le pasa una, se aguanta); con dibujos, como no hay orden
+ *             que seguir, se marcan solas.
  *   inicio    aún no se ha elegido.
  * Lo que es cada pestaña va en sessionStorage (dos pestañas del mismo navegador no se pisan).
  *
  * Depende de assets/js/core.js (SB), exit.js, countdown.js, sala.js, escaner.js,
- * vendor/peerjs y vendor/qrcode-generator, y de js/frases.js, rules.js, sonido.js y dibujar.js.
+ * vendor/peerjs y vendor/qrcode-generator, y de js/frases.js, rules.js, sonido.js, dibujar.js y gancho.js.
  *
  * Guardado local:
  *   bingo-v1          la pantalla: { codigo, P (BingoRules), pausa }
  *   bingo-movil-v1    el móvil: { codigo, activo, marcas: { [idCarton]: [números] } }
- *   bingo-perfil      el jugador: { nombre, cartones, auto }
+ *   bingo-perfil      el jugador: { nombre, cartones }
  *   bingo-dispositivo id fijo del móvil, para que la pantalla lo reconozca al volver
  *
  * Mensajes (dentro de la sala):
@@ -43,7 +46,8 @@ if (salaUrl) history.replaceState(null, '', base);
 let PANT = STORE.load();
 if (!PANT || PANT.P?.v !== 1) PANT = null;
 let M = MSTORE.load() || {};
-let PF = { nombre: '', cartones: 1, auto: false, ...PERFIL.load() };
+let PF = { nombre: '', cartones: 1, ...PERFIL.load() };
+delete PF.auto; // antes se podía «marcar solo» con números: ya no
 
 let MODO = PESTANA.leer('bingo-modo');
 if (salaUrl) {
@@ -133,26 +137,42 @@ const PAN = (() => {
   }
   function difundir() { (sala?.clientes() || []).forEach(enviarEstado); }
 
-  /* ---------- Sacar bolas ---------- */
+  /* ---------- Sacar bolas ----------
+     Cada bola: el gancho la saca (72 % del tiempo elegido) y se abre (el resto); entonces se apunta,
+     se manda a los móviles y se canta; luego vuela a su hueco y, de vez en cuando, una coletilla. */
+  let hastaColetilla = 5 + R.entero(4), ultimaColetilla = '';
   function programar(ms) { clearTimeout(turno); turno = setTimeout(siguiente, ms); }
   function parar() { clearTimeout(turno); turno = null; }
+  const sigue = () => MODO === 'pantalla' && P().fase === 'juego' && !PANT.pausa && !cantos.length;
   async function siguiente() {
-    if (MODO !== 'pantalla' || P().fase !== 'juego' || PANT.pausa || cantos.length || ocupado) return;
+    if (!sigue() || ocupado) return;
     if (!P().bolsa.length) { PANT.pausa = true; guardar(); pintar(); toast('Ya han salido todas las bolas'); return; }
-    ocupado = true;
-    V.mezcla = true; pintar(); S.efecto('manivela');
-    await espera(SB.reducedMotion ? 300 : 1400);
-    V.mezcla = false;
-    if (PANT.pausa || cantos.length || P().fase !== 'juego') { ocupado = false; pintar(); return; }
-    poner(R.sacar(P()));
-    const n = R.actual(P());
-    V.nueva = true; pintar(); S.efecto('bola');
+    ocupado = true; pintar();
+    const ms = P().ajustes.ritmo * 1000, dib = R.conDibujos(P()), maq = $('maq');
+    const sale = SB.reducedMotion || !maq ? true : await Gancho.sacar(maq, { ms: ms * 0.72, vale: sigue, sonido: S.efecto });
+    if (!sale || !sigue()) { ocupado = false; pintar(); return; }
+    const P2 = R.sacar(P()), n = R.actual(P2);
+    V.abriendo = true;
+    await abrirBola(n, { dibujo: dib, ms: SB.reducedMotion ? 400 : ms * 0.28 });
+    V.abriendo = false;
+    V.volando = n;
+    poner(P2); pintar(); S.efecto('bola');
     if (P().bolsa.length === 5) toast('¡Quedan 5 bolas!');
-    await espera(500);
-    await S.decir(F.voz(n, { dibujos: R.conDibujos(P()) }));
-    V.nueva = false;
+    await S.decir(F.voz(n, { dibujos: dib }));
+    await volarAlHueco(n, dib);
+    V.volando = null; pintar();
+    if (--hastaColetilla <= 0 && sigue()) {
+      hastaColetilla = 5 + R.entero(4);
+      const cuando = R.lineaAbierta(P()) ? 'linea' : 'bingo';
+      const vale = F.COLETILLAS.filter(c => (c.cuando === 'siempre' || c.cuando === cuando) && c.id !== ultimaColetilla);
+      const c = vale[R.entero(vale.length)];
+      ultimaColetilla = c.id;
+      bocadillo(c.texto);
+      await S.decir(c);
+      bocadillo(null);
+    }
     ocupado = false;
-    if (!PANT.pausa) programar(P().ajustes.ritmo * 1000);
+    if (sigue()) programar(500); else pintar();
   }
   function pausar(si) {
     PANT.pausa = si; guardar();
@@ -172,12 +192,12 @@ const PAN = (() => {
       if (!j) { cantos.shift(); continue; }
       const tipo = c.tipo === 'bingo' ? 'BINGO' : 'LÍNEA';
       V.canto = { ...c, nombre: j.nombre };
-      anuncio(`<span class="an-t">¡${esc(j.nombre)} canta</span><b class="an-g">${tipo}!</b><span class="an-s">Comprobando…</span>`, 'canto');
+      anuncio(`<span class="an-t">¡${esc(j.nombre)} canta</span><b class="an-g">${tipo}!</b><span class="an-s">Vamos a comprobarlo…</span>`, 'canto');
       S.efecto('canto'); difundir();
       await espera(700);
       await S.decir({ id: 'comprobando', texto: F.FRASES.comprobando });
-      await espera(600);
       const res = R.cantar(P(), c.disp, c.tipo);
+      if (res.motivo !== 'no-toca' && !res.repetido) await repasar(c, j);
       if (res.ok && !res.repetido) poner(res.P);
       V.canto = null;
       sala?.enviar(c.disp, { t: 'resultado', tipo: c.tipo, ok: res.ok, motivo: res.motivo || null });
@@ -206,6 +226,35 @@ const PAN = (() => {
     if (P().fase === 'juego' && !PANT.pausa) programar(1500);
   }
 
+  /* Repasa el cartón como lo haría quien canta en la sala: casilla a casilla, diciendo cada una en
+     la línea (en el bingo, solo el sonido, que son 15). Se para en la primera que no ha salido. */
+  async function repasar(c, j) {
+    const rev = R.revisar(P(), c.disp, c.tipo);
+    if (!rev) return;
+    const dib = R.conDibujos(P()), s = new Set(P().sacadas), linea = c.tipo === 'linea';
+    anuncio(`<span class="an-t">Comprobando ${linea ? 'la línea' : 'el bingo'} de ${esc(j.nombre)}</span>${D.carton(rev.carton, { vista: P().ajustes.modo, cabecera: `${esc(j.nombre)} · Nº ${rev.carton.id}` })}<span class="an-s rev-t" id="revT">&nbsp;</span>`, 'revisa', true);
+    const caja = $('anuncio');
+    if (linea) caja.querySelectorAll('.carton-g > .cas').forEach((x, i) => x.classList.toggle('otra-fila', Math.floor(i / 9) !== rev.fila));
+    const paso = linea ? 700 : 420;
+    await espera(500);
+    for (const n of rev.nums) {
+      const cel = caja.querySelector(`.cas[data-n="${n}"]`), ok = s.has(n);
+      cel?.classList.add('mira');
+      const nombre = dib ? mayus(F.de(n).dibujo) : `El ${n}`;
+      $('revT').textContent = `${nombre}…`;
+      if (linea) await S.decir({ texto: dib ? F.de(n).dibujo : F.letras(n) });
+      else await espera(paso);
+      cel?.classList.remove('mira');
+      cel?.classList.add(ok ? 'ok' : 'mal');
+      S.efecto(ok ? 'tic' : 'fallo');
+      $('revT').textContent = `${nombre}: ${ok ? '¡sí ha salido!' : 'no ha salido'}`;
+      await espera(ok ? paso * 0.6 : 1400);
+      if (!ok) return;
+    }
+    $('revT').textContent = '¡Está todo!';
+    await espera(700);
+  }
+
   /* ---------- Acciones ---------- */
   async function empezar() {
     if (!Object.keys(P().jugadores).length) { toast('Que se una alguien primero con el QR'); return; }
@@ -223,7 +272,7 @@ const PAN = (() => {
 
   return {
     arrancar, empezar, otra, ajuste, quitar, pausar, sacarYa, nuevoCodigo, conectados,
-    estado: () => estado, ocupado: () => ocupado || procesando,
+    estado: () => estado, ocupado: () => ocupado || procesando, sacando: () => ocupado,
   };
 })();
 
@@ -259,15 +308,18 @@ const MOV = (() => {
       },
     });
   }
-  /* Ha salido bola: vibra y, con «marcar solo», se marca. */
+  const conDibujos = () => E?.ajustes.modo === 'dibujos';
+  /* Ha salido bola. Con números no se avisa de nada: hay que estar atento. Con dibujos se marca
+     sola (no hay orden que seguir y para los peques es mucho más difícil), con su sonidito. */
   function alSalirBola() {
+    V.nuevaMovil = null;
+    if (!conDibujos()) return;
     const n = E.sacadas[E.sacadas.length - 1];
-    const tengo = E.yo?.cartones.some(c => R.casillas(c).includes(n));
-    if (tengo) { S.efecto('bola'); if (PF.auto) E.yo.cartones.forEach(c => { if (R.casillas(c).includes(n)) marcar(c.id, n, true); }); }
+    if (E.yo?.cartones.some(c => R.casillas(c).includes(n))) { V.nuevaMovil = n; S.efecto('marca'); }
   }
   function marcadas(id) {
     const s = new Set(M.marcas?.[id] || []);
-    if (PF.auto && E) E.sacadas.forEach(n => s.add(n));
+    if (conDibujos()) { const c = E.yo?.cartones.find(x => x.id === id); if (c) R.casillas(c).forEach(n => { if (E.sacadas.includes(n)) s.add(n); }); }
     return s;
   }
   function marcar(id, n, si) {
@@ -288,7 +340,7 @@ const MOV = (() => {
   function perfil() { enl?.presentarse(); if (!enl) empezar(); }
   function salir() { enl?.cerrar(); enl = null; M.activo = false; MSTORE.save(M); PESTANA.poner('bingo-modo', 'inicio'); location.replace(base); }
   function cambiarVista(v) { if (ultimaVista === v) return; ultimaVista = v; }
-  return { empezar, marcadas, marcar, cantar, perfil, salir, cambiarVista, estado: () => estado, E: () => E, razon: () => razon };
+  return { empezar, marcadas, marcar, cantar, perfil, salir, cambiarVista, conDibujos, estado: () => estado, E: () => E, razon: () => razon };
 })();
 
 /* ======================================================================
@@ -338,7 +390,7 @@ function pintar() {
   pintarCab();
   pintarConex();
   const app = $('app');
-  if (MODO === 'pantalla') app.innerHTML = vistaPantalla();
+  if (MODO === 'pantalla') pintarPantalla(app);
   else if (MODO === 'movil') app.innerHTML = vistaMovil();
   else app.innerHTML = vistaInicio();
 }
@@ -347,7 +399,7 @@ function pintar() {
 function vistaInicio() {
   return `<div class="inicio">
   <section class="tarj">
-   ${D.maquina({ quedan: 60 })}
+   ${Gancho.html({ quedan: 60 })}
    <h1 class="tit">Bingo</h1>
    <p class="sub">Una pantalla hace de bombo y canta las bolas. Cada uno juega con su cartón en el móvil, con números o con dibujos para los peques.</p>
   </section>
@@ -366,28 +418,36 @@ function vistaInicio() {
  </div>`;
 }
 
-/* ---------- Pantalla ---------- */
-function vistaPantalla() {
+/* ---------- Pantalla ----------
+   La máquina (#maq) no se vuelve a pintar mientras dura la partida, para que el gancho se mueva
+   sin cortes: solo se repintan la bola abierta (#actual) y la columna del tablero (#tvDer). */
+function pintarPantalla(app) {
   const P = PANT.P;
-  if (P.fase === 'sala') return salaPantalla(P);
-  const dib = R.conDibujos(P), n = R.actual(P), b = n ? F.de(n) : null;
-  const ult = P.sacadas.slice(-6, -1).reverse();
-  const fin = P.fase === 'fin';
-  const ganadores = (l) => l.map(x => esc(P.jugadores[x.disp]?.nombre ?? '?')).join(' y ');
-  return `<div class="tv">
+  if (P.fase === 'sala') { app.innerHTML = salaPantalla(P); return; }
+  const dib = R.conDibujos(P);
+  if ($('maq')?.dataset.modo !== P.ajustes.modo) {
+    app.innerHTML = `<div class="tv">
   <section class="tv-izq">
-   ${D.maquina({ quedan: P.bolsa.length, mezcla: V.mezcla, saliendo: V.nueva ? n : null })}
-   <div class="actual${V.nueva ? ' nueva' : ''}">
-    ${D.bola(n, { cls: 'grande', dibujo: dib })}
-    <div class="actual-t">
-     ${!b ? `<b class="actual-n">¡Preparados!</b><span class="actual-a">Ahora sale la primera bola</span>`
-      : dib ? `<b class="actual-n">¡${esc(mayus(b.dibujo))}!</b>`
-      : `<b class="actual-n">¡El ${n}!</b>${b.apodo ? `<i class="actual-a">«${esc(b.apodo)}»</i>` : ''}`}
-    </div>
-   </div>
+   <div id="maq" class="maq" data-modo="${P.ajustes.modo}">${Gancho.html({ quedan: P.bolsa.length, dibujos: dib })}<div id="bocadillo" class="bocadillo hide"></div></div>
+   <div id="actual" class="actual"></div>
   </section>
-  <section class="tv-der">
-   ${D.tablero(P.sacadas, { dibujos: dib })}
+  <section class="tv-der" id="tvDer"></section>
+ </div>`;
+  }
+  if (!PAN.sacando()) Gancho.rellenar($('maq'), P.bolsa.length);
+  if (!V.abriendo) $('actual').innerHTML = actualHtml(P, dib);
+  $('tvDer').innerHTML = derechaHtml(P, dib);
+}
+function actualHtml(P, dib) {
+  const n = R.actual(P);
+  if (n == null) return `<div class="espera"><b class="actual-n">¡Preparados!</b><span class="actual-a">El gancho va a por la primera bola</span></div>`;
+  return D.premio(n, { dibujo: dib });
+}
+function derechaHtml(P, dib) {
+  const fin = P.fase === 'fin';
+  const ult = P.sacadas.filter(x => x !== V.volando).slice(-6, -1).reverse();
+  const ganadores = (l) => l.map(x => esc(P.jugadores[x.disp]?.nombre ?? '?')).join(' y ');
+  return `${D.tablero(P.sacadas, { dibujos: dib, fuera: V.volando })}
    <div class="tv-pie">
     <span class="et">Anteriores</span>
     <div class="anteriores">${ult.map(x => D.bola(x, { dibujo: dib })).join('') || '<span class="nota">—</span>'}</div>
@@ -397,11 +457,87 @@ function vistaPantalla() {
     ${fin ? `<button class="pri" data-a="otra">Otra partida</button>` : `
     <button class="pri" data-a="${PANT.pausa ? 'seguir' : 'pausa'}">${PANT.pausa ? `${ICO.seguir} ${P.sacadas.length ? 'Seguir' : 'Empezar'}` : `${ICO.pausa} Pausa`}</button>
     <button class="sec" data-a="sacarYa" ${PAN.ocupado() ? 'disabled' : ''}>${ICO.sacar} Sacar ya</button>
-    <label class="ritmo"><span>Entre bolas</span><select data-ajuste="ritmo">${R.RITMOS.map(s => `<option value="${s}"${s === P.ajustes.ritmo ? ' selected' : ''}>${s} s</option>`).join('')}</select></label>`}
+    <label class="ritmo"><span>Cada bola</span><select data-ajuste="ritmo">${R.RITMOS.map(s => `<option value="${s}"${s === P.ajustes.ritmo ? ' selected' : ''}>${s} s</option>`).join('')}</select></label>`}
     <span class="tv-qr" title="Escanea para unirte">${qr(enlace(PANT.codigo))}</span>
-   </div>
-  </section>
- </div>`;
+   </div>`;
+}
+
+/* La bola sale por la trampilla, cae delante de la máquina y se abre. Con números es una bola de
+   feria con una papeleta doblada dentro: el número solo se ve al desdoblarla. Con dibujos es una
+   figura sin forma de nada que da vueltas y se convierte en el dibujo. Dura `ms`. */
+async function abrirBola(n, { dibujo, ms }) {
+  const caja = $('actual');
+  if (!caja) return;
+  const c = D.color(n);
+  caja.innerHTML = dibujo
+    ? `<div class="rev dib"><span class="figura"><svg viewBox="-15 -15 30 30" aria-hidden="true"><path d="${Gancho.FORMAS[R.entero(Gancho.FORMAS.length)]}" fill="${c}" stroke="#1e1a1d" stroke-width="2.4" stroke-linejoin="round"/></svg></span><span class="destello"></span>${D.premio(n, { dibujo: true })}</div>`
+    : `<div class="rev"><span class="capsula" style="--c:${c}"><span class="cap cap-a"></span><span class="cap cap-b"></span></span>${D.premio(n)}</div>`;
+  if (SB.reducedMotion) { await espera(ms); return; }
+  const t = f => Math.max(60, ms * f);
+  const an = (el, kf, dur, easing = 'ease-in-out') => el?.animate(kf, { duration: dur, easing, fill: 'both' }).finished;
+  // Sale de la trampilla de la máquina.
+  const tr = $('maq')?.querySelector('.trampilla')?.getBoundingClientRect();
+  const pieza = caja.querySelector(dibujo ? '.figura' : '.capsula'), r = pieza.getBoundingClientRect();
+  const dx = tr ? tr.left + tr.width / 2 - (r.left + r.width / 2) : 0, dy = tr ? tr.top + tr.height / 2 - (r.top + r.height / 2) : -200;
+  const premio = caja.querySelector(dibujo ? '.obj' : '.pap');
+  premio.style.opacity = '0';
+  await an(pieza, [
+    { transform: `translate(${dx}px,${dy}px) scale(.3)`, offset: 0 },
+    { transform: 'translate(0,0) scale(1)', offset: 0.7, easing: 'cubic-bezier(.3,0,.7,1)' },
+    { transform: 'translate(0,-14%) scale(1)', offset: 0.85 },
+    { transform: 'translate(0,0) scale(1)', offset: 1 },
+  ], t(0.35), 'linear');
+  if (dibujo) {
+    await an(pieza, [{ transform: 'rotate(0) scale(1)' }, { transform: 'rotate(200deg) scale(1.15)' }, { transform: 'rotate(380deg) scale(1.25)' }], t(0.3));
+    S.efecto('magia');
+    an(caja.querySelector('.destello'), [{ transform: 'scale(.2)', opacity: 1 }, { transform: 'scale(1.6)', opacity: 0 }], t(0.2), 'ease-out');
+    await an(pieza, [{ transform: 'rotate(380deg) scale(1.25)', opacity: 1 }, { transform: 'rotate(420deg) scale(1.8)', opacity: 0 }], t(0.12));
+    premio.style.opacity = '';
+    await an(premio, [{ transform: 'scale(.2)', opacity: 0 }, { transform: 'scale(1.12)', opacity: 1, offset: 0.7 }, { transform: 'scale(1)', opacity: 1 }], t(0.23), 'ease-out');
+    return;
+  }
+  // Se tambalea, se abre en dos y sale la papeleta doblada, que se desdobla.
+  await an(pieza, [{ transform: 'rotate(0)' }, { transform: 'rotate(-14deg)' }, { transform: 'rotate(12deg)' }, { transform: 'rotate(0)' }], t(0.15));
+  S.efecto('abre');
+  const tapa = caja.querySelector('.capsula .cap-a'), base = caja.querySelector('.capsula .cap-b');
+  an(tapa, [{ transform: 'none' }, { transform: 'translate(-70%,-35%) rotate(-40deg)' }], t(0.15), 'ease-out');
+  an(base, [{ transform: 'none' }, { transform: 'translate(70%,25%) rotate(30deg)' }], t(0.15), 'ease-out');
+  premio.style.opacity = '';
+  const cifras = premio.querySelectorAll('b,i');
+  cifras.forEach(x => { x.style.opacity = '0'; });
+  await an(premio, [{ transform: 'scale(.15,.06)' }, { transform: 'scale(1,.08)' }], t(0.15), 'ease-out');
+  S.efecto('papel');
+  await an(premio, [{ transform: 'scale(1,.08)' }, { transform: 'scale(1,1)' }], t(0.2), 'cubic-bezier(.2,.9,.3,1.2)');
+  cifras.forEach(x => { x.style.opacity = ''; x.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200 }); });
+}
+
+/* Después de cantarla, la bola vuela a su hueco del tablero. */
+async function volarAlHueco(n, dibujo) {
+  const hueco = document.querySelector(`.tablero .tb[data-n="${n}"] .agujero`)?.getBoundingClientRect();
+  const desde = $('actual')?.querySelector('.pap b, .obj-c')?.getBoundingClientRect();
+  if (!hueco || !desde || SB.reducedMotion) return;
+  const v = document.createElement('div');
+  v.className = 'vuela';
+  v.innerHTML = D.bola(n, { dibujo });
+  Object.assign(v.style, { left: `${hueco.left}px`, top: `${hueco.top}px`, width: `${hueco.width}px`, height: `${hueco.height}px` });
+  document.body.append(v);
+  const k = Math.max(desde.width, desde.height) / hueco.width;
+  const dx = desde.left + desde.width / 2 - (hueco.left + hueco.width / 2), dy = desde.top + desde.height / 2 - (hueco.top + hueco.height / 2);
+  await v.animate([
+    { transform: `translate(${dx}px,${dy}px) scale(${k})`, opacity: 0.4 },
+    { transform: `translate(${dx * 0.4}px,${dy * 0.4 - 60}px) scale(${(k + 1) / 2})`, opacity: 1, offset: 0.5 },
+    { transform: 'none', opacity: 1 },
+  ], { duration: 750, easing: 'ease-in-out', fill: 'both' }).finished;
+  S.efecto('marca');
+  setTimeout(() => v.remove(), 30);
+}
+
+/* Bocadillo de la máquina para las coletillas («¡Atentos a sus cartones!»). */
+function bocadillo(texto) {
+  const b = $('bocadillo');
+  if (!b) return;
+  b.textContent = texto || '';
+  b.classList.toggle('hide', !texto);
 }
 function salaPantalla(P) {
   const js = Object.entries(P.jugadores), on = PAN.conectados();
@@ -421,7 +557,7 @@ function salaPantalla(P) {
     <button role="radio" aria-checked="${P.ajustes.modo === 'dibujos'}" data-a="modo:dibujos"><span class="vm">${[7, 22, 45].map(n => D.img(n)).join('')}</span><b>Dibujos</b><small>Para los peques: animales y cosas, sin números</small></button>
    </div>
    <div class="fila-aj"><span><b>Cantar línea</b><small>Además del bingo, gana quien completa una fila.</small></span><button class="intr" role="switch" aria-checked="${P.ajustes.linea}" data-a="linea" aria-label="Cantar línea"><i></i></button></div>
-   <div class="fila-aj"><span><b>Tiempo entre bolas</b><small>Después de cantar cada una. Con niños, mejor con calma.</small></span><select data-ajuste="ritmo" aria-label="Tiempo entre bolas">${R.RITMOS.map(s => `<option value="${s}"${s === P.ajustes.ritmo ? ' selected' : ''}>${s} segundos</option>`).join('')}</select></div>
+   <div class="fila-aj"><span><b>Tiempo de cada bola</b><small>Lo que tarda el gancho en sacarla y abrirla. Con niños, mejor con calma.</small></span><select data-ajuste="ritmo" aria-label="Tiempo de cada bola">${R.RITMOS.map(s => `<option value="${s}"${s === P.ajustes.ritmo ? ' selected' : ''}>${s} segundos</option>`).join('')}</select></div>
    <div class="pila">
     <button class="pri" data-a="empezar" ${js.length ? '' : 'disabled'}>Empezar</button>
     <button class="sec" data-a="probarVoz">${ICO.voz} Probar el sonido</button>
@@ -435,17 +571,17 @@ function vistaMovil() {
   if (MOV.razon() === 'expulsado') return `<section class="tarj"><h1 class="tit">Fuera de la partida</h1><p class="sub">La pantalla te ha quitado de la partida.</p><button class="pri ancho" data-a="salir">Volver al inicio</button></section>`;
   if (!PF.nombre || V.editar) return perfilMovil();
   const E = MOV.E();
-  if (!E || !E.yo) return `<section class="tarj centro-t"><h1 class="tit">Hola, ${esc(PF.nombre)}</h1><p class="sub">Conectando con la pantalla del bingo (código ${esc(M.codigo)})…</p><div class="carga">${D.maquina({ quedan: 40, mezcla: true })}</div></section>`;
+  if (!E || !E.yo) return `<section class="tarj centro-t"><h1 class="tit">Hola, ${esc(PF.nombre)}</h1><p class="sub">Conectando con la pantalla del bingo (código ${esc(M.codigo)})…</p><div class="carga">${Gancho.html({ quedan: 40 })}</div></section>`;
   if (E.fase === 'sala') return `<section class="tarj centro-t">
    <h1 class="tit">¡Estás dentro!</h1>
    <p class="sub">Esperando a que la pantalla empiece la partida.</p>
-   ${D.maquina({ quedan: 70 })}
+   ${Gancho.html({ quedan: 70, dibujos: E.ajustes.modo === 'dibujos' })}
    <p class="nota">Juegas como <b>${esc(E.yo.nombre)}</b> · ${plural(E.yo.pide, 'cartón', 'cartones')} · Partida con ${E.ajustes.modo === 'dibujos' ? 'dibujos' : 'números'}</p>
    <button class="sec ancho" data-a="editar">Cambiar</button>
    <p class="nota">En la partida: ${E.jugadores.map(esc).join(', ')}</p>
   </section>`;
   const yo = E.yo, dib = E.ajustes.modo === 'dibujos', n = E.sacadas[E.sacadas.length - 1];
-  const tengo = n != null && yo.cartones.some(c => R.casillas(c).includes(n));
+  const tengo = dib && n != null && yo.cartones.some(c => R.casillas(c).includes(n));
   const P = { fase: E.fase, sacadas: E.sacadas, ajustes: E.ajustes, lineas: E.lineas, bingos: E.bingos, jugadores: { yo } };
   const puede = R.puede(P, 'yo');
   const lineaAbierta = R.lineaAbierta(P), fin = E.fase === 'fin';
@@ -453,12 +589,12 @@ function vistaMovil() {
   return `<div class="movil${dib ? ' con-dib' : ''}">
   <div class="ultima${tengo ? ' tengo' : ''}">
    ${D.bola(n ?? null, { dibujo: dib })}
-   <div>${b ? `<b>${dib ? `¡${esc(mayus(b.dibujo))}!` : `Ha salido el ${n}`}</b><small>${[!dib && b.apodo ? esc(b.apodo) : '', tengo ? '¡Lo tienes!' : ''].filter(Boolean).join(' · ')}</small>` : `<b>Ahora empieza</b><small>Atento a la pantalla</small>`}</div>
+   <div>${b ? `<b>${dib ? `¡${esc(mayus(b.dibujo))}!` : `Ha salido el ${n}`}</b><small>${[!dib && b.apodo ? esc(mayus(b.apodo)) : '', tengo ? '¡Lo tienes!' : ''].filter(Boolean).join(' · ')}</small>` : `<b>Ahora empieza</b><small>Atento a la pantalla</small>`}</div>
   </div>
   ${E.canto ? `<p class="aviso">${esc(E.canto.nombre)} canta ${E.canto.tipo === 'bingo' ? 'bingo' : 'línea'}… comprobando</p>` : ''}
   ${fin ? `<p class="aviso fin">¡Bingo de ${esc(E.bingos.map(x => x.nombre).join(' y '))}! Esperando otra partida…</p>` : ''}
-  <div class="cartones">${yo.cartones.map(c => D.carton(c, { vista: E.ajustes.modo, marcadas: MOV.marcadas(c.id), sacadas: dib ? new Set(E.sacadas) : null, ult: n, tocar: !fin, cabecera: `${esc(yo.nombre)} · Nº ${c.id}` })).join('')}</div>
-  <p class="nota centro-t">${PF.auto ? 'Se marcan solos' : 'Toca para marcar'} · ${E.ajustes.linea ? (E.lineas.length ? `Línea: ${esc(E.lineas.map(x => x.nombre).join(' y '))}` : 'Se juega línea y bingo') : 'Se juega solo bingo'}</p>
+  <div class="cartones">${yo.cartones.map(c => D.carton(c, { vista: E.ajustes.modo, marcadas: MOV.marcadas(c.id), nueva: dib ? V.nuevaMovil : null, tocar: !fin && !dib, cabecera: `${esc(yo.nombre)} · Nº ${c.id}` })).join('')}</div>
+  <p class="nota centro-t">${dib ? 'Los dibujos que salen se marcan solos' : 'Toca los números que salgan para marcarlos'} · ${E.ajustes.linea ? (E.lineas.length ? `Línea: ${esc(E.lineas.map(x => x.nombre).join(' y '))}` : 'Se juega línea y bingo') : 'Se juega solo bingo'}</p>
   ${fin ? '' : `<div class="barra">
    ${E.ajustes.linea ? `<button class="sec cantar${dib && puede.linea ? ' brilla' : ''}" data-a="cantar:linea" ${lineaAbierta && !V.cantado ? '' : 'disabled'}>¡Línea!</button>` : ''}
    <button class="pri cantar${dib && puede.bingo ? ' brilla' : ''}" data-a="cantar:bingo" ${V.cantado ? 'disabled' : ''}>${V.cantado ? 'Cantado…' : '¡Bingo!'}</button>
@@ -520,13 +656,11 @@ const ACC = {
 $('app').addEventListener('click', e => {
   const cas = e.target.closest('.cas[data-n]');
   if (cas && MODO === 'movil') {
-    if (PF.auto) { toast('Se marcan solos (cámbialo en el menú)'); return; }
     const n = +cas.dataset.n, id = cas.dataset.c;
     MOV.marcar(id, n);
     const on = MOV.marcadas(id).has(n);
     S.efecto(on ? 'marca' : 'toque');
     cas.classList.toggle('marcada', on);
-    cas.classList.remove('nueva', 'falta');
     cas.setAttribute('aria-pressed', on);
     return;
   }
@@ -583,7 +717,7 @@ function pintarMenu() {
       `<button data-m="codigo">Cambiar el código de la sala</button>`,
       PANT?.P.fase !== 'sala' ? `<button data-m="terminar" class="peligro">${terminar ? '¿Seguro? Toca otra vez' : 'Terminar esta partida'}</button>` : '',
       `<button data-m="dejar">Usar como móvil de jugador</button>`, salir],
-    movil: [deslizador('efectos', 'Efectos de sonido'), interruptorMenu('auto', PF.auto, 'Marcar solo los números que salen'), luzB,
+    movil: [deslizador('efectos', 'Efectos de sonido'), luzB,
       PF.nombre ? `<button data-m="editar">Nombre y cartón</button>` : '', `<button data-m="salirPartida" class="peligro">Salir de la partida</button>`, salir],
     inicio: [deslizador('efectos', 'Efectos de sonido'), luzB, salir],
   };
@@ -609,7 +743,6 @@ menu.addEventListener('click', e => {
   if (!b) return;
   const m = b.dataset.m;
   if (m === 'luz') { luz(!luzPedida).then(pintarMenu); return; }
-  if (m === 'auto') { PF.auto = !PF.auto; PERFIL.save(PF); pintarMenu(); pintar(); return; }
   if (m === 'terminar') { if (!terminar) { terminar = true; pintarMenu(); return; } menu.close(); PAN.otra(); toast('Partida terminada'); return; }
   menu.close();
   if (m === 'codigo') PAN.nuevoCodigo();

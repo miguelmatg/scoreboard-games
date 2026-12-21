@@ -21,7 +21,7 @@
 const BingoRules = (() => {
   const MODOS = ['numeros', 'dibujos'];
   const MAX_CARTONES = 3;
-  const RITMOS = [4, 6, 8, 11, 15]; // segundos entre bolas (después de que termine la voz)
+  const RITMOS = [4, 6, 8, 11, 15]; // segundos que tarda el gancho en sacar y abrir cada bola
 
   /* ---------- Azar ---------- */
   /* Entero uniforme en [0, n), sin sesgo (se descartan los valores de la cola). */
@@ -82,7 +82,7 @@ const BingoRules = (() => {
 
   /* ---------- Partida ---------- */
   const copia = x => JSON.parse(JSON.stringify(x));
-  const AJUSTES0 = { modo: 'numeros', ritmo: 6, linea: true };
+  const AJUSTES0 = { modo: 'numeros', ritmo: 8, linea: true };
 
   function nueva({ ajustes, jugadores } = {}) {
     const P = { v: 1, fase: 'sala', bolsa: [], sacadas: [], jugadores: {}, lineas: [], bingos: [], ajustes: { ...AJUSTES0, ...ajustes } };
@@ -169,6 +169,22 @@ const BingoRules = (() => {
     return { P: P2, ok: true, carton: c.id };
   }
 
+  /*
+   * Lo que se repasa, número a número, cuando alguien canta: el cartón y la fila (línea) o el
+   * cartón entero (bingo) al que menos le falta, en orden de lectura. Si es bueno, es el mismo que
+   * apunta `cantar`. Devuelve { carton, fila (-1 en bingo), nums } o null si no tiene cartones.
+   */
+  function revisar(P, disp, tipo) {
+    const j = P.jugadores[disp];
+    if (!j?.cartones.length) return null;
+    const s = new Set(P.sacadas);
+    const opciones = j.cartones.flatMap(c => (tipo === 'bingo'
+      ? [{ carton: c, fila: -1, nums: casillas(c) }]
+      : c.filas.map((f, i) => ({ carton: c, fila: i, nums: f.filter(x => x != null) }))));
+    const falta = o => o.nums.filter(x => !s.has(x)).length;
+    return opciones.reduce((a, b) => (falta(b) < falta(a) ? b : a));
+  }
+
   /* Quién podría cantar ya y no lo ha hecho (para avisar a quien juega con dibujos). */
   const puede = (P, disp) => {
     const j = P.jugadores[disp];
@@ -194,7 +210,7 @@ const BingoRules = (() => {
   return {
     MODOS, MAX_CARTONES, RITMOS, NUMEROS, entero, barajar, columna,
     nuevoCarton, casillas, lineas, tieneLinea, tieneBingo, faltan,
-    nueva, unir, quitar, empezar, otra, ajustar, conDibujos, sacar, actual, cantar, puede,
+    nueva, unir, quitar, empezar, otra, ajustar, conDibujos, sacar, actual, cantar, revisar, puede,
     lineaAbierta, lineaCantada, paraMovil, limpiarNombre,
   };
 })();

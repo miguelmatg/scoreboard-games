@@ -14,4 +14,5 @@ const F = createRequire(import.meta.url)(path.join(RAIZ, 'bingo/js/frases.js'));
 const lineas = [];
 for (const b of F.BOLAS) lineas.push(F.voz(b.n), F.voz(b.n, { dibujos: true }));
 for (const [id, texto] of Object.entries(F.FRASES)) lineas.push({ id, texto });
+for (const { id, texto } of F.COLETILLAS) lineas.push({ id, texto });
 console.log(lineas.map(l => `${l.id}\t${l.texto}`).join('\n'));

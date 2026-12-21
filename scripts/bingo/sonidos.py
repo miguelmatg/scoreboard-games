@@ -61,19 +61,6 @@ def entra():
     return recortar(reverb(x, 0.1, 0.8), 0.6, 0.15), -18
 
 
-def manivela():
-    # Girar la manivela de la máquina: carraca de madera y las bolas chocando dentro.
-    partes = []
-    for k in range(14):  # carraca: clics que se aceleran un poco
-        partes.append((k * 0.085 - k * k * 0.0009, madera(0.55, 1100 + (k % 2) * 250), 1))
-    for _ in range(46):  # bolas revueltas
-        partes.append((RNG.uniform(0.02, 1.15), clac(RNG.uniform(0.15, 0.45), RNG.uniform(1800, 3600)), 1))
-    n = int(1.3 * SR)
-    rumor = filtro(ruido(n), 'bandpass', [900, 3000]) * (0.05 + 0.04 * np.sin(np.linspace(0, 3 * np.pi, n)) ** 2)
-    partes.append((0, rumor, 1))
-    return recortar(mezclar(*partes), 1.3, 0.2), -20
-
-
 def bola():
     # Sale la bola: cae por la boquilla, bota y suena un «ding».
     n = int(0.14 * SR)
@@ -137,6 +124,80 @@ def novale():
     return suave(reverb(p.corte(0.9), 0.12, 1.0)[: int(1.9 * SR)], 0.002, 0.4), -16
 
 
+# ---------- El gancho de feria ----------
+
+def motor():
+    # El carro del gancho moviéndose: zumbido de motorcillo con un traqueteo suave del raíl.
+    n = int(0.9 * SR)
+    tt = t(n)
+    f = 118 + 10 * np.sin(2 * np.pi * 3 * tt)
+    zumbido = np.sign(np.sin(2 * np.pi * np.cumsum(f) / SR)) * 0.25 + np.sin(2 * np.pi * np.cumsum(2 * f) / SR) * 0.3
+    zumbido = filtro(zumbido, 'bandpass', [150, 1800]) * (0.6 + 0.4 * np.sin(2 * np.pi * 11 * tt) ** 2)
+    partes = [(0, zumbido, 0.5)]
+    for k in range(9):
+        partes.append((0.05 + k * 0.095, madera(0.12, 900), 1))
+    return recortar(mezclar(*partes), 0.9, 0.12), -26
+
+
+def pinza():
+    # La garra se cierra: chasquido metálico con un muelle.
+    n = int(0.25 * SR)
+    tt = t(n)
+    muelle = np.sin(2 * np.pi * np.cumsum(900 - 500 * tt / 0.25) / SR) * np.exp(-tt / 0.06)
+    x = mezclar((0, clac(0.9, 3200), 1), (0.03, clac(0.6, 2600), 1), (0.02, muelle, 0.35))
+    return recortar(x, 0.25, 0.05), -20
+
+
+def cae():
+    # La bola cae por la rampa: golpe seco, unos botes y rueda hasta la trampilla.
+    n = int(0.12 * SR)
+    tt = t(n)
+    golpe = np.sin(2 * np.pi * np.cumsum(140 + 200 * np.exp(-tt / 0.01)) / SR) * np.exp(-tt / 0.035)
+    partes = [(0, golpe, 0.9)]
+    for k, (a, v) in enumerate(((0.0, 0.7), (0.14, 0.4), (0.23, 0.25), (0.29, 0.14))):
+        partes.append((a, clac(v, 2000 - k * 150), 1))
+    m = int(0.5 * SR)
+    rueda = filtro(ruido(m), 'bandpass', [500, 2200]) * np.linspace(0.12, 0, m)
+    partes.append((0.32, rueda, 1))
+    return recortar(mezclar(*partes), 0.9, 0.15), -18
+
+
+def abre():
+    # Se abre la bola: «pop» de plástico.
+    n = int(0.12 * SR)
+    tt = t(n)
+    pop = np.sin(2 * np.pi * np.cumsum(500 + 900 * np.exp(-tt / 0.012)) / SR) * np.exp(-tt / 0.03)
+    return recortar(mezclar((0, pop, 1), (0, clac(0.5, 3000), 1)), 0.2, 0.05), -18
+
+
+def papel():
+    # La papeleta se desdobla: dos roces de papel.
+    partes = []
+    for a, d in ((0, 0.16), (0.2, 0.22)):
+        m = int(d * SR)
+        env = np.sin(np.linspace(0, np.pi, m)) ** 2
+        partes.append((a, filtro(ruido(m), 'bandpass', [2500, 9000]) * env * (0.6 + 0.4 * RNG.random(m)), 0.5))
+    return recortar(mezclar(*partes), 0.5, 0.05), -24
+
+
+def magia():
+    # La figura se convierte en el dibujo: arpegio de glockenspiel con brillo.
+    partes = [(i * 0.06, mazo(nota, 0.5, 0.5, 'glock'), 1) for i, nota in enumerate(['C6', 'E6', 'G6', 'C7', 'E7'])]
+    m = int(0.6 * SR)
+    partes.append((0, filtro(ruido(m), 'highpass', 7000) * np.linspace(0.1, 0, m), 1))
+    return recortar(reverb(mezclar(*partes), 0.2, 1.0), 1.0, 0.3), -18
+
+
+def tic():
+    # Comprobando el cartón: este número sí ha salido.
+    return recortar(mezclar((0, mazo('E6', 0.18, 0.6, 'marimba'), 1), (0, madera(0.3, 1500), 0.5)), 0.22, 0.08), -20
+
+
+def fallo():
+    # Comprobando el cartón: este no ha salido.
+    return recortar(mezclar((0, fagot('E2', 0.25, 0.8), 1), (0, madera(0.4, 600), 0.6)), 0.32, 0.08), -18
+
+
 # ---------- Música (bucles) ----------
 # Progresión alegre de verbena en do mayor: I vi IV V. Vibráfono y marimba, contrabajo y escobillas.
 ACORDES = [('C', ['C4', 'E4', 'G4'], 'C2'), ('Am', ['A3', 'C4', 'E4'], 'A1'), ('F', ['F3', 'A3', 'C4'], 'F1'), ('G', ['G3', 'B3', 'D4'], 'G1')]
@@ -186,7 +247,8 @@ def musica_fin():
     return bucle(126, 16, melodia=True, densidad=1.1, lufs=-18)
 
 
-EFECTOS = {f.__name__: f for f in (toque, marca, entra, manivela, bola, canto, linea, bingo, novale)}
+EFECTOS = {f.__name__: f for f in (toque, marca, entra, bola, canto, linea, bingo, novale,
+                                     motor, pinza, cae, abre, papel, magia, tic, fallo)}
 MUSICA = {'musica-sala': musica_sala, 'musica-juego': musica_juego, 'musica-fin': musica_fin}
 
 

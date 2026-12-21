@@ -11,10 +11,17 @@ python3 -I scripts/bingo/sonidos.py bola bingo      # solo esos
 | Archivo | Cuándo suena | Duración |
 | --- | --- | --- |
 | `toque.mp3` | Al tocar algo. | 0,1 s |
-| `marca.mp3` | Al marcar una casilla en el móvil. | 0,2 s |
+| `marca.mp3` | Al marcar una casilla en el móvil, y cuando la bola llega a su hueco. | 0,2 s |
 | `entra.mp3` | Alguien se une a la partida. | 0,6 s |
-| `manivela.mp3` | Gira la máquina antes de cada bola: carraca y bolas chocando. | 1,3 s |
-| `bola.mp3` | Sale la bola (y en el móvil, si la tienes). | 1,2 s |
+| `motor.mp3` | El carro del gancho se mueve. | 0,9 s |
+| `pinza.mp3` | La garra se cierra sobre la bola. | 0,25 s |
+| `cae.mp3` | La bola cae por la rampa hasta la trampilla. | 0,9 s |
+| `abre.mp3` | Se abre la bola (números). | 0,2 s |
+| `papel.mp3` | Se desdobla la papeleta. | 0,4 s |
+| `magia.mp3` | La figura se convierte en el dibujo. | 1 s |
+| `bola.mp3` | Se ve la bola que ha salido. | 1,2 s |
+| `tic.mp3` | Comprobando: esa casilla ha salido. | 0,2 s |
+| `fallo.mp3` | Comprobando: esa no ha salido. | 0,3 s |
 | `canto.mp3` | Alguien canta línea o bingo. | 1,3 s |
 | `linea.mp3` | Línea correcta: fanfarria corta. | 2,3 s |
 | `bingo.mp3` | Bingo correcto: fanfarria larga. | 4,2 s |
