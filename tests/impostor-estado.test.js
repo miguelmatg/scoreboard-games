@@ -118,7 +118,8 @@ test('dos impostores por eliminación: se juega hasta que caen los dos', () => {
   P = E.seguir(P, 0);
   assert.equal(P.ronda.fase, 'palabras');
   assert.ok(!P.ronda.orden.includes(i1));
-  assert.ok(!P.ronda.impostores.includes(P.ronda.orden[0]));
+  // Empieza cualquiera de los que siguen, impostores incluidos (ver ordenTurnos).
+  assert.equal(P.ronda.orden.length, 5);
   while (P.ronda.fase === 'palabras') P = E.hecho(P, 0);
   P = votarA(P, i2);
   P = E.seguir(P, 0);
