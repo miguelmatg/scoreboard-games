@@ -17,7 +17,7 @@
  * Guardado local:
  *   bingo-v1          la pantalla: { codigo, P (BingoRules), pausa }
  *   bingo-movil-v1    el móvil: { codigo, activo, marcas: { [idCarton]: [números] } }
- *   bingo-perfil      el jugador: { nombre, suena (cómo se pronuncia), cartones }
+ *   bingo-perfil      el jugador: { nombre, cartones }
  *   bingo-dispositivo id fijo del móvil, para que la pantalla lo reconozca al volver
  *
  * Mensajes (dentro de la sala):
@@ -50,7 +50,7 @@ let PANT = STORE.load();
 if (!PANT || PANT.P?.v !== 1) PANT = null;
 else if (PANT.P.master === undefined) PANT.P.master = Object.keys(PANT.P.jugadores)[0] ?? null;
 let M = MSTORE.load() || {};
-let PF = { nombre: '', suena: '', cartones: 1, ...PERFIL.load() };
+let PF = { nombre: '', cartones: 1, ...PERFIL.load() };
 delete PF.auto; delete PF.ayuda; // la ayuda ahora la da el master a cada uno
 
 let MODO = PESTANA.leer('bingo-modo');
@@ -224,7 +224,7 @@ const PAN = (() => {
       V.canto = null;
       sala?.enviar(c.disp, { t: 'resultado', tipo: c.tipo, ok: res.ok, motivo: res.motivo || null });
       const ganan = (c.tipo === 'bingo' ? P().bingos : P().lineas).map(x => P().jugadores[x.disp]).filter(Boolean);
-      const nombres = ganan.map(x => x.nombre), suenan = ganan.map(x => x.suena || x.nombre);
+      const nombres = ganan.map(x => x.nombre);
       if (res.ok) {
         const cart = j.cartones.find(x => x.id === res.carton);
         const fila = c.tipo === 'linea' && cart ? R.lineas(cart, P().sacadas)[0] : -1;
@@ -233,8 +233,7 @@ const PAN = (() => {
         S.efecto(c.tipo); confeti();
         (sala?.clientes() || []).forEach(x => sala.enviar(x.id, { t: 'anuncio', tipo: c.tipo, ok: true, nombres }));
         difundir();
-        const felicita = F.enhorabuena(c.tipo, suenan);
-        await S.decir({ texto: felicita });
+        await S.decir({ id: `bien-${c.tipo}`, texto: F.FRASES[`bien-${c.tipo}`] });
         await espera(c.tipo === 'bingo' ? 4000 : 3500);
       } else {
         anuncio(`<span class="an-t">${esc(j.nombre)}…</span><b class="an-g">¡No vale!</b><span class="an-s">${res.motivo === 'no-toca' ? 'Ahora no se puede cantar eso' : 'Aún le falta alguno'}</span>`, 'novale');
@@ -311,7 +310,7 @@ const MOV = (() => {
     if (enl || !PF.nombre) return;
     enl = Sala.invitado({
       destino: idSala(M.codigo), id: DISP,
-      hola: () => ({ nombre: PF.nombre, suena: PF.suena, cartones: PF.cartones }),
+      hola: () => ({ nombre: PF.nombre, cartones: PF.cartones }),
       alEstado: e => { estado = e; pintarConex(); if (e === 'expulsado') { razon = 'expulsado'; pintar(); } },
       alMensaje: m => {
         if (m.t === 'estado') {
@@ -695,13 +694,11 @@ function apuestaHtml(a, bote) {
   </div>`;
 }
 function perfilMovil() {
-  const p = V.perfil ||= { nombre: PF.nombre, suena: PF.suena, cartones: PF.cartones };
+  const p = V.perfil ||= { nombre: PF.nombre, cartones: PF.cartones };
   const dentro = !!MOV.E()?.yo;
   return `<section class="tarj">
   <h1 class="tit">${PF.nombre ? 'Tu cartón' : '¿Cómo te llamas?'}</h1>
   <label class="campo"><span>Nombre</span><input id="nm" maxlength="20" autocomplete="nickname" value="${esc(p.nombre)}" placeholder="Tu nombre"></label>
-  <label class="campo"><span>Cómo suena tu nombre <small>(opcional)</small></span><span class="suena"><input id="sn" maxlength="30" autocomplete="off" value="${esc(p.suena)}" placeholder="Escríbelo como se dice: Míguel"><button type="button" class="sec peq" data-a="oirNombre" aria-label="Escuchar cómo suena">${ICO.voz}</button></span></label>
-  <p class="nota">Es lo que dirá la voz al felicitarte. Escríbelo como suena, con tildes si hace falta.</p>
   ${dentro ? `<p class="nota">Tus cartones y la ayuda los decide el master.</p>` : `<div class="fila-aj"><span><b>Cartones</b><small>Los que pides. Luego el master puede cambiarlos.</small></span>
    <span class="pasos"><button class="sec peq" data-a="cartones:-1" aria-label="Menos cartones" ${p.cartones <= 1 ? 'disabled' : ''}>−</button><b class="num">${p.cartones}</b><button class="sec peq" data-a="cartones:1" aria-label="Más cartones" ${p.cartones >= R.MAX_CARTONES ? 'disabled' : ''}>+</button></span>
   </div>`}
@@ -737,13 +734,12 @@ const ACC = {
   probarVoz: () => { S.efecto('bola'); S.decir(F.voz(22, { dibujos: R.conDibujos(PANT.P) })); },
   modo: x => { S.efecto('toque'); PAN.ajuste('modo', x); },
   editar: () => { V.editar = true; V.perfil = null; pintar(); },
-  oirNombre: () => { const t = ($('sn')?.value || $('nm')?.value || '').trim(); if (t) S.decir({ texto: `¡Enhorabuena, ${t}!` }); },
   verAyudas: () => { V.verAyudas = !V.verAyudas; pintar(); },
   cartones: x => { V.perfil.cartones = Math.max(1, Math.min(R.MAX_CARTONES, V.perfil.cartones + +x)); pintar(); },
   guardarPerfil: () => {
     const nombre = R.limpiarNombre($('nm')?.value || '');
     if (!$('nm')?.value.trim()) { toast('Escribe tu nombre'); $('nm')?.focus(); return; }
-    PF = { ...PF, ...V.perfil, nombre, suena: ($('sn')?.value || '').trim().slice(0, 30) };
+    PF = { ...PF, ...V.perfil, nombre };
     PERFIL.save(PF);
     V.editar = false; V.perfil = null;
     MOV.perfil();
@@ -794,12 +790,11 @@ $('app').addEventListener('input', e => {
   const t = e.target;
   if (t.id === 'codSala') { t.value = t.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6); V.cod = t.value; }
   if (t.id === 'nm' && V.perfil) V.perfil.nombre = t.value;
-  if (t.id === 'sn' && V.perfil) V.perfil.suena = t.value;
 });
 $('app').addEventListener('keydown', e => {
   if (e.key !== 'Enter') return;
   if (e.target.id === 'codSala') { e.preventDefault(); ACC.unirme(); }
-  if (e.target.id === 'nm' || e.target.id === 'sn' || e.target.matches('[data-ap-in]')) { e.preventDefault(); e.target.blur(); }
+  if (e.target.id === 'nm' || e.target.matches('[data-ap-in]')) { e.preventDefault(); e.target.blur(); }
 });
 /* Juego de tocar: nada de menús del sistema al mantener pulsado. */
 document.addEventListener('contextmenu', e => { if (!e.target.closest('input,textarea')) e.preventDefault(); });

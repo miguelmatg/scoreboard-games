@@ -14,13 +14,12 @@
  *
  * La partida (P) la guarda la pantalla, que es quien manda:
  *   { v, fase: 'sala'|'juego'|'fin', bolsa: [bolas que faltan, en orden], sacadas: [...],
- *     jugadores: { [disp]: { nombre, suena, pide, ayuda, cartones: [{ id, filas }] } },
+ *     jugadores: { [disp]: { nombre, pide, ayuda, cartones: [{ id, filas }] } },
  *     lineas: [{ disp, carton, bola }], bingos: [...], ajustes: { modo, ritmo, linea },
  *     master: disp | null }
  * El master es un jugador más que además puede llevar la partida desde su móvil (ajustes, empezar,
  * pausar…), para que nadie tenga que tocar la tele. Es el primero que entra; la pantalla lo cambia.
  * El master (o la pantalla) decide los cartones de cada uno y a quién se le da la ayuda.
- * `suena` es cómo se pronuncia el nombre («Míguel»): lo escribe cada uno, para la voz.
  *
  * Apuesta (`ajustes.apuesta`): { on, nombre ('euros', 'chuches'…), icono, precio (por cartón),
  * linea (% del bote para la línea; el resto, para el bingo) }. Si ganan varios, se reparte.
@@ -99,12 +98,11 @@ const BingoRules = (() => {
     const a = { ...AJUSTES0, ...ajustes };
     a.apuesta = limpiarApuesta(a.apuesta);
     const P = { v: 1, fase: 'sala', bolsa: [], sacadas: [], jugadores: {}, lineas: [], bingos: [], ajustes: a, master: null };
-    for (const [disp, j] of Object.entries(jugadores || {})) P.jugadores[disp] = { nombre: j.nombre, suena: j.suena || '', pide: j.pide, ayuda: !!j.ayuda, cartones: [] };
+    for (const [disp, j] of Object.entries(jugadores || {})) P.jugadores[disp] = { nombre: j.nombre, pide: j.pide, ayuda: !!j.ayuda, cartones: [] };
     P.master = master && P.jugadores[master] ? master : null;
     return P;
   }
   const limpiarNombre = n => String(n ?? '').replace(/\s+/g, ' ').trim().slice(0, 20) || 'Jugador';
-  const limpiarSuena = n => String(n ?? '').replace(/\s+/g, ' ').trim().slice(0, 30);
   /* La apuesta, siempre con valores que valen (llega de un móvil). */
   function limpiarApuesta(x = {}, base = APUESTA0) {
     const a = { ...base, ...x };
@@ -121,12 +119,11 @@ const BingoRules = (() => {
 
   /* Entra (o vuelve) un móvil. En la sala solo se apunta; con la partida empezada recibe ya sus
      cartones. Si vuelve, conserva los suyos (puede cambiar de nombre, no de cartones). */
-  function unir(P, disp, { nombre, suena, cartones: pide } = {}) {
+  function unir(P, disp, { nombre, cartones: pide } = {}) {
     const P2 = copia(P);
     const nuevo = !P2.jugadores[disp];
     const j = (P2.jugadores[disp] ||= { cartones: [], ayuda: false });
     j.nombre = limpiarNombre(nombre);
-    j.suena = limpiarSuena(suena);
     // Los cartones los pide al entrar; luego los decide el master.
     if (nuevo || !j.pide) j.pide = cuantos(pide);
     if (P2.fase !== 'sala' && !j.cartones.length) j.cartones = repartir(P2, j.pide);
@@ -276,7 +273,7 @@ const BingoRules = (() => {
       bingos: P.bingos.map(x => ({ ...x, nombre: P.jugadores[x.disp]?.nombre ?? '?' })),
       jugadores: Object.values(P.jugadores).map(x => x.nombre),
       master: P.jugadores[P.master]?.nombre ?? null, soyMaster: esMaster(P, disp),
-      yo: j ? { nombre: j.nombre, suena: j.suena, pide: j.pide, ayuda: !!j.ayuda, cartones: j.cartones } : null,
+      yo: j ? { nombre: j.nombre, pide: j.pide, ayuda: !!j.ayuda, cartones: j.cartones } : null,
       bote: bote(P), premio: { linea: premio(P, 'linea'), bingo: premio(P, 'bingo') },
       // El master ve a todos para poder repartir cartones y ayudas.
       detalle: esMaster(P, disp) ? Object.entries(P.jugadores).map(([d, x]) => ({ d, nombre: x.nombre, pide: x.pide, ayuda: !!x.ayuda, cartones: cartonesDe(P, x) })) : null,

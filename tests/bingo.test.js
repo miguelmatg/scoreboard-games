@@ -174,9 +174,9 @@ test('revisar: repasa la fila o el cartón al que menos le falta, el mismo que d
   assert.equal(R.revisar(P, 'nadie', 'linea'), null);
 });
 
-test('enhorabuena con los nombres de los ganadores', () => {
-  assert.equal(F.enhorabuena('bingo', ['Ana', 'Luis', 'Eva']), '¡Bingo correcto! ¡Enhorabuena por su bingo, Ana, Luis y Eva!');
-  assert.ok(F.enhorabuena('linea', ['Ana']).includes('por su línea, Ana'));
+test('felicitación sin nombres: se puede grabar', () => {
+  assert.ok(F.FRASES['bien-linea'].includes('Línea correcta'));
+  assert.ok(F.FRASES['bien-bingo'].includes('Bingo correcto'));
 });
 
 test('master: el primero que entra, pasa al siguiente si se va y se conserva entre partidas', () => {
@@ -196,11 +196,10 @@ test('master: el primero que entra, pasa al siguiente si se va y se conserva ent
   assert.equal(R.quitar(P, 'm-ana').master, null);
 });
 
-test('jugadores: el master decide cartones (solo en la sala) y ayuda; el nombre puede llevar cómo suena', () => {
+test('jugadores: el master decide cartones (solo en la sala) y ayuda', () => {
   let P = partida();
-  P = R.unir(P, 'm-ana', { nombre: 'Ana', suena: '  Ána  ', cartones: 3 });
+  P = R.unir(P, 'm-ana', { nombre: 'Ana', cartones: 3 });
   assert.equal(P.jugadores['m-ana'].pide, 2, 'al volver no cambia los cartones que tenía');
-  assert.equal(P.jugadores['m-ana'].suena, 'Ána');
   P = R.ajustarJugador(P, 'm-ana', { pide: 3, ayuda: true });
   assert.equal(P.jugadores['m-ana'].pide, 3);
   assert.equal(R.paraMovil(P, 'm-ana').yo.ayuda, true);

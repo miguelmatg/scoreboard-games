@@ -134,17 +134,14 @@ const BingoFrases = (() => {
   const FRASES = {
     empezamos: '¡Empezamos! Mucha suerte a todos.',
     'no-vale': 'Uy… no es correcto. ¡Seguimos!',
+    'bien-linea': '¡Línea correcta! ¡Enhorabuena! Seguimos jugando para bingo.',
+    'bien-bingo': '¡Bingo correcto! ¡Enhorabuena! ¡Tenemos ganador!',
   };
   /* Cuando alguien canta: se elige una al azar. */
   const CANTAN = {
     linea: ['¡Han cantado línea!', '¡Atención, que han cantado línea!', '¡Alto, que hay línea! Vamos a comprobarla.', '¡Ojo, que cantan línea!', '¡Línea! ¡Que han cantado línea!'],
     bingo: ['¡Han cantado bingo!', '¡Atención, que han cantado bingo!', '¡Alto todo el mundo, que hay bingo!', '¡Bingo! ¡Que han cantado bingo! Vamos a comprobarlo.'],
   };
-  /* Al ganador, por su nombre (o sus nombres, si ganan con la misma bola). */
-  const unir = ns => (ns.length > 1 ? `${ns.slice(0, -1).join(', ')} y ${ns[ns.length - 1]}` : ns[0] || '');
-  const enhorabuena = (tipo, nombres) => (tipo === 'bingo'
-    ? `¡Bingo correcto! ¡Enhorabuena por su bingo, ${unir(nombres)}!`
-    : `¡Línea correcta! ¡Enhorabuena por su línea, ${unir(nombres)}! Seguimos jugando para bingo.`);
 
   /*
    * Coletillas de la sala de bingo, para que nadie se despiste. La pantalla dice una cada pocas
@@ -169,7 +166,7 @@ const BingoFrases = (() => {
     piruleta: 'lollipop', chocolate: 'chocolate-bar', galleta: 'cookie', estrella: 'glowing-star',
   };
 
-  return { BOLAS, de, letras, voz, ICONOS_APUESTA, FRASES, CANTAN, enhorabuena, COLETILLAS };
+  return { BOLAS, de, letras, voz, ICONOS_APUESTA, FRASES, CANTAN, COLETILLAS };
 })();
 
 if (typeof module !== 'undefined') module.exports = BingoFrases;

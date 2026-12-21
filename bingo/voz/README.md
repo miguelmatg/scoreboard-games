@@ -11,7 +11,7 @@ Cada frase tiene un id, que es el nombre del archivo (`<id>.mp3`):
 La lista completa, con sus textos, sale de `js/frases.js`:
 
 ```sh
-node scripts/bingo/textos-voz.mjs > textos.tsv     # id <TAB> texto, 201 frases (también las coletillas `c-…` y los avisos `canta-…`)
+node scripts/bingo/textos-voz.mjs > textos.tsv     # id <TAB> texto, 203 frases (también las coletillas `c-…` y los avisos `canta-…`)
 ```
 
 Para grabarlas, pasa esos textos a una voz de IA (texto a voz) en español de España, con tono de presentador de bingo alegre, y guarda cada una como `voz/<id>.mp3` (MP3 mono, 44,1 kHz). Después añade sus ids a `VOZ_DISPONIBLES` en `lista.js`.

@@ -316,9 +316,6 @@ body.es-pantalla main{max-width:none;padding:clamp(10px,2vmin,24px);height:calc(
 .mjug li{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;background:var(--rosa-s);border:2.5px solid var(--borde);border-radius:14px;padding:8px 10px}
 .mjug li>b{font:400 18px var(--font-display)}
 ul.mjug.tarj{padding:10px;background:var(--card)}
-.suena{display:flex;gap:8px}
-.suena input{flex:1;min-width:0}
-.suena .peq{width:56px;min-height:56px;padding:0}
 .campo small{font-weight:600;color:var(--mute)}
 .fila-aj>.intr,.fila-aj>select,.fila-aj>.precio{flex:none}
 .master-b .rol+.ayudas{order:0}
