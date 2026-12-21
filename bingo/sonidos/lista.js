@@ -5,6 +5,6 @@
  */
 const SONIDOS_DISPONIBLES = [
   'toque', 'marca', 'entra', 'bola', 'canto', 'linea', 'bingo', 'novale',
-  'motor', 'pinza', 'cae', 'abre', 'papel', 'magia', 'tic', 'fallo',
+  'motor', 'pinza', 'cae', 'abre', 'magia', 'tic', 'fallo',
   'musica-sala', 'musica-juego', 'musica-fin',
 ];

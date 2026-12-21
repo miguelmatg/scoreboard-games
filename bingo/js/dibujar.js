@@ -1,6 +1,6 @@
 /*
  * Piezas que se pintan en la pantalla y en el móvil: bolas, el tablero de huecos del 1 al 90, la
- * bola abierta (papeleta o dibujo) y los cartones. El bombo (el gancho de feria) está en js/gancho.js. Devuelven HTML. Global: Dibujar.
+ * bola abierta (la bola de color de dentro, o el dibujo) y los cartones. El bombo (el gancho de feria) está en js/gancho.js. Devuelven HTML. Global: Dibujar.
  * Depende de BingoFrases (js/frases.js) y BingoRules (js/rules.js).
  */
 const Dibujar = (() => {
@@ -32,27 +32,29 @@ const Dibujar = (() => {
     return `<div class="tablero${dibujos ? ' con-dib' : ''}" aria-label="Han salido ${dentro.length} de 90">${h}</div>`;
   }
 
-  /* La bola que acaba de salir, ya abierta: la papeleta con el número (y su dicho) o, con dibujos,
-     el dibujo en que se ha convertido la figura. */
+  /* La bola que acaba de salir, ya abierta: las dos mitades de la bola transparente y la bola de
+     color de dentro, con el número (y su dicho); o, con dibujos, el dibujo en que se ha convertido
+     la figura. */
   function premio(n, { dibujo = false } = {}) {
     const b = F.de(n), nombre = b.dibujo.charAt(0).toUpperCase() + b.dibujo.slice(1);
     if (dibujo) return `<div class="obj" style="--c:${color(n)}"><span class="obj-c">${img(n, 'obj-i')}</span><b class="obj-n">¡${nombre}!</b></div>`;
-    return `<div class="abierta" style="--c:${color(n)}"><span class="cap cap-a"></span><div class="pap"><b>${n}</b>${b.apodo ? `<i>${b.apodo}</i>` : ''}</div><span class="cap cap-b"></span></div>`;
+    return `<div class="abierta" style="--c:${color(n)}"><span class="cap cap-a"></span><div class="interior">${bola(n, { cls: 'dentro' })}${b.apodo ? `<i>${b.apodo}</i>` : ''}</div><span class="cap cap-b"></span></div>`;
   }
 
   /*
    * Cartón de 3 × 9. Opciones:
    *   vista     'numeros' | 'dibujos' (el modo de la partida)
    *   marcadas  Set de números marcados
-   *   nueva     número que se acaba de marcar solo (salta)
+   *   senal     Set de números que han salido: con la ayuda, los que no estén marcados se señalan
+   *   ult       última bola (si está señalada, además salta)
    *   fila      índice de fila ganadora a resaltar
    *   tocar     las casillas son botones (data-n)
    */
-  function carton(c, { vista = 'numeros', marcadas = new Set(), nueva = null, fila = -1, tocar = false, cabecera = '' } = {}) {
+  function carton(c, { vista = 'numeros', marcadas = new Set(), senal = null, ult = null, fila = -1, tocar = false, cabecera = '' } = {}) {
     const dib = vista === 'dibujos';
     const filas = c.filas.map((f, i) => f.map(n => {
       if (n == null) return `<span class="cas hueco"></span>`;
-      const m = marcadas.has(n), cls = `cas${m ? ' marcada' : ''}${m && n === nueva ? ' nueva' : ''}${i === fila ? ' gana' : ''}`;
+      const m = marcadas.has(n), cls = `cas${m ? ' marcada' : ''}${!m && senal?.has(n) ? (n === ult ? ' falta nueva' : ' falta') : ''}${i === fila ? ' gana' : ''}`;
       const dentro = dib ? img(n) : `<b>${n}</b>`;
       const nombre = dib ? F.de(n).dibujo : String(n);
       return tocar

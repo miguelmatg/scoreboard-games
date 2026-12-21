@@ -51,12 +51,12 @@ main{padding:18px max(16px,env(safe-area-inset-left)) calc(130px + env(safe-area
 .bola.grande{--s:clamp(110px,17vmin,190px);border-width:5px}
 
 /* ---------- El gancho de feria (js/gancho.js) ---------- */
-.gancho{position:relative;width:min(100%,300px);margin:0 auto;aspect-ratio:300/380}
+.gancho{position:relative;width:min(100%,300px);margin:0 auto;aspect-ratio:300/400}
 .gancho svg{width:100%;height:100%;display:block;overflow:visible}
 .gancho .pz{transition:opacity .3s}
 .gancho .pz.fuera{opacity:0}
-.gancho .dl{transform:rotate(18deg)}
-.gancho .dr{transform:rotate(-18deg)}
+.gancho .dl{transform:rotate(16deg)}
+.gancho .dr{transform:rotate(-16deg)}
 .gancho .bombilla{animation:bombilla 1s steps(1) infinite;animation-delay:var(--d)}
 @keyframes bombilla{50%{fill:#ffbe0b}}
 
@@ -103,7 +103,8 @@ main{padding:18px max(16px,env(safe-area-inset-left)) calc(130px + env(safe-area
 .cas i{position:absolute;inset:8%;border-radius:50%;z-index:0;transform:scale(0);transition:transform .18s var(--ease-out)}
 .cas.marcada i{transform:scale(1);background:var(--menta-s);border:3px solid var(--menta)}
 .cas.marcada{border-color:var(--menta)}
-.cas.nueva i{animation:pop .5s var(--ease-out)}
+.cas.falta{border:3px dashed var(--amarillo);background:#fff6d6}
+.cas.falta.nueva{animation:pulse .9s ease-in-out infinite}
 .cas.gana{background:var(--amarillo);border-color:var(--borde)}
 .carton.dibujos .cas{min-height:64px;align-content:center;gap:0}
 .carton.dibujos .cas img{width:92%;max-width:52px;aspect-ratio:1}
@@ -134,7 +135,7 @@ body.es-pantalla main{max-width:none;padding:clamp(10px,2vmin,24px);height:calc(
 .tv>section{min-height:0}
 .tv-izq{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2vmin;background:var(--card);border:3px solid var(--borde);border-radius:var(--radius-lg);box-shadow:var(--sombra-g);padding:2vmin}
 .tv-izq{position:relative}
-.maq{position:relative;height:min(56vh,100%);flex:0 1 auto;min-height:0;aspect-ratio:300/380}
+.maq{position:relative;height:min(56vh,100%);flex:0 1 auto;min-height:0;aspect-ratio:300/400}
 .maq .gancho{width:100%;height:100%}
 .bocadillo{position:absolute;left:58%;top:-1vmin;z-index:2;width:max-content;max-width:min(34vw,420px);background:#fff;border:3px solid var(--borde);border-radius:18px;box-shadow:var(--sombra);padding:1vmin 1.8vmin;font:800 clamp(16px,2.6vmin,30px)/1.15 var(--font-body);animation:pop .3s var(--ease-out)}
 .bocadillo::after{content:"";position:absolute;left:14px;bottom:-14px;border:12px solid transparent;border-top-color:var(--borde);border-bottom:0}
@@ -148,17 +149,18 @@ body.es-pantalla main{max-width:none;padding:clamp(10px,2vmin,24px);height:calc(
 .rev>*{grid-area:1/1}
 .rev .abierta>.cap{display:none}
 .capsula{--s:clamp(80px,13vmin,150px);position:relative;width:var(--s);height:var(--s);z-index:2}
-.cap{position:absolute;left:0;width:100%;height:50%;border:4px solid var(--borde);box-sizing:border-box}
-.cap-a{top:0;border-radius:999px 999px 0 0;background:var(--c);border-bottom-width:2px}
-.cap-b{bottom:0;border-radius:0 0 999px 999px;background:#fff;border-top-width:2px}
-.cap-a::after{content:"";position:absolute;left:22%;top:24%;width:20%;height:28%;border-radius:50%;background:#fff;opacity:.6}
+.cap{position:absolute;left:0;width:100%;height:50%;border:4px solid var(--borde);box-sizing:border-box;background:radial-gradient(circle at 35% 30%,#fff,#e3f0f8 65%,#c4d9e6)}
+.cap-a{top:0;border-radius:999px 999px 0 0;border-bottom-width:2px}
+.cap-b{bottom:0;border-radius:0 0 999px 999px;border-top-width:2px;background:radial-gradient(circle at 35% -10%,#f4f9fc,#d3e5f0 70%,#b9d0de)}
+.cap-a::after{content:"";position:absolute;left:20%;top:26%;width:24%;height:30%;border-radius:50%;background:#fff;opacity:.9;transform:rotate(-30deg)}
 .abierta{display:flex;align-items:center;gap:1.4vmin}
-.abierta>.cap{position:relative;width:clamp(44px,7vmin,80px);height:clamp(22px,3.5vmin,40px)}
+.abierta>.cap{position:relative;width:clamp(50px,8vmin,90px);height:clamp(25px,4vmin,45px)}
 .abierta>.cap-a{transform:rotate(-24deg)}
 .abierta>.cap-b{transform:rotate(18deg)}
-.pap{position:relative;display:grid;justify-items:center;gap:.4vmin;min-width:clamp(150px,22vmin,260px);padding:1.4vmin 2.6vmin 1.8vmin;background:#fffaf0;border:3px solid var(--borde);border-radius:6px;box-shadow:var(--sombra);background-image:linear-gradient(transparent calc(50% - 1px),rgb(30 26 29/.12) calc(50% - 1px),rgb(30 26 29/.12) calc(50% + 1px),transparent calc(50% + 1px)),linear-gradient(90deg,transparent calc(50% - 1px),rgb(30 26 29/.08) calc(50% - 1px),rgb(30 26 29/.08) calc(50% + 1px),transparent calc(50% + 1px));border-top:1.2vmin solid var(--c)}
-.pap b{font:400 clamp(60px,13vmin,160px)/1 var(--font-display);color:var(--tinta)}
-.pap i{font:italic 800 clamp(16px,2.6vmin,30px)/1.1 var(--font-body);color:var(--mute);text-align:center}
+.interior{display:grid;justify-items:center;gap:1vmin}
+.interior .bola{--s:clamp(120px,19vmin,220px);border-width:5px}
+.interior .bola .cara b{font-size:calc(var(--s)*.34)}
+.interior i{font:italic 800 clamp(16px,2.6vmin,30px)/1.1 var(--font-body);color:var(--mute);text-align:center}
 .figura{width:clamp(80px,13vmin,150px);aspect-ratio:1;z-index:2}
 .figura svg{width:100%;height:100%;overflow:visible}
 .destello{width:clamp(140px,24vmin,280px);aspect-ratio:1;border-radius:50%;background:radial-gradient(#fff 0 30%,rgb(255 190 11/.7) 45%,transparent 70%);opacity:0;pointer-events:none}
@@ -228,7 +230,8 @@ body.es-pantalla main{max-width:none;padding:clamp(10px,2vmin,24px);height:calc(
 .anuncio.gana .an-c{background:var(--menta-s)}
 .anuncio.gana .an-g{color:var(--menta)}
 .anuncio.novale .an-g{color:var(--bad)}
-.anuncio .carton{width:min(86vw,900px);margin:1vmin 0 0}
+.anuncio .carton{width:100%;max-width:900px;margin:1vmin 0 0}
+.anuncio.grande .an-c{width:min(94vw,960px);box-sizing:border-box;max-height:94vh;overflow:hidden}
 .anuncio .carton .cas{min-height:clamp(40px,7vmin,80px);font-size:clamp(16px,3.4vmin,34px)}
 /* Comprobando número a número */
 .anuncio.revisa .an-c{background:#fffaf0}
@@ -266,3 +269,17 @@ body.es-pantalla main{max-width:none;padding:clamp(10px,2vmin,24px);height:calc(
 
 @media (prefers-reduced-motion:reduce){.gancho .bombilla{animation:none}}
 .centro-t .gancho{width:min(60%,200px);margin-block:8px}
+.rol{display:inline-flex;align-items:center;gap:4px;background:var(--amarillo);color:var(--tinta);border:2px solid var(--borde);border-radius:99px;padding:1px 8px;font:800 12px var(--font-body);letter-spacing:.04em;text-transform:uppercase;vertical-align:middle}
+.rol svg,.tit-m svg,.corona svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linejoin:round;stroke-linecap:round}
+.jugadores li .li-b{grid-row:1/3;grid-column:2;display:flex;gap:6px}
+.jugadores li .li-b .x{grid-row:auto;grid-column:auto}
+.jugadores li .corona{width:44px;height:44px;border-radius:50%;background:var(--card);border:2.5px solid var(--borde);padding:0;display:grid;place-items:center}
+.jugadores li .corona svg{width:22px;height:22px}
+.jugadores li.es-master{background:#fff3c4}
+.master .tit-m{display:flex;align-items:center;gap:8px;font:400 24px var(--font-display);margin:0 0 6px}
+.master .tit-m svg{width:26px;height:26px}
+.master-b{display:flex;align-items:center;gap:6px;background:#fff3c4;border:3px solid var(--borde);border-radius:16px;padding:8px 10px;margin-bottom:12px;box-shadow:var(--sombra)}
+.master-b .peq{min-height:44px;font-size:15px;padding:6px 8px;gap:4px}
+.master-b .peq svg{width:18px;height:18px}
+.master-b select{min-height:44px;border:3px solid var(--borde);border-radius:12px;background:var(--card);font:700 15px var(--font-body);padding:0 6px;margin-inline-start:auto}
+.modos button>b:only-of-type{margin-top:2px}

@@ -119,26 +119,48 @@ const BingoFrases = (() => {
 
   const mayus = s => s.charAt(0).toUpperCase() + s.slice(1);
   /* Lo que se canta al salir la bola. `id` es el audio pregrabado (voz/<id>.mp3). */
-  function voz(n, { dibujos = false } = {}) {
+  /*
+   * `partes` es lo mismo dicho a trozos con su entonación (velocidad y tono), para que la voz del
+   * navegador cante con gracia: la entrada tranquila, el número con emoción, las cifras despacio
+   * y el dicho con alegría. `entrada` (un índice de ENTRADAS, o -1 para ninguna) varía el arranque.
+   */
+  function voz(n, { dibujos = false, entrada = -1 } = {}) {
     const b = de(n);
-    if (dibujos) return { id: `d${n}`, texto: `¡${mayus(b.dibujo)}!` };
-    const partes = [`¡El ${letras(n)}!`];
-    if (n >= 10) partes.push(`${mayus(CIFRA[Math.floor(n / 10)])}, ${CIFRA[n % 10]}.`);
-    if (b.apodo) partes.push(`${mayus(b.apodo)}.`);
-    else if (n % 11 === 0) partes.push('Capicúa.');
-    return { id: `n${n}`, texto: partes.join(' ') };
+    const ent = ENTRADAS[entrada];
+    const partes = ent ? [{ texto: ent, velocidad: 1.02, tono: 1 }] : [];
+    if (dibujos) {
+      partes.push({ texto: `¡${mayus(b.dibujo)}!`, velocidad: 0.9, tono: 1.3 });
+      return { id: `d${n}`, texto: `¡${mayus(b.dibujo)}!`, partes };
+    }
+    const trozos = [`¡El ${letras(n)}!`];
+    partes.push({ texto: `¡El ${letras(n)}!`, velocidad: 0.9, tono: 1.25 });
+    if (n >= 10) {
+      trozos.push(`${mayus(CIFRA[Math.floor(n / 10)])}, ${CIFRA[n % 10]}.`);
+      partes.push({ texto: `${mayus(CIFRA[Math.floor(n / 10)])}… ${CIFRA[n % 10]}.`, velocidad: 0.8, tono: 1 });
+    }
+    const coletilla = b.apodo ? `${mayus(b.apodo)}.` : n % 11 === 0 ? 'Capicúa.' : '';
+    if (coletilla) { trozos.push(coletilla); partes.push({ texto: `¡${coletilla.slice(0, -1)}!`, velocidad: 1, tono: 1.35 }); }
+    return { id: `n${n}`, texto: trozos.join(' '), partes };
   }
+  /* Arranques para no cantar siempre igual. */
+  const ENTRADAS = ['Y ahora…', 'Atención…', 'Sale…', 'Vamos con…', 'Ojo, que sale…', 'Y la siguiente es…'];
   const CIFRA = ['cero', 'uno', 'dos', 'tres', 'cuatro', 'cinco', 'seis', 'siete', 'ocho', 'nueve'];
 
   /* Frases sueltas de la partida (voz/<id>.mp3). */
   const FRASES = {
     empezamos: '¡Empezamos! Mucha suerte a todos.',
-    comprobando: '¡Alto! Vamos a comprobarlo…',
-    linea: '¡Línea! ¡Enhorabuena!',
-    bingo: '¡Bingo! ¡Bingo! ¡Tenemos ganador!',
     'no-vale': 'Uy… no es correcto. ¡Seguimos!',
-    'si-vale': '¡Correcto!',
   };
+  /* Cuando alguien canta: se elige una al azar. */
+  const CANTAN = {
+    linea: ['¡Han cantado línea!', '¡Atención, que han cantado línea!', '¡Alto, que hay línea! Vamos a comprobarla.', '¡Ojo, que cantan línea!', '¡Línea! ¡Que han cantado línea!'],
+    bingo: ['¡Han cantado bingo!', '¡Atención, que han cantado bingo!', '¡Alto todo el mundo, que hay bingo!', '¡Bingo! ¡Que han cantado bingo! Vamos a comprobarlo.'],
+  };
+  /* Al ganador, por su nombre (o sus nombres, si ganan con la misma bola). */
+  const unir = ns => (ns.length > 1 ? `${ns.slice(0, -1).join(', ')} y ${ns[ns.length - 1]}` : ns[0] || '');
+  const enhorabuena = (tipo, nombres) => (tipo === 'bingo'
+    ? `¡Bingo correcto! ¡Enhorabuena por su bingo, ${unir(nombres)}!`
+    : `¡Línea correcta! ¡Enhorabuena por su línea, ${unir(nombres)}! Seguimos jugando para bingo.`);
 
   /*
    * Coletillas de la sala de bingo, para que nadie se despiste. La pantalla dice una cada pocas
@@ -157,7 +179,7 @@ const BingoFrases = (() => {
     { id: 'c-arde', cuando: 'bingo', texto: '¡Esto está que arde! ¿Quién cantará bingo?' },
   ];
 
-  return { BOLAS, de, letras, voz, FRASES, COLETILLAS };
+  return { BOLAS, de, letras, voz, ENTRADAS, FRASES, CANTAN, enhorabuena, COLETILLAS };
 })();
 
 if (typeof module !== 'undefined') module.exports = BingoFrases;

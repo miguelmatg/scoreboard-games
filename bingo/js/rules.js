@@ -15,7 +15,10 @@
  * La partida (P) la guarda la pantalla, que es quien manda:
  *   { v, fase: 'sala'|'juego'|'fin', bolsa: [bolas que faltan, en orden], sacadas: [...],
  *     jugadores: { [disp]: { nombre, pide, cartones: [{ id, filas }] } },
- *     lineas: [{ disp, carton, bola }], bingos: [...], ajustes: { modo, ritmo, linea } }
+ *     lineas: [{ disp, carton, bola }], bingos: [...], ajustes: { modo, ritmo, linea },
+ *     master: disp | null }
+ * El master es un jugador más que además puede llevar la partida desde su móvil (ajustes, empezar,
+ * pausar…), para que nadie tenga que tocar la tele. Es el primero que entra; la pantalla lo cambia.
  * `bola` en lineas y bingos es cuántas bolas habían salido: si dos cantan con la misma, ganan los dos.
  */
 const BingoRules = (() => {
@@ -84,9 +87,10 @@ const BingoRules = (() => {
   const copia = x => JSON.parse(JSON.stringify(x));
   const AJUSTES0 = { modo: 'numeros', ritmo: 8, linea: true };
 
-  function nueva({ ajustes, jugadores } = {}) {
-    const P = { v: 1, fase: 'sala', bolsa: [], sacadas: [], jugadores: {}, lineas: [], bingos: [], ajustes: { ...AJUSTES0, ...ajustes } };
+  function nueva({ ajustes, jugadores, master = null } = {}) {
+    const P = { v: 1, fase: 'sala', bolsa: [], sacadas: [], jugadores: {}, lineas: [], bingos: [], ajustes: { ...AJUSTES0, ...ajustes }, master: null };
     for (const [disp, j] of Object.entries(jugadores || {})) P.jugadores[disp] = { nombre: j.nombre, pide: j.pide, cartones: [] };
+    P.master = master && P.jugadores[master] ? master : null;
     return P;
   }
   const limpiarNombre = n => String(n ?? '').replace(/\s+/g, ' ').trim().slice(0, 20) || 'Jugador';
@@ -100,9 +104,18 @@ const BingoRules = (() => {
     j.nombre = limpiarNombre(nombre);
     if (P2.fase === 'sala' || !j.cartones.length) j.pide = cuantos(pide);
     if (P2.fase !== 'sala' && !j.cartones.length) j.cartones = repartir(P2, j.pide);
+    if (!P2.master || !P2.jugadores[P2.master]) P2.master = disp;
     return P2;
   }
-  function quitar(P, disp) { const P2 = copia(P); delete P2.jugadores[disp]; return P2; }
+  /* Si se va el master, pasa al siguiente que entró. */
+  function quitar(P, disp) {
+    const P2 = copia(P);
+    delete P2.jugadores[disp];
+    if (P2.master === disp || !P2.jugadores[P2.master]) P2.master = Object.keys(P2.jugadores)[0] ?? null;
+    return P2;
+  }
+  const hacerMaster = (P, disp) => (P.jugadores[disp] ? { ...copia(P), master: disp } : P);
+  const esMaster = (P, disp) => !!disp && P.master === disp;
   /* Cartones nuevos que no repiten ninguno de la partida. */
   function repartir(P, n) {
     const usados = new Set(Object.values(P.jugadores).flatMap(j => j.cartones.map(c => JSON.stringify(c.filas))));
@@ -119,14 +132,14 @@ const BingoRules = (() => {
 
   /* Empieza: bolsa barajada y cartones para todos. */
   function empezar(P) {
-    const P2 = nueva({ ajustes: P.ajustes, jugadores: P.jugadores });
+    const P2 = nueva({ ajustes: P.ajustes, jugadores: P.jugadores, master: P.master });
     P2.fase = 'juego';
     P2.bolsa = barajar(NUMEROS);
     for (const j of Object.values(P2.jugadores)) j.cartones = repartir(P2, cuantos(j.pide));
     return P2;
   }
   /* Vuelve a la sala con los mismos jugadores (para otra partida). */
-  const otra = P => nueva({ ajustes: P.ajustes, jugadores: P.jugadores });
+  const otra = P => nueva({ ajustes: P.ajustes, jugadores: P.jugadores, master: P.master });
   /* El modo solo se cambia en la sala, antes de empezar. */
   const ajustar = (P, cambios) => {
     const a = { ...P.ajustes, ...cambios };
@@ -203,6 +216,7 @@ const BingoRules = (() => {
       lineas: P.lineas.map(x => ({ ...x, nombre: P.jugadores[x.disp]?.nombre ?? '?' })),
       bingos: P.bingos.map(x => ({ ...x, nombre: P.jugadores[x.disp]?.nombre ?? '?' })),
       jugadores: Object.values(P.jugadores).map(x => x.nombre),
+      master: P.jugadores[P.master]?.nombre ?? null, soyMaster: esMaster(P, disp),
       yo: j ? { nombre: j.nombre, pide: j.pide, cartones: j.cartones } : null,
     };
   }
@@ -210,7 +224,7 @@ const BingoRules = (() => {
   return {
     MODOS, MAX_CARTONES, RITMOS, NUMEROS, entero, barajar, columna,
     nuevoCarton, casillas, lineas, tieneLinea, tieneBingo, faltan,
-    nueva, unir, quitar, empezar, otra, ajustar, conDibujos, sacar, actual, cantar, revisar, puede,
+    nueva, unir, quitar, hacerMaster, esMaster, empezar, otra, ajustar, conDibujos, sacar, actual, cantar, revisar, puede,
     lineaAbierta, lineaCantada, paraMovil, limpiarNombre,
   };
 })();

@@ -133,6 +133,7 @@ test('paraMovil: cada móvil solo recibe sus cartones', () => {
   assert.equal(R.paraMovil(P, 'nadie').yo, null);
 });
 
+const pick = ({ id, texto }) => ({ id, texto });
 test('frases: 90 bolas con dibujo y la voz en letras', () => {
   assert.equal(F.BOLAS.length, 90);
   F.BOLAS.forEach((b, i) => { assert.equal(b.n, i + 1); assert.ok(b.dibujo && b.icono); });
@@ -140,12 +141,12 @@ test('frases: 90 bolas con dibujo y la voz en letras', () => {
   assert.equal(F.letras(22), 'veintidós');
   assert.equal(F.letras(45), 'cuarenta y cinco');
   assert.equal(F.letras(90), 'noventa');
-  assert.deepEqual(F.voz(22), { id: 'n22', texto: '¡El veintidós! Dos, dos. Los dos patitos.' });
-  assert.deepEqual(F.voz(47), { id: 'n47', texto: '¡El cuarenta y siete! Cuatro, siete.' });
-  assert.deepEqual(F.voz(44), { id: 'n44', texto: '¡El cuarenta y cuatro! Cuatro, cuatro. Capicúa.' });
-  assert.deepEqual(F.voz(90), { id: 'n90', texto: '¡El noventa! Nueve, cero. El abuelo.' });
-  assert.deepEqual(F.voz(22, { dibujos: true }), { id: 'd22', texto: '¡El pato!' });
-  assert.deepEqual(F.voz(7), { id: 'n7', texto: '¡El siete!' });
+  assert.deepEqual(pick(F.voz(22)), { id: 'n22', texto: '¡El veintidós! Dos, dos. Los dos patitos.' });
+  assert.deepEqual(pick(F.voz(47)), { id: 'n47', texto: '¡El cuarenta y siete! Cuatro, siete.' });
+  assert.deepEqual(pick(F.voz(44)), { id: 'n44', texto: '¡El cuarenta y cuatro! Cuatro, cuatro. Capicúa.' });
+  assert.deepEqual(pick(F.voz(90)), { id: 'n90', texto: '¡El noventa! Nueve, cero. El abuelo.' });
+  assert.deepEqual(pick(F.voz(22, { dibujos: true })), { id: 'd22', texto: '¡El pato!' });
+  assert.deepEqual(pick(F.voz(7)), { id: 'n7', texto: '¡El siete!' });
 });
 
 test('coletillas: ids únicos y cada una dice cuándo se usa', () => {
@@ -171,4 +172,31 @@ test('revisar: repasa la fila o el cartón al que menos le falta, el mismo que d
   assert.equal(b.fila, -1);
   assert.equal(b.nums.length, 15);
   assert.equal(R.revisar(P, 'nadie', 'linea'), null);
+});
+
+test('voz: a trozos con entonación, con entrada opcional y sin números con dibujos', () => {
+  const v = F.voz(22, { entrada: 0 });
+  assert.equal(v.partes[0].texto, F.ENTRADAS[0]);
+  assert.deepEqual(v.partes.slice(1).map(p => p.texto), ['¡El veintidós!', 'Dos… dos.', '¡Los dos patitos!']);
+  assert.equal(F.voz(7).partes.length, 1);
+  const d = F.voz(22, { dibujos: true, entrada: 2 });
+  assert.ok(d.partes.every(p => !/\d|veinti|dos/.test(p.texto)));
+  assert.equal(F.enhorabuena('bingo', ['Ana', 'Luis', 'Eva']), '¡Bingo correcto! ¡Enhorabuena por su bingo, Ana, Luis y Eva!');
+});
+
+test('master: el primero que entra, pasa al siguiente si se va y se conserva entre partidas', () => {
+  let P = partida();
+  assert.equal(P.master, 'm-ana');
+  assert.ok(R.esMaster(P, 'm-ana') && !R.esMaster(P, 'm-lucia'));
+  assert.equal(R.paraMovil(P, 'm-ana').soyMaster, true);
+  assert.equal(R.paraMovil(P, 'm-lucia').master, 'Ana');
+  P = R.hacerMaster(P, 'm-lucia');
+  assert.equal(P.master, 'm-lucia');
+  assert.equal(R.hacerMaster(P, 'nadie').master, 'm-lucia');
+  P = R.empezar(P);
+  assert.equal(P.master, 'm-lucia');
+  assert.equal(R.otra(P).master, 'm-lucia');
+  P = R.quitar(P, 'm-lucia');
+  assert.equal(P.master, 'm-ana');
+  assert.equal(R.quitar(P, 'm-ana').master, null);
 });
