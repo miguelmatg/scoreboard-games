@@ -19,4 +19,8 @@ const GAMES = [
     slug: 'impostor', name: 'El Impostor', tagline: 'Todos saben la palabra menos uno. ¿Quién es?', players: '3–12', type: 'fiesta',
     theme: { bg: '#e3e4df', ink: '#141618', accent: '#ff5a1f' },
   },
+  {
+    slug: 'bingo', name: 'Bingo', tagline: 'La pantalla canta las bolas y cada uno juega en su móvil, con números o con dibujos.', players: '1–20', type: 'fiesta',
+    theme: { bg: '#ffd3de', ink: '#1e1a1d', accent: '#ff4d6d' },
+  },
 ];

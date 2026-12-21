@@ -1,0 +1,39 @@
+/*
+ * Tema del bingo: máquina de chicles retro. Rosa chicle de fondo, tarjetas blancas con borde
+ * grueso de tinta y sombra desplazada, bolas de colores vivos (una por decena), menta para lo
+ * marcado y amarillo para los botones. Letra de recreativa (Bungee) para titulares y números,
+ * DM Sans para el texto. Solo tokens: los componentes van en bingo.css.
+ * Es claro a propósito (se juega en el salón, con niños): el modo oscuro solo apaga un poco el rosa.
+ */
+:root{
+ color-scheme:light;
+ --tinta:#1e1a1d;
+ --borde:var(--tinta);
+ --chicle:#ff4d6d;
+ --menta:#2ec4a6;
+ --menta-s:#b8f0e2;
+ --amarillo:#ffbe0b;
+ --azul:#3a86ff;
+ --morado:#8338ec;
+ --rosa:#ffd3de;
+ --rosa-s:#ffe6ec;
+ --bg:var(--rosa);
+ --card:#fff;
+ --ink:var(--tinta);
+ --mute:#5e4b52;
+ --line:#f3c3cf;
+ --soft:var(--rosa-s);
+ --accent:var(--amarillo);
+ --on-accent:var(--tinta);
+ --ok:#16876f;
+ --bad:#c81d3f;
+ --focus:#3a86ff;
+ --font-body:"DM Sans",system-ui,sans-serif;
+ --font-display:"Bungee","DM Sans",Impact,sans-serif;
+ --radius:14px;
+ --radius-lg:20px;
+ --sombra:3px 3px 0 var(--borde);
+ --sombra-g:5px 5px 0 var(--borde);
+ --shadow:var(--sombra-g);
+}
+@media (prefers-color-scheme:dark){:root{--bg:#f2b8c6;--rosa:#f2b8c6}}

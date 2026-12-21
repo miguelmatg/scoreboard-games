@@ -1,0 +1,146 @@
+/* Reglas del bingo: cartones, sorteo, línea y bingo, y lo que se cuenta a cada móvil. */
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const R = require('../bingo/js/rules.js');
+const F = require('../bingo/js/frases.js');
+
+test('cartón: 3 filas de 5, columnas por decenas, ordenadas y sin repetir', () => {
+  for (let k = 0; k < 500; k++) {
+    const c = R.nuevoCarton();
+    assert.equal(c.filas.length, 3);
+    c.filas.forEach(f => { assert.equal(f.length, 9); assert.equal(f.filter(x => x != null).length, 5); });
+    const nums = R.casillas(c);
+    assert.equal(nums.length, 15);
+    assert.equal(new Set(nums).size, 15);
+    for (let col = 0; col < 9; col++) {
+      const v = c.filas.map(f => f[col]).filter(x => x != null);
+      assert.ok(v.length >= 1 && v.length <= 3, 'cada columna lleva de 1 a 3');
+      v.forEach(n => assert.equal(R.columna(n), col));
+      assert.deepEqual(v, [...v].sort((a, b) => a - b));
+    }
+    assert.match(c.id, /^\d{4}$/);
+  }
+});
+
+test('azar: entero sin salirse y barajar conserva todo', () => {
+  const cuenta = Array(6).fill(0);
+  for (let i = 0; i < 6000; i++) cuenta[R.entero(6)]++;
+  cuenta.forEach(n => assert.ok(n > 800 && n < 1200, `reparto parejo (${cuenta})`));
+  const b = R.barajar(R.NUMEROS);
+  assert.deepEqual([...b].sort((x, y) => x - y), R.NUMEROS);
+});
+
+function partida() {
+  let P = R.nueva();
+  P = R.unir(P, 'm-ana', { nombre: ' Ana ', cartones: 2 });
+  P = R.unir(P, 'm-lucia', { nombre: 'Lucía', cartones: 1 });
+  return P;
+}
+
+test('sala y empezar: cada uno recibe los cartones que pide, todos distintos', () => {
+  let P = partida();
+  assert.equal(P.jugadores['m-ana'].nombre, 'Ana');
+  assert.equal(P.jugadores['m-ana'].cartones.length, 0);
+  assert.equal(R.conDibujos(P), false);
+  P = R.ajustar(P, { modo: 'dibujos' });
+  assert.ok(R.conDibujos(P));
+  P = R.empezar(P);
+  assert.equal(P.fase, 'juego');
+  assert.equal(P.bolsa.length, 90);
+  assert.equal(P.jugadores['m-ana'].cartones.length, 2);
+  assert.equal(P.jugadores['m-lucia'].cartones.length, 1);
+  assert.equal(R.ajustar(P, { modo: 'numeros' }).ajustes.modo, 'dibujos', 'el modo no cambia a mitad de partida');
+  const ids = Object.values(P.jugadores).flatMap(j => j.cartones.map(c => c.id));
+  assert.equal(new Set(ids).size, 3);
+  // Vuelve Ana (recarga): conserva sus cartones aunque pida otros.
+  const antes = JSON.stringify(P.jugadores['m-ana'].cartones);
+  P = R.unir(P, 'm-ana', { nombre: 'Ana', cartones: 3 });
+  assert.equal(JSON.stringify(P.jugadores['m-ana'].cartones), antes);
+  // Llega alguien a mitad: recibe cartón ya.
+  P = R.unir(P, 'm-leo', { nombre: 'Leo' });
+  assert.equal(P.jugadores['m-leo'].cartones.length, 1);
+  assert.equal(R.unir(P, 'x', { cartones: 9 }).jugadores.x.cartones.length, R.MAX_CARTONES);
+});
+
+test('sacar: salen las 90 sin repetir y luego no sale nada', () => {
+  let P = R.empezar(partida());
+  for (let i = 0; i < 90; i++) P = R.sacar(P);
+  assert.deepEqual([...P.sacadas].sort((a, b) => a - b), R.NUMEROS);
+  assert.equal(R.sacar(P), P);
+});
+
+/* Saca primero las bolas dadas (en ese orden) y luego el resto. */
+function conBolas(P, primero) {
+  const P2 = R.empezar(P);
+  P2.bolsa = [...primero, ...P2.bolsa.filter(n => !primero.includes(n))];
+  return P2;
+}
+
+test('línea: solo vale con una fila completa, y ganan todos los que la cantan con la misma bola', () => {
+  let P = R.empezar(partida());
+  const ana = P.jugadores['m-ana'].cartones[1], lucia = P.jugadores['m-lucia'].cartones[0];
+  const filaAna = ana.filas[2].filter(x => x != null), filaLucia = lucia.filas[0].filter(x => x != null);
+  P.bolsa = [...new Set([...filaAna, ...filaLucia])].concat(R.NUMEROS.filter(n => !filaAna.includes(n) && !filaLucia.includes(n)));
+  const sacarHasta = (P, ns) => { while (!ns.every(n => P.sacadas.includes(n))) P = R.sacar(P); return P; };
+  assert.equal(R.cantar(P, 'm-ana', 'linea').motivo, 'no-toca', 'sin bolas no se canta');
+  P = R.sacar(P);
+  assert.equal(R.cantar(P, 'm-ana', 'linea').motivo, 'no-tiene');
+  P = sacarHasta(P, filaAna);
+  assert.ok(R.puede(P, 'm-ana').linea);
+  let res = R.cantar(P, 'm-ana', 'linea');
+  assert.ok(res.ok); assert.equal(res.carton, ana.id);
+  P = res.P;
+  assert.equal(P.fase, 'juego');
+  // Lucía también tenía línea con esta misma bola: vale.
+  if (filaLucia.every(n => P.sacadas.includes(n))) assert.ok(R.cantar(P, 'm-lucia', 'linea').ok);
+  // Con la siguiente bola ya no se canta línea.
+  P = R.sacar(P);
+  assert.equal(R.cantar(P, 'm-lucia', 'linea').motivo, 'no-toca');
+  assert.equal(R.puede(P, 'm-lucia').linea, false);
+});
+
+test('bingo: con el cartón entero termina la partida; sin línea activada no se canta línea', () => {
+  let P = partida();
+  P = R.ajustar(P, { linea: false });
+  P = R.empezar(P);
+  assert.equal(P.ajustes.linea, false);
+  const c = P.jugadores['m-lucia'].cartones[0];
+  const nums = R.casillas(c);
+  P.bolsa = [...nums, ...R.NUMEROS.filter(n => !nums.includes(n))];
+  for (let i = 0; i < 5; i++) P = R.sacar(P);
+  assert.equal(R.cantar(P, 'm-lucia', 'linea').motivo, 'no-toca');
+  assert.equal(R.cantar(P, 'm-lucia', 'bingo').motivo, 'no-tiene');
+  for (let i = 0; i < 10; i++) P = R.sacar(P);
+  assert.equal(R.faltan(c, P.sacadas), 0);
+  const res = R.cantar(P, 'm-lucia', 'bingo');
+  assert.ok(res.ok);
+  assert.equal(res.P.fase, 'fin');
+  assert.equal(R.sacar(res.P), res.P);
+  // Otra partida: mismos jugadores, sin cartones, en la sala.
+  const O = R.otra(res.P);
+  assert.equal(O.fase, 'sala');
+  assert.deepEqual(Object.keys(O.jugadores), ['m-ana', 'm-lucia']);
+  assert.equal(O.ajustes.linea, false, 'otra partida conserva los ajustes');
+});
+
+test('paraMovil: cada móvil solo recibe sus cartones', () => {
+  const P = R.empezar(partida());
+  const m = R.paraMovil(P, 'm-ana');
+  assert.equal(m.yo.cartones.length, 2);
+  assert.ok(!JSON.stringify(m).includes(JSON.stringify(P.jugadores['m-lucia'].cartones[0].filas)));
+  assert.ok(!('bolsa' in m), 'no se cuenta lo que va a salir');
+  assert.deepEqual(m.jugadores, ['Ana', 'Lucía']);
+  assert.equal(R.paraMovil(P, 'nadie').yo, null);
+});
+
+test('frases: 90 bolas con dibujo y la voz en letras', () => {
+  assert.equal(F.BOLAS.length, 90);
+  F.BOLAS.forEach((b, i) => { assert.equal(b.n, i + 1); assert.ok(b.dibujo && b.icono); });
+  assert.equal(new Set(F.BOLAS.map(b => b.icono)).size, 90, 'sin dibujos repetidos');
+  assert.equal(F.letras(22), 'veintidós');
+  assert.equal(F.letras(45), 'cuarenta y cinco');
+  assert.equal(F.letras(90), 'noventa');
+  assert.deepEqual(F.voz(22), { id: 'n22', texto: '¡El veintidós! Los dos patitos.' });
+  assert.deepEqual(F.voz(22, { dibujos: true }), { id: 'd22', texto: '¡El pato!' });
+  assert.deepEqual(F.voz(7), { id: 'n7', texto: '¡El siete!' });
+});
