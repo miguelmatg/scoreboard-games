@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.15.0](https://github.com/miguelmatg/scoreboard-games/compare/scoreboard-games-v1.14.0...scoreboard-games-v1.15.0) (2026-12-21)
+
+
+### Novedades
+
+* **bingo:** voz del bombo grabada con ElevenLabs ([3f0e390](https://github.com/miguelmatg/scoreboard-games/commit/3f0e3901274942204dab1334700f70b05f16fabf))
+
 ## [1.14.0](https://github.com/miguelmatg/scoreboard-games/compare/scoreboard-games-v1.13.0...scoreboard-games-v1.14.0) (2026-12-21)
 
 
