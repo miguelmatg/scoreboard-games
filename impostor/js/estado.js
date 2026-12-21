@@ -4,7 +4,7 @@
  *
  * Todas las funciones reciben la partida y devuelven una partida nueva (no la modifican), para
  * poder guardarla tal cual en localStorage. `ahora` es la hora en ms (Date.now()) y `azar`, una
- * función como Math.random; se inyectan para probarlo.
+ * función como Math.random (por defecto, R.azarSeguro); se inyectan para probarlo.
  *
  * Fases de la ronda:
  *   reparto → palabras (× vueltas) → debate → votacion → revelacion
@@ -50,7 +50,7 @@ const ImpostorEstado = (() => {
 
   const nuevoId = P => 'j' + (Math.max(0, ...P.jugadores.map(j => +j.id.slice(1) || 0)) + 1);
 
-  function empezarRonda(P0, { fuente, azar = Math.random }) {
+  function empezarRonda(P0, { fuente, azar = R.azarSeguro }) {
     const P = copia(P0), a = P.ajustes, ids = P.jugadores.map(j => j.id);
     a.impostores = Math.min(a.impostores, R.maxImpostores(ids.length));
     const w = fuente.siguiente(a.categorias, P.usadas, azar);
@@ -141,7 +141,7 @@ const ImpostorEstado = (() => {
   }
 
   /* Tras ver la revelación. */
-  function seguir(P0, ahora, azar = Math.random) {
+  function seguir(P0, ahora, azar = R.azarSeguro) {
     const P = copia(P0), r = P.ronda;
     if (r.fase !== 'revelacion') return P0;
     const u = ultima(r);
@@ -151,7 +151,7 @@ const ImpostorEstado = (() => {
   }
 
   /* La mesa marca si el impostor pillado ha acertado la palabra. */
-  function acierto(P0, si, ahora, azar = Math.random) {
+  function acierto(P0, si, ahora, azar = R.azarSeguro) {
     const P = copia(P0), r = P.ronda;
     if (r.fase !== 'oportunidad') return P0;
     const u = ultima(r);

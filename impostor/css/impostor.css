@@ -170,10 +170,11 @@ main{color:var(--sobre)}
 .rev-p{display:flex;justify-content:center;padding-top:10px}
 .rev-p svg{height:340px;width:auto;flex:none}
 .rev-redoble{display:none;color:#fff;text-shadow:3px 3px 0 var(--borde);font:400 34px var(--font-display);text-transform:uppercase;text-align:center;margin:30px 0;animation:pulse .5s infinite}
-.rev-espera .tit,.rev-espera .sub,.rev-espera .rev-p,.rev-espera .votos,.rev-espera .barra{visibility:hidden}
+.rev-espera :is(.tit,.sub,.rev-p,.votos,.barra,.centro,.palabra,.nota){visibility:hidden}
 .rev-espera .rev-redoble{display:block}
 .rev-ya .rev-p{animation:zoom .35s var(--ease-out)}
 .rev-ya .tit{animation:rise .3s var(--ease-out)}
+.rev-ya .palabra{animation:zoom .35s var(--ease-out)}
 .votos{margin:14px 0;background:var(--card);color:var(--ink);border:3px solid var(--borde);box-shadow:var(--sombra);border-radius:var(--radius-lg);padding:10px 14px}
 .votos summary{font-weight:800;cursor:pointer;min-height:32px;display:flex;align-items:center}
 .votos ul{margin:8px 0 0;padding:0;list-style:none;display:grid;gap:4px}

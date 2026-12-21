@@ -475,7 +475,10 @@ P_.revelacion = () => {
   const ro = r(), u = E.ultima(ro), k = `${ro.n}-${ro.acusaciones.length}`;
   const nuevo = V.revelado !== k;
   if (nuevo) { V.revelado = k; V.animar = true; }
-  if (u.empate) return `${titulo('¡Empate!', 'Nadie queda acusado. Con empate gana el impostor.')}${listaVotos(u.votos)}${manda() ? barra(boton('seguir', 'Ver quién era')) : esperaAnfitrion()}`;
+  if (u.empate) return `<div class="rev${V.animar ? ' rev-espera' : ''}" data-sello="no">
+   ${titulo('¡Empate!', 'Nadie queda acusado. Con empate gana el impostor.')}
+   <p class="rev-redoble" aria-hidden="true">Y el más votado es…</p>
+   ${listaVotos(u.votos)}${manda() ? barra(boton('seguir', 'Ver quién era')) : esperaAnfitrion()}</div>`;
   const imp = u.eraImpostor;
   const sig = u.resultado === 'oportunidad' ? 'Última oportunidad' : u.resultado === 'sigue' ? 'Seguir jugando' : 'Ver el resultado';
   const quedan = u.resultado === 'sigue' ? `<p class="sub">${imp ? 'Pero aún quedan impostores en la rueda.' : 'Los impostores siguen en la rueda.'} Otra vuelta con los que quedan.</p>` : '';
@@ -488,10 +491,13 @@ P_.revelacion = () => {
 };
 
 P_.oportunidad = () => {
-  const ro = r(), u = E.ultima(ro), id = u.acusado;
+  const ro = r(), u = E.ultima(ro), id = u.acusado, k = `op-${ro.n}-${ro.acusaciones.length}`;
+  // Si se ha descubierto él mismo, no ha habido revelación: el redoble suena aquí.
+  if (V.revelado !== k) { V.revelado = k; if (u.adivina) V.animar = true; }
   const abajo = !manda() ? `<p class="nota">La mesa decide si ha acertado.</p>`
-    : V.mostrar ? `<p class="palabra">${esc(ro.palabra)}</p><p class="sub centro-t">¿Ha acertado?</p>${barra(boton('acierto:no', 'Ha fallado', 'sec'), boton('acierto:si', 'Ha acertado'))}`
+    : V.mostrar ? `<div class="rev${V.animar ? ' rev-espera' : ''}" data-sello="no"><p class="rev-redoble" aria-hidden="true">La palabra era…</p><p class="palabra">${esc(ro.palabra)}</p><p class="sub centro-t">¿Ha acertado?</p>${barra(boton('acierto:no', 'Ha fallado', 'sec'), boton('acierto:si', 'Ha acertado'))}</div>`
       : barra(boton('mostrar', 'Ya lo ha dicho: enseñar la palabra'));
+  if (V.animar && u.adivina && !V.mostrar) return `<div class="rev rev-espera" data-sello="no" data-repintar="1">${titulo(`${nombre(id)} es el impostor`, '')}<p class="rev-redoble" aria-hidden="true">¿Es el impostor…?</p><div class="centro">${busto(id, 'grande')}</div>${abajo}</div>`;
   const t = u.adivina ? titulo(`${nombre(id)} es el impostor`, 'Lo ha confesado. Que diga en voz alta la palabra: si acierta, gana; si falla, pierde.')
     : titulo(`${nombre(id)}, última oportunidad`, 'Di en voz alta cuál crees que era la palabra. Si aciertas, ganas tú.');
   return `${t}
@@ -537,7 +543,7 @@ P_.ayuda = () => `${titulo('Cómo se juega')}
   <p>Todos reciben la misma <b>palabra secreta</b> menos el <b>impostor</b>, que solo sabe la categoría (y una pista, si está activada). Nadie sabe quién es.</p>
   <ol>
    <li><b>Reparto.</b> Cada uno mantiene pulsado para ver su ficha, en su móvil o pasándose uno.</li>
-   <li><b>Palabras.</b> Por turnos, en el sentido de la mesa, cada uno dice en voz alta una palabra relacionada con la secreta, sin repetir. Nunca empieza el impostor.</li>
+   <li><b>Palabras.</b> Por turnos, en el sentido de la mesa, cada uno dice en voz alta una palabra relacionada con la secreta, sin repetir. Quien empieza sale al azar entre todos, impostor incluido.</li>
    <li><b>Debate.</b> Discutid quién parece no saber de qué va la cosa.</li>
    <li><b>Votación.</b> Votad en secreto. El más votado queda acusado.</li>
   </ol>
@@ -574,7 +580,7 @@ function pintar() {
   $('cabChip').classList.toggle('hide', !enJuego);
   S.musica(suenaAqui() ? MUSICA[p] : null);
   if (enJuego && r().finFase && $('tmp')) montarReloj();
-  if (p === 'revelacion' && V.animar) animarRevelacion();
+  if ((p === 'revelacion' || p === 'oportunidad') && V.animar) animarRevelacion();
   if (p === 'reparto' && V.ver) montarPapel();
   pintarConex();
 }
@@ -605,12 +611,25 @@ function montarReloj() {
   });
 }
 
+/* Redoble antes de cualquier resultado (el más votado, el empate, la palabra o si quien se
+   descubre era el impostor); después, el sello si hay cartel que sellar. Al acabar se repinta. */
+let redoblando = false;
 function animarRevelacion() {
-  const el = document.querySelector('.rev');
-  const sonar = suenaAqui() || MODO === 'invitado';
-  if (!el || SB.reducedMotion) { V.animar = false; el?.classList.remove('rev-espera'); if (sonar) S.efecto('sello'); return; }
+  const el = document.querySelector('.rev-espera');
+  if (redoblando) return; // ya suena: al acabar se destapa lo que se vea
+  if (!el) { V.animar = false; return; }
+  redoblando = true;
+  const sonar = suenaAqui() || MODO === 'invitado', sello = el.dataset.sello !== 'no';
+  // Si mientras tanto se ha repintado la pantalla, se destapa la que se ve ahora.
+  const acabar = () => {
+    V.animar = false; redoblando = false;
+    const ahora = document.querySelector('.rev-espera');
+    if (ahora?.dataset.repintar) { pintar(); return; }
+    ahora?.classList.replace('rev-espera', 'rev-ya');
+  };
+  if (SB.reducedMotion) { acabar(); if (sonar && sello) S.efecto('sello'); return; }
   if (sonar) S.efecto('redoble');
-  setTimeout(() => { V.animar = false; el.classList.remove('rev-espera'); el.classList.add('rev-ya'); if (sonar) setTimeout(() => S.efecto('sello'), 350); }, 1600);
+  setTimeout(() => { if (!V.animar) { redoblando = false; return; } acabar(); if (sonar && sello) setTimeout(() => S.efecto('sello'), 350); }, 1600);
 }
 
 /* Mantener pulsado para ver el papel. */
@@ -997,7 +1016,7 @@ const ACC = {
   },
   revelar,
   seguir: () => { V = { p: null }; hacer(E.seguir(P, ahora())); if (r().fase === 'fin') S.efecto(r().ganador === 'impostores' ? 'gana-impostor' : 'ganan-inocentes'); scrollTo(0, 0); },
-  mostrar: () => { V.mostrar = true; pintar(); },
+  mostrar: () => { V.mostrar = true; V.animar = true; pintar(); },
   acierto: x => { V = { p: null }; const si = x === 'si'; if (si) S.efecto('acierta'); hacer(E.acierto(P, si, ahora())); if (r().fase === 'fin' && !si) S.efecto(r().ganador === 'impostores' ? 'gana-impostor' : 'ganan-inocentes'); scrollTo(0, 0); },
   hist: (_, b) => { V.hist = !!b.dataset.v; V.borrar = false; pintar(); },
   borrarHist: () => { if (!V.borrar) { V.borrar = true; pintar(); return; } HIST.save([]); V.borrar = false; toast('Histórico borrado'); pintar(); },

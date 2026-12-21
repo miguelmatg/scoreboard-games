@@ -1,17 +1,28 @@
 /*
  * Reglas del Impostor, sin nada de interfaz, para poder probarlas con `npm test`.
  * Los jugadores se manejan por id; el orden de la lista es el orden de la mesa.
- * `azar` es una función como Math.random (se inyecta en los tests).
+ * `azar` es una función que da un número en [0, 1), como Math.random. Por defecto es `azarSeguro`, de
+ * aquí, que usa el generador criptográfico del navegador; los tests inyectan uno con semilla.
  */
 const ImpostorRules = (() => {
   const MIN_JUGADORES = 3;
   const maxImpostores = n => Math.max(1, n - 2);
 
+  /* Azar de verdad: crypto.getRandomValues (el mismo generador que usan las claves del navegador)
+     en vez de Math.random. Junta 53 bits en un número de [0, 1), así que al multiplicar por el
+     número de jugadores no queda sesgo apreciable (menos de una parte en mil billones). */
+  function azarSeguro() {
+    const c = globalThis.crypto;
+    if (!c?.getRandomValues) return Math.random();
+    const a = c.getRandomValues(new Uint32Array(2));
+    return (a[0] * 2 ** 21 + (a[1] >>> 11)) / 2 ** 53;
+  }
+
   /* Índice al azar entre 0 y n − 1. */
   const al = (n, azar) => Math.min(n - 1, Math.floor(azar() * n));
 
   /* Elige `n` impostores al azar y de forma uniforme (Fisher-Yates parcial). */
-  function repartir(ids, n, azar = Math.random) {
+  function repartir(ids, n, azar = azarSeguro) {
     if (ids.length < MIN_JUGADORES) throw new Error('Hacen falta al menos 3 jugadores');
     if (n < 1 || n > maxImpostores(ids.length)) throw new Error('Número de impostores no válido');
     const l = ids.slice();
@@ -22,13 +33,11 @@ const ImpostorRules = (() => {
     return l.slice(0, n);
   }
 
-  /* Orden de turnos de una vuelta: empieza un jugador al azar que no sea impostor ni esté
-     eliminado y sigue el orden de la mesa saltándose a los eliminados. */
-  function ordenTurnos(ids, impostores, eliminados = [], azar = Math.random) {
+  /* Orden de turnos de una vuelta: empieza cualquiera de los que siguen en juego, al azar
+     (impostores incluidos), y se sigue el orden de la mesa saltándose a los eliminados. */
+  function ordenTurnos(ids, impostores, eliminados = [], azar = azarSeguro) {
     const vivos = ids.filter(id => !eliminados.includes(id));
-    const candidatos = vivos.filter(id => !impostores.includes(id));
-    if (!candidatos.length) throw new Error('No queda ningún inocente');
-    const primero = candidatos[al(candidatos.length, azar)];
+    const primero = vivos[al(vivos.length, azar)];
     const k = vivos.indexOf(primero);
     return vivos.slice(k).concat(vivos.slice(0, k));
   }
@@ -76,7 +85,7 @@ const ImpostorRules = (() => {
     return { resultado: 'sigue', eliminados };
   }
 
-  return { MIN_JUGADORES, maxImpostores, repartir, ordenTurnos, votoValido, recuento, resolver };
+  return { MIN_JUGADORES, azarSeguro, maxImpostores, repartir, ordenTurnos, votoValido, recuento, resolver };
 })();
 
 if (typeof module !== 'undefined') module.exports = ImpostorRules;
