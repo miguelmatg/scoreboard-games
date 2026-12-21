@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.9.2](https://github.com/miguelmatg/scoreboard-games/compare/scoreboard-games-v1.9.1...scoreboard-games-v1.9.2) (2026-12-21)
+
+
+### Arreglos
+
+* **impostor:** sentido de la mesa, tu ficha, nombre en el cartel y jugar sin «Hecho» ([e12b0ba](https://github.com/miguelmatg/scoreboard-games/commit/e12b0ba33740895422a46f51919000eb920c02b3))
+
 ## [1.9.1](https://github.com/miguelmatg/scoreboard-games/compare/scoreboard-games-v1.9.0...scoreboard-games-v1.9.1) (2026-12-20)
 
 
