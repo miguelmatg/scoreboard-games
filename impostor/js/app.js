@@ -543,7 +543,7 @@ P_.ayuda = () => `${titulo('Cómo se juega')}
   <p>Todos reciben la misma <b>palabra secreta</b> menos el <b>impostor</b>, que solo sabe la categoría (y una pista, si está activada). Nadie sabe quién es.</p>
   <ol>
    <li><b>Reparto.</b> Cada uno mantiene pulsado para ver su ficha, en su móvil o pasándose uno.</li>
-   <li><b>Palabras.</b> Por turnos, en el sentido de la mesa, cada uno dice en voz alta una palabra relacionada con la secreta, sin repetir. Nunca empieza el impostor.</li>
+   <li><b>Palabras.</b> Por turnos, en el sentido de la mesa, cada uno dice en voz alta una palabra relacionada con la secreta, sin repetir. Quien empieza sale al azar entre todos, impostor incluido.</li>
    <li><b>Debate.</b> Discutid quién parece no saber de qué va la cosa.</li>
    <li><b>Votación.</b> Votad en secreto. El más votado queda acusado.</li>
   </ol>

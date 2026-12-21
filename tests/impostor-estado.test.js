@@ -194,7 +194,7 @@ test('adivinar en su turno o en cualquier momento; si falla, pierde', () => {
   P = E.empezarRonda(P, { fuente, azar: semilla(31) });
   const imp = P.ronda.impostores[0];
   for (const j of P.jugadores) P = E.visto(P, j.id, 0);
-  assert.equal(E.puedeAdivinar(P, imp), false); // nunca empieza el impostor
+  if (P.ronda.orden[0] !== imp) assert.equal(E.puedeAdivinar(P, imp), false); // aún no es su turno
   while (P.ronda.orden[P.ronda.turno] !== imp) P = E.hecho(P, 0);
   assert.equal(E.puedeAdivinar(P, imp), true);
   P = E.adivina(P, imp, 0);

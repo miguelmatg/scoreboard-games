@@ -43,11 +43,10 @@ test('repartir: mínimo 3 jugadores e impostores entre 1 y jugadores − 2', () 
   assert.deepEqual(R.repartir(['a', 'b', 'c'], 1, () => 0.99), ['c']);
 });
 
-test('ordenTurnos: nunca empieza un impostor y sigue la mesa', () => {
+test('ordenTurnos: empieza cualquiera y sigue la mesa', () => {
   const azar = semilla(5);
   for (let i = 0; i < 500; i++) {
     const imp = R.repartir(J, 2, azar), o = R.ordenTurnos(J, imp, [], azar);
-    assert.ok(!imp.includes(o[0]));
     assert.equal(o.length, J.length);
     const k = J.indexOf(o[0]);
     assert.deepEqual(o, J.slice(k).concat(J.slice(0, k)));
@@ -61,11 +60,21 @@ test('ordenTurnos: se salta a los eliminados', () => {
   assert.deepEqual(o2, ['e', 'a', 'c', 'd']);
 });
 
-test('ordenTurnos: el que empieza sale al azar entre los inocentes', () => {
+test('ordenTurnos: el que empieza sale al azar entre todos, impostores incluidos', () => {
   const azar = semilla(11), veces = {};
-  for (let i = 0; i < 9000; i++) { const p = R.ordenTurnos(J, ['a', 'b'], [], azar)[0]; veces[p] = (veces[p] || 0) + 1; }
-  assert.deepEqual(Object.keys(veces).sort(), ['c', 'd', 'e']);
-  for (const k in veces) assert.ok(Math.abs(veces[k] / 9000 - 1 / 3) < 0.02);
+  for (let i = 0; i < 10000; i++) { const p = R.ordenTurnos(J, ['a', 'b'], [], azar)[0]; veces[p] = (veces[p] || 0) + 1; }
+  assert.deepEqual(Object.keys(veces).sort(), J.slice().sort());
+  for (const k in veces) assert.ok(Math.abs(veces[k] / 10000 - 1 / J.length) < 0.02);
+});
+
+test('azarSeguro: números en [0, 1) y reparto uniforme del impostor', () => {
+  const veces = {};
+  for (let i = 0; i < 20000; i++) {
+    const x = R.azarSeguro();
+    assert.ok(x >= 0 && x < 1);
+    const imp = R.repartir(J, 1)[0]; veces[imp] = (veces[imp] || 0) + 1;
+  }
+  for (const k of J) assert.ok(Math.abs(veces[k] / 20000 - 1 / J.length) < 0.02, `${k}: ${veces[k]}`);
 });
 
 test('votoValido: no a sí mismo, ni a eliminados, ni si el votante está eliminado; abstenerse vale', () => {
