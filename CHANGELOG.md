@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.14.0](https://github.com/miguelmatg/scoreboard-games/compare/scoreboard-games-v1.13.0...scoreboard-games-v1.14.0) (2026-12-21)
+
+
+### Novedades
+
+* **bingo:** apuestas, cartones y ayuda por jugador desde el master, y cómo suena cada nombre ([1d7b598](https://github.com/miguelmatg/scoreboard-games/commit/1d7b5988bf5a02e77edfe07b5124894874fe18fe))
+* **bingo:** la voz no dice nombres, para poder grabarla entera ([2750f3c](https://github.com/miguelmatg/scoreboard-games/commit/2750f3cbc5eaf049346bda005cc1a1b2963893b2))
+
 ## [1.13.0](https://github.com/miguelmatg/scoreboard-games/compare/scoreboard-games-v1.12.0...scoreboard-games-v1.13.0) (2026-12-21)
 
 
