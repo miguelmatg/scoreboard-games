@@ -5,8 +5,8 @@
  *             las deja en su hueco del tablero y comprueba las líneas y los bingos número a número.
  *             Es quien manda y la guarda.
  *   movil     un jugador con su cartón (o varios). Se une con el QR o el código, marca y canta.
- *             Marca él siempre (si se le pasa una, se aguanta). Con la ayuda, que se activa en cada
- *             móvil, se le señalan en el cartón las que han salido y aún no ha marcado, y el botón de
+ *             Marca él siempre (si se le pasa una, se aguanta). Con la ayuda, que el master da a
+ *             cada jugador, se le señalan en el cartón las que han salido y aún no ha marcado, y el botón de
  *             cantar brilla cuando ya puede. Vale con números y con dibujos.
  *   inicio    aún no se ha elegido.
  * Lo que es cada pestaña va en sessionStorage (dos pestañas del mismo navegador no se pisan).
@@ -17,12 +17,13 @@
  * Guardado local:
  *   bingo-v1          la pantalla: { codigo, P (BingoRules), pausa }
  *   bingo-movil-v1    el móvil: { codigo, activo, marcas: { [idCarton]: [números] } }
- *   bingo-perfil      el jugador: { nombre, cartones, ayuda }
+ *   bingo-perfil      el jugador: { nombre, suena (cómo se pronuncia), cartones }
  *   bingo-dispositivo id fijo del móvil, para que la pantalla lo reconozca al volver
  *
  * Mensajes (dentro de la sala):
  *   móvil → pantalla   hola { nombre, cartones } · cantar { tipo: 'linea' | 'bingo' }
- *                      mando { a: 'empezar'|'pausa'|'seguir'|'sacarYa'|'otra'|'ajuste', k, v } (solo el master)
+ *                      mando { a: 'empezar'|'pausa'|'seguir'|'sacarYa'|'otra'|'ajuste'|'apuesta'|'jugador', k, v, d }
+ *                      (solo el master)
  *   pantalla → móvil   estado (BingoRules.paraMovil + codigo, canto, pausa) · resultado { tipo, ok, motivo }
  *                      anuncio { tipo, ok, nombres }
  */
@@ -49,8 +50,8 @@ let PANT = STORE.load();
 if (!PANT || PANT.P?.v !== 1) PANT = null;
 else if (PANT.P.master === undefined) PANT.P.master = Object.keys(PANT.P.jugadores)[0] ?? null;
 let M = MSTORE.load() || {};
-let PF = { nombre: '', cartones: 1, ayuda: false, ...PERFIL.load() };
-delete PF.auto; // el «marcar solo» de antes: ahora es `ayuda`, y empieza apagada
+let PF = { nombre: '', suena: '', cartones: 1, ...PERFIL.load() };
+delete PF.auto; delete PF.ayuda; // la ayuda ahora la da el master a cada uno
 
 let MODO = PESTANA.leer('bingo-modo');
 if (salaUrl) {
@@ -137,7 +138,7 @@ const PAN = (() => {
     } else if (m?.t === 'mando' && R.esMaster(P(), c.id)) mando(m);
   }
   /* Lo que el master hace desde su móvil: lo mismo que los botones de la pantalla. */
-  function mando({ a, k, v }) {
+  function mando({ a, k, v, d }) {
     const fase = P().fase;
     if (a === 'empezar' && fase === 'sala') empezar();
     else if (a === 'pausa' && fase === 'juego') pausar(true);
@@ -147,8 +148,11 @@ const PAN = (() => {
     else if (a === 'ajuste' && ['modo', 'linea', 'ritmo'].includes(k)) {
       const val = k === 'ritmo' ? (R.RITMOS.includes(+v) ? +v : null) : k === 'linea' ? !!v : R.MODOS.includes(v) ? v : null;
       if (val != null) ajuste(k, val);
-    }
+    } else if (a === 'apuesta' && ['on', 'nombre', 'icono', 'precio', 'linea'].includes(k)) apuesta(k, v);
+    else if (a === 'jugador' && ['pide', 'ayuda'].includes(k)) jugador(d, k, v);
   }
+  function apuesta(k, v) { poner(R.ajustar(P(), { apuesta: { [k]: k === 'on' ? !!v : v } })); pintar(); }
+  function jugador(d, k, v) { poner(R.ajustarJugador(P(), d, { [k]: k === 'ayuda' ? !!v : +v })); pintar(); }
   function enviarEstado(c) {
     sala?.enviar(c.id, { t: 'estado', ...R.paraMovil(P(), c.id), codigo: PANT.codigo, pausa: !!PANT.pausa, canto: V.canto ? { tipo: V.canto.tipo, nombre: V.canto.nombre } : null });
   }
@@ -175,7 +179,7 @@ const PAN = (() => {
     V.volando = n;
     poner(P2); pintar(); S.efecto('bola');
     if (P().bolsa.length === 5) toast('¡Quedan 5 bolas!');
-    await S.decir(F.voz(n, { dibujos: dib, entrada: R.entero(3) ? R.entero(F.ENTRADAS.length) : -1 }));
+    await S.decir(F.voz(n, { dibujos: dib }));
     await volarAlHueco(n, dib);
     V.volando = null; pintar();
     if (--hastaColetilla <= 0 && sigue()) {
@@ -213,22 +217,24 @@ const PAN = (() => {
       S.efecto('canto'); difundir();
       await espera(700);
       const frases = F.CANTAN[c.tipo], k = R.entero(frases.length);
-      await S.decir({ id: `canta-${c.tipo}-${k + 1}`, texto: frases[k], partes: [{ texto: frases[k], velocidad: 1.05, tono: 1.25 }] });
+      await S.decir({ id: `canta-${c.tipo}-${k + 1}`, texto: frases[k] });
       const res = R.cantar(P(), c.disp, c.tipo);
       if (res.motivo !== 'no-toca' && !res.repetido) await repasar(c, j);
       if (res.ok && !res.repetido) poner(res.P);
       V.canto = null;
       sala?.enviar(c.disp, { t: 'resultado', tipo: c.tipo, ok: res.ok, motivo: res.motivo || null });
-      const nombres = (c.tipo === 'bingo' ? P().bingos : P().lineas).map(x => P().jugadores[x.disp]?.nombre).filter(Boolean);
+      const ganan = (c.tipo === 'bingo' ? P().bingos : P().lineas).map(x => P().jugadores[x.disp]).filter(Boolean);
+      const nombres = ganan.map(x => x.nombre), suenan = ganan.map(x => x.suena || x.nombre);
       if (res.ok) {
         const cart = j.cartones.find(x => x.id === res.carton);
         const fila = c.tipo === 'linea' && cart ? R.lineas(cart, P().sacadas)[0] : -1;
-        anuncio(`<b class="an-g">¡${tipo}!</b><span class="an-t">${esc(j.nombre)}</span>${cart ? D.carton(cart, { vista: P().ajustes.modo, marcadas: new Set(P().sacadas), fila }) : ''}`, 'gana', true);
+        const gana = R.premio(P(), c.tipo), ap = P().ajustes.apuesta;
+        anuncio(`<b class="an-g">¡${tipo}!</b><span class="an-t">${esc(j.nombre)}</span>${gana != null ? `<span class="an-s an-premio">${iconoAp(ap)} Se lleva ${fmt(gana)} ${esc(ap.nombre)}</span>` : ''}${cart ? D.carton(cart, { vista: P().ajustes.modo, marcadas: new Set(P().sacadas), fila }) : ''}`, 'gana', true);
         S.efecto(c.tipo); confeti();
         (sala?.clientes() || []).forEach(x => sala.enviar(x.id, { t: 'anuncio', tipo: c.tipo, ok: true, nombres }));
         difundir();
-        const felicita = F.enhorabuena(c.tipo, nombres);
-        await S.decir({ texto: felicita, partes: [{ texto: felicita, velocidad: 1, tono: 1.25 }] });
+        const felicita = F.enhorabuena(c.tipo, suenan);
+        await S.decir({ texto: felicita });
         await espera(c.tipo === 'bingo' ? 4000 : 3500);
       } else {
         anuncio(`<span class="an-t">${esc(j.nombre)}…</span><b class="an-g">¡No vale!</b><span class="an-s">${res.motivo === 'no-toca' ? 'Ahora no se puede cantar eso' : 'Aún le falta alguno'}</span>`, 'novale');
@@ -291,7 +297,7 @@ const PAN = (() => {
   function nuevoCodigo() { PANT.codigo = Sala.nuevoCodigo(); guardar(); abrirSala(); pintar(); }
 
   return {
-    arrancar, empezar, otra, ajuste, quitar, hacerMaster, pausar, sacarYa, nuevoCodigo, conectados,
+    arrancar, empezar, otra, ajuste, apuesta, jugador, quitar, hacerMaster, pausar, sacarYa, nuevoCodigo, conectados,
     estado: () => estado, ocupado: () => ocupado || procesando, sacando: () => ocupado,
   };
 })();
@@ -305,7 +311,7 @@ const MOV = (() => {
     if (enl || !PF.nombre) return;
     enl = Sala.invitado({
       destino: idSala(M.codigo), id: DISP,
-      hola: () => ({ nombre: PF.nombre, cartones: PF.cartones }),
+      hola: () => ({ nombre: PF.nombre, suena: PF.suena, cartones: PF.cartones }),
       alEstado: e => { estado = e; pintarConex(); if (e === 'expulsado') { razon = 'expulsado'; pintar(); } },
       alMensaje: m => {
         if (m.t === 'estado') {
@@ -328,7 +334,7 @@ const MOV = (() => {
       },
     });
   }
-  const ayuda = () => !!PF.ayuda;
+  const ayuda = () => !!E?.yo?.ayuda;
   /* Ha salido bola. Sin ayuda no se avisa de nada: hay que estar atento. Con la ayuda (para los
      peques, o para quien quiera) suena un aviso si la tienes y se señala la casilla, pero la marca él. */
   function alSalirBola() {
@@ -402,9 +408,16 @@ function confeti() {
   setTimeout(() => caja.remove(), 5000);
 }
 
+/* Mientras alguien escribe o elige en un campo, no se repinta (se le cerraría el teclado o la
+   lista); se pinta en cuanto lo suelta. */
+let pintarLuego = false;
+const escribiendo = () => { const a = document.activeElement; return !!a && $('app').contains(a) && a.matches('input,textarea,select'); };
+$('app').addEventListener('focusout', () => setTimeout(() => { if (pintarLuego && !escribiendo()) { pintarLuego = false; pintar(); } }, 0));
 function pintar() {
   pintarCab();
   pintarConex();
+  if (escribiendo()) { pintarLuego = true; return; }
+  pintarLuego = false;
   const app = $('app');
   if (MODO === 'pantalla') pintarPantalla(app);
   else if (MODO === 'movil') app.innerHTML = vistaMovil();
@@ -467,6 +480,7 @@ function derechaHtml(P, dib) {
    <div class="tv-pie">
     <span class="et">Anteriores</span>
     <div class="anteriores">${ult.map(x => D.bola(x, { dibujo: dib })).join('') || '<span class="nota">—</span>'}</div>
+    ${(() => { const bt = R.bote(P), ap = P.ajustes.apuesta; return bt ? `<span class="bote">${iconoAp(ap)} Bote <b>${fmt(bt.total)} ${esc(ap.nombre)}</b></span>` : ''; })()}
     <span class="premios">${P.ajustes.linea ? `<span class="premio${P.lineas.length ? ' hecho' : ''}">Línea${P.lineas.length ? `: ${ganadores(P.lineas)}` : ''}</span>` : ''}<span class="premio${P.bingos.length ? ' hecho' : ''}">Bingo${P.bingos.length ? `: ${ganadores(P.bingos)}` : ''}</span></span>
    </div>
    <div class="mandos">
@@ -474,7 +488,7 @@ function derechaHtml(P, dib) {
     <button class="pri" data-a="${PANT.pausa ? 'seguir' : 'pausa'}">${PANT.pausa ? `${ICO.seguir} ${P.sacadas.length ? 'Seguir' : 'Empezar'}` : `${ICO.pausa} Pausa`}</button>
     <button class="sec" data-a="sacarYa" ${PAN.ocupado() ? 'disabled' : ''}>${ICO.sacar} Sacar ya</button>
     <label class="ritmo"><span>Cada bola</span><select data-ajuste="ritmo">${R.RITMOS.map(s => `<option value="${s}"${s === P.ajustes.ritmo ? ' selected' : ''}>${s} s</option>`).join('')}</select></label>`}
-    <span class="tv-qr" title="Escanea para unirte">${qr(enlace(PANT.codigo))}</span>
+    <span class="tv-qr" title="Escanea para unirte">${qr(enlace(PANT.codigo))}<b>${PANT.codigo}</b></span>
    </div>`;
 }
 
@@ -568,8 +582,8 @@ function salaPantalla(P) {
   </section>
   <section class="tarj sala-j">
    <h2 class="et">Jugadores (${js.length})</h2>
-   <ul class="jugadores">${js.map(([d, j]) => `<li class="${on.has(d) ? '' : 'off'}${P.master === d ? ' es-master' : ''}"><b>${esc(j.nombre)}${P.master === d ? ' <span class="rol">Master</span>' : ''}</b><small>${plural(j.pide || 1, 'cartón', 'cartones')}${on.has(d) ? '' : ' · sin conexión'}</small><span class="li-b">${P.master === d ? '' : `<button class="corona" data-a="master" data-d="${esc(d)}" aria-label="Hacer master a ${esc(j.nombre)}" title="Hacer master">${ICO.corona}</button>`}<button class="x" data-a="quitar" data-d="${esc(d)}" aria-label="Quitar a ${esc(j.nombre)}">×</button></span></li>`).join('') || '<li class="vacio">Aún no hay nadie. ¡Escanead el QR!</li>'}</ul>
-   <p class="nota">El <b>master</b> juega como los demás y, además, lleva la partida desde su móvil: ajustes, empezar, pausar… Así no hace falta tocar la tele. Es el primero que entra; toca la corona para cambiarlo.</p>
+   <ul class="jugadores">${js.map(([d, j]) => `<li class="${on.has(d) ? '' : 'off'}${P.master === d ? ' es-master' : ''}"><b>${esc(j.nombre)}${P.master === d ? ' <span class="rol">Master</span>' : ''}</b><small>${on.has(d) ? '' : 'Sin conexión'}</small>${ajustesJugador({ d, pide: j.pide, ayuda: j.ayuda })}<span class="li-b">${P.master === d ? '' : `<button class="corona" data-a="master" data-d="${esc(d)}" aria-label="Hacer master a ${esc(j.nombre)}" title="Hacer master">${ICO.corona}</button>`}<button class="x" data-a="quitar" data-d="${esc(d)}" aria-label="Quitar a ${esc(j.nombre)}">×</button></span></li>`).join('') || '<li class="vacio">Aún no hay nadie. ¡Escanead el QR!</li>'}</ul>
+   <p class="nota">El <b>master</b> juega como los demás y, además, lleva la partida desde su móvil: ajustes, cartones y ayudas de cada uno, empezar, pausar… Así no hace falta tocar la tele. Es el primero que entra; toca la corona para cambiarlo.</p>
    <h2 class="et">Ajustes</h2>
    <div class="modos" role="radiogroup" aria-label="Jugar con números o con dibujos">
     <button role="radio" aria-checked="${P.ajustes.modo === 'numeros'}" data-a="modo:numeros"><span class="vm">${[7, 22, 45].map(n => `<b>${n}</b>`).join('')}</span><b>Números</b><small>El bingo de siempre, del 1 al 90</small></button>
@@ -577,6 +591,7 @@ function salaPantalla(P) {
    </div>
    <div class="fila-aj"><span><b>Cantar línea</b><small>Además del bingo, gana quien completa una fila.</small></span><button class="intr" role="switch" aria-checked="${P.ajustes.linea}" data-a="linea" aria-label="Cantar línea"><i></i></button></div>
    <div class="fila-aj"><span><b>Tiempo de cada bola</b><small>Lo que tarda el gancho en sacarla y abrirla. Con niños, mejor con calma.</small></span><select data-ajuste="ritmo" aria-label="Tiempo de cada bola">${R.RITMOS.map(s => `<option value="${s}"${s === P.ajustes.ritmo ? ' selected' : ''}>${s} segundos</option>`).join('')}</select></div>
+   ${apuestaHtml(P.ajustes, R.bote(P))}
    <div class="pila">
     <button class="pri" data-a="empezar" ${js.length ? '' : 'disabled'}>Empezar</button>
     <button class="sec" data-a="probarVoz">${ICO.voz} Probar el sonido</button>
@@ -595,10 +610,11 @@ function vistaMovil() {
    <h1 class="tit">¡Estás dentro!</h1>
    <p class="sub">Esperando a que la pantalla empiece la partida.</p>
    ${Gancho.html({ quedan: 70, dibujos: E.ajustes.modo === 'dibujos' })}
-   <p class="nota">Juegas como <b>${esc(E.yo.nombre)}</b> · ${plural(E.yo.pide, 'cartón', 'cartones')} · Partida con ${E.ajustes.modo === 'dibujos' ? 'dibujos' : 'números'}</p>
+   <p class="nota">Juegas como <b>${esc(E.yo.nombre)}</b> · ${plural(E.yo.pide, 'cartón', 'cartones')}${E.yo.ayuda ? ' · con ayuda' : ''} · Partida con ${E.ajustes.modo === 'dibujos' ? 'dibujos' : 'números'}</p>
+   ${E.bote ? `<p class="nota bote-n">${iconoAp(E.ajustes.apuesta)} Pones <b>${fmt(E.bote.pone[DISP] ?? E.yo.pide * E.ajustes.apuesta.precio)} ${esc(E.ajustes.apuesta.nombre)}</b> · Bote ${fmt(E.bote.total)}</p>` : ''}
    <button class="sec ancho" data-a="editar">Cambiar</button>
    <p class="nota">En la partida: ${E.jugadores.map(esc).join(', ')}</p>
-   ${E.soyMaster ? '' : `<p class="nota">${E.master ? `El master es <b>${esc(E.master)}</b>: él elige las reglas y empieza.` : ''}</p>`}
+   ${E.soyMaster ? '' : `<p class="nota">${E.master ? `El master es <b>${esc(E.master)}</b>: él elige las reglas, tus cartones y la ayuda, y empieza.` : ''}</p>`}
   </section>`;
   const yo = E.yo, dib = E.ajustes.modo === 'dibujos', n = E.sacadas[E.sacadas.length - 1];
   const ay = MOV.ayuda(), tengo = ay && n != null && yo.cartones.some(c => R.casillas(c).includes(n));
@@ -616,6 +632,7 @@ function vistaMovil() {
   ${fin ? `<p class="aviso fin">¡Bingo de ${esc(E.bingos.map(x => x.nombre).join(' y '))}! ${E.soyMaster ? '' : 'Esperando otra partida…'}</p>` : ''}
   ${E.soyMaster ? masterJuego(E) : ''}
   <div class="cartones">${yo.cartones.map(c => D.carton(c, { vista: E.ajustes.modo, marcadas: MOV.marcadas(c.id), senal, ult: n, tocar: !fin, cabecera: `${esc(yo.nombre)} · Nº ${c.id}` })).join('')}</div>
+  ${E.bote ? `<p class="nota centro-t bote-n">${iconoAp(E.ajustes.apuesta)} Bote ${fmt(E.bote.total)} ${esc(E.ajustes.apuesta.nombre)}${E.ajustes.linea ? ` · línea ${fmt(E.bote.linea)} · bingo ${fmt(E.bote.bingo)}` : ''}</p>` : ''}
   <p class="nota centro-t">Toca ${dib ? 'los dibujos' : 'los números'} que salgan para marcarlos${ay ? ' (con ayuda: se señalan los que faltan)' : ''} · ${E.ajustes.linea ? (E.lineas.length ? `Línea: ${esc(E.lineas.map(x => x.nombre).join(' y '))}` : 'Se juega línea y bingo') : 'Se juega solo bingo'}</p>
   ${fin ? '' : `<div class="barra">
    ${lineaAbierta || (E.ajustes.linea && !E.lineas.length && !E.bingos.length)
@@ -637,27 +654,57 @@ function masterSala(E) {
    </div>
    <div class="fila-aj"><span><b>Cantar línea</b><small>Además del bingo.</small></span><button class="intr" role="switch" aria-checked="${a.linea}" data-a="mando:ajuste" data-k="linea" data-v="${a.linea ? '' : '1'}" aria-label="Cantar línea"><i></i></button></div>
    <div class="fila-aj"><span><b>Tiempo de cada bola</b><small>Lo que tarda el gancho en sacarla.</small></span>${selRitmo(a.ritmo, 'Tiempo de cada bola')}</div>
+   ${apuestaHtml(a, E.bote)}
+   <h3 class="et">Jugadores: cartones y ayuda</h3>
+   <ul class="mjug">${(E.detalle || []).map(j => `<li><b>${esc(j.nombre)}</b>${ajustesJugador(j)}</li>`).join('')}</ul>
    <button class="pri ancho" data-a="mando:empezar">Empezar la partida</button>
   </section>`;
 }
 function masterJuego(E) {
   if (E.fase === 'fin') return `<div class="master-b"><span class="rol">${ICO.corona} Master</span><button class="pri peq" data-a="mando:otra">Otra partida</button></div>`;
-  return `<div class="master-b"><span class="rol">${ICO.corona} Master</span>
-   <button class="sec peq" data-a="mando:${E.pausa ? 'seguir' : 'pausa'}">${E.pausa ? `${ICO.seguir} ${E.sacadas.length ? 'Seguir' : 'Empezar'}` : `${ICO.pausa} Pausa`}</button>
+  return `<div class="master-b"><div class="mb-f"><span class="rol">${ICO.corona} Master</span><button class="sec peq ayudas" data-a="verAyudas" aria-expanded="${!!V.verAyudas}">Ayudas de cada uno</button></div>
+   <div class="mb-f"><button class="sec peq" data-a="mando:${E.pausa ? 'seguir' : 'pausa'}">${E.pausa ? `${ICO.seguir} ${E.sacadas.length ? 'Seguir' : 'Empezar'}` : `${ICO.pausa} Pausa`}</button>
    <button class="sec peq" data-a="mando:sacarYa" aria-label="Sacar una bola ya">${ICO.sacar} Ya</button>
-   ${selRitmo(E.ajustes.ritmo, 'Tiempo de cada bola')}
+   ${selRitmo(E.ajustes.ritmo, 'Tiempo de cada bola')}</div>
+  </div>
+  ${V.verAyudas ? `<ul class="mjug tarj">${(E.detalle || []).map(j => `<li><b>${esc(j.nombre)}</b>${ajustesJugador(j, { soloAyuda: true })}</li>`).join('')}</ul>` : ''}`;
+}
+
+/* ---------- Piezas compartidas (pantalla y móvil del master) ---------- */
+const fmt = n => Number(n || 0).toLocaleString('es-ES', { maximumFractionDigits: 2 });
+const iconoAp = a => `<img class="ico-ap" src="apuestas/${a.icono}.svg" alt="" draggable="false">`;
+/* Cartones y ayuda de un jugador. Los cartones solo se cambian en la sala. */
+function ajustesJugador(j, { soloAyuda = false } = {}) {
+  const pide = j.pide || 1;
+  return `<span class="aj-j">
+   ${soloAyuda ? '' : `<span class="pasos" aria-label="Cartones"><button class="sec peq" data-jug="${esc(j.d)}" data-k="pide" data-v="${pide - 1}" aria-label="Menos cartones" ${pide <= 1 ? 'disabled' : ''}>−</button><b class="num" title="Cartones">${pide}</b><button class="sec peq" data-jug="${esc(j.d)}" data-k="pide" data-v="${pide + 1}" aria-label="Más cartones" ${pide >= R.MAX_CARTONES ? 'disabled' : ''}>+</button></span>`}
+   <button class="intr ayuda-s" role="switch" aria-checked="${!!j.ayuda}" data-jug="${esc(j.d)}" data-k="ayuda" data-v="${j.ayuda ? '' : '1'}" aria-label="Ayuda"><span>Ayuda</span><i></i></button>
+  </span>`;
+}
+/* La apuesta: qué se apuesta (con su icono), cuánto vale cada cartón y cómo se reparte. */
+function apuestaHtml(a, bote) {
+  const ap = a.apuesta;
+  return `<div class="apuesta">
+   <div class="fila-aj"><span><b>Apuesta</b><small>Cada cartón cuesta algo y el bote se lo llevan la línea y el bingo.</small></span><button class="intr" role="switch" aria-checked="${ap.on}" data-ap="on" data-apv="${ap.on ? '' : '1'}" aria-label="Apuesta"><i></i></button></div>
+   ${ap.on ? `
+   <label class="campo"><span>¿Qué se apuesta?</span><input data-ap-in="nombre" maxlength="16" value="${esc(ap.nombre)}" placeholder="euros, chuches, puntos…" autocomplete="off"></label>
+   <div class="iconos" role="radiogroup" aria-label="Icono de la apuesta">${R.ICONOS_APUESTA.map(i => `<button role="radio" aria-checked="${ap.icono === i}" data-ap="icono" data-apv="${i}" aria-label="${i}"><img src="apuestas/${i}.svg" alt="" draggable="false"></button>`).join('')}</div>
+   <div class="fila-aj"><span><b>Precio de cada cartón</b></span><span class="precio"><input data-ap-in="precio" inputmode="decimal" value="${fmt(ap.precio)}" aria-label="Precio de cada cartón" autocomplete="off"><small>${esc(ap.nombre)}</small></span></div>
+   ${a.linea ? `<div class="fila-aj"><span><b>Para la línea</b><small>Del bote. El resto, para el bingo.</small></span><select data-ap-sel="linea" aria-label="Parte del bote para la línea">${R.REPARTOS.map(r => `<option value="${r}"${r === ap.linea ? ' selected' : ''}>${r} %</option>`).join('')}</select></div>` : ''}
+   ${bote ? `<p class="nota bote-n">${iconoAp(ap)} Bote: <b>${fmt(bote.total)} ${esc(ap.nombre)}</b>${a.linea ? ` · línea ${fmt(bote.linea)} · bingo ${fmt(bote.bingo)}` : ''}</p>` : ''}` : ''}
   </div>`;
 }
 function perfilMovil() {
-  const p = V.perfil ||= { nombre: PF.nombre, cartones: PF.cartones, ayuda: PF.ayuda };
+  const p = V.perfil ||= { nombre: PF.nombre, suena: PF.suena, cartones: PF.cartones };
+  const dentro = !!MOV.E()?.yo;
   return `<section class="tarj">
   <h1 class="tit">${PF.nombre ? 'Tu cartón' : '¿Cómo te llamas?'}</h1>
   <label class="campo"><span>Nombre</span><input id="nm" maxlength="20" autocomplete="nickname" value="${esc(p.nombre)}" placeholder="Tu nombre"></label>
-  <div class="fila-aj"><span><b>Cartones</b><small>Más cartones, más fácil cantar (y más que mirar).</small></span>
+  <label class="campo"><span>Cómo suena tu nombre <small>(opcional)</small></span><span class="suena"><input id="sn" maxlength="30" autocomplete="off" value="${esc(p.suena)}" placeholder="Escríbelo como se dice: Míguel"><button type="button" class="sec peq" data-a="oirNombre" aria-label="Escuchar cómo suena">${ICO.voz}</button></span></label>
+  <p class="nota">Es lo que dirá la voz al felicitarte. Escríbelo como suena, con tildes si hace falta.</p>
+  ${dentro ? `<p class="nota">Tus cartones y la ayuda los decide el master.</p>` : `<div class="fila-aj"><span><b>Cartones</b><small>Los que pides. Luego el master puede cambiarlos.</small></span>
    <span class="pasos"><button class="sec peq" data-a="cartones:-1" aria-label="Menos cartones" ${p.cartones <= 1 ? 'disabled' : ''}>−</button><b class="num">${p.cartones}</b><button class="sec peq" data-a="cartones:1" aria-label="Más cartones" ${p.cartones >= R.MAX_CARTONES ? 'disabled' : ''}>+</button></span>
-  </div>
-  <p class="nota">Los cartones se reparten al empezar; si entras con la partida en marcha, se quedan los que te toquen.</p>
-  <div class="fila-aj"><span><b>Ayuda</b><small>Señala en el cartón lo que ha salido y aún no has marcado, y el botón brilla cuando puedes cantar. Marcas tú. Para los peques o para quien quiera.</small></span><button class="intr" role="switch" aria-checked="${!!p.ayuda}" data-a="ayudaPerfil" aria-label="Ayuda"><i></i></button></div>
+  </div>`}
   <button class="pri ancho" data-a="guardarPerfil">${PF.nombre ? 'Guardar' : 'Entrar en la partida'}</button>
  </section>`;
 }
@@ -690,12 +737,13 @@ const ACC = {
   probarVoz: () => { S.efecto('bola'); S.decir(F.voz(22, { dibujos: R.conDibujos(PANT.P) })); },
   modo: x => { S.efecto('toque'); PAN.ajuste('modo', x); },
   editar: () => { V.editar = true; V.perfil = null; pintar(); },
-  ayudaPerfil: () => { V.perfil.ayuda = !V.perfil.ayuda; S.efecto('toque'); pintar(); },
+  oirNombre: () => { const t = ($('sn')?.value || $('nm')?.value || '').trim(); if (t) S.decir({ texto: `¡Enhorabuena, ${t}!` }); },
+  verAyudas: () => { V.verAyudas = !V.verAyudas; pintar(); },
   cartones: x => { V.perfil.cartones = Math.max(1, Math.min(R.MAX_CARTONES, V.perfil.cartones + +x)); pintar(); },
   guardarPerfil: () => {
     const nombre = R.limpiarNombre($('nm')?.value || '');
     if (!$('nm')?.value.trim()) { toast('Escribe tu nombre'); $('nm')?.focus(); return; }
-    PF = { ...PF, ...V.perfil, nombre };
+    PF = { ...PF, ...V.perfil, nombre, suena: ($('sn')?.value || '').trim().slice(0, 30) };
     PERFIL.save(PF);
     V.editar = false; V.perfil = null;
     MOV.perfil();
@@ -716,26 +764,42 @@ $('app').addEventListener('click', e => {
     cas.setAttribute('aria-pressed', on);
     return;
   }
+  const jg = e.target.closest('[data-jug]');
+  if (jg && !jg.disabled) { S.efecto('toque'); cambiarJugador(jg.dataset.jug, jg.dataset.k, jg.dataset.v); return; }
+  const ap = e.target.closest('[data-ap]');
+  if (ap) { S.efecto('toque'); cambiarApuesta(ap.dataset.ap, ap.dataset.apv); return; }
   const b = e.target.closest('[data-a]');
   if (!b || b.disabled) return;
   const [a, x] = b.dataset.a.split(':');
   ACC[a]?.(x, b);
 });
+/* Lo mismo desde la pantalla o desde el móvil del master. */
+function cambiarJugador(d, k, v) {
+  if (MODO === 'pantalla') PAN.jugador(d, k, v);
+  else MOV.mando({ a: 'jugador', d, k, v });
+}
+function cambiarApuesta(k, v) {
+  if (MODO === 'pantalla') PAN.apuesta(k, v);
+  else MOV.mando({ a: 'apuesta', k, v });
+}
 $('app').addEventListener('change', e => {
   const t = e.target.closest('[data-ajuste]');
   if (t && MODO === 'pantalla') PAN.ajuste(t.dataset.ajuste, +t.value);
   const m = e.target.closest('[data-mando-ajuste]');
   if (m && MODO === 'movil') MOV.mando({ a: 'ajuste', k: m.dataset.mandoAjuste, v: +m.value });
+  const ai = e.target.closest('[data-ap-in], [data-ap-sel]');
+  if (ai) cambiarApuesta(ai.dataset.apIn || ai.dataset.apSel, ai.value);
 });
 $('app').addEventListener('input', e => {
   const t = e.target;
   if (t.id === 'codSala') { t.value = t.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6); V.cod = t.value; }
   if (t.id === 'nm' && V.perfil) V.perfil.nombre = t.value;
+  if (t.id === 'sn' && V.perfil) V.perfil.suena = t.value;
 });
 $('app').addEventListener('keydown', e => {
   if (e.key !== 'Enter') return;
   if (e.target.id === 'codSala') { e.preventDefault(); ACC.unirme(); }
-  if (e.target.id === 'nm') { e.preventDefault(); e.target.blur(); }
+  if (e.target.id === 'nm' || e.target.id === 'sn' || e.target.matches('[data-ap-in]')) { e.preventDefault(); e.target.blur(); }
 });
 /* Juego de tocar: nada de menús del sistema al mantener pulsado. */
 document.addEventListener('contextmenu', e => { if (!e.target.closest('input,textarea')) e.preventDefault(); });
@@ -771,8 +835,8 @@ function pintarMenu() {
       `<button data-m="codigo">Cambiar el código de la sala</button>`,
       PANT?.P.fase !== 'sala' ? `<button data-m="terminar" class="peligro">${terminar ? '¿Seguro? Toca otra vez' : 'Terminar esta partida'}</button>` : '',
       `<button data-m="dejar">Usar como móvil de jugador</button>`, salir],
-    movil: [deslizador('efectos', 'Efectos de sonido'), interruptorMenu('ayuda', PF.ayuda, 'Ayuda: señalar en el cartón lo que sale'), luzB,
-      PF.nombre ? `<button data-m="editar">Nombre y cartón</button>` : '', `<button data-m="salirPartida" class="peligro">Salir de la partida</button>`, salir],
+    movil: [deslizador('efectos', 'Efectos de sonido'), luzB,
+      PF.nombre ? `<button data-m="editar">Tu nombre</button>` : '', `<button data-m="salirPartida" class="peligro">Salir de la partida</button>`, salir],
     inicio: [deslizador('efectos', 'Efectos de sonido'), luzB, salir],
   };
   $('menuL').innerHTML = l[MODO].join('');
@@ -797,7 +861,6 @@ menu.addEventListener('click', e => {
   if (!b) return;
   const m = b.dataset.m;
   if (m === 'luz') { luz(!luzPedida).then(pintarMenu); return; }
-  if (m === 'ayuda') { PF.ayuda = !PF.ayuda; PERFIL.save(PF); pintarMenu(); pintar(); return; }
   if (m === 'terminar') { if (!terminar) { terminar = true; pintarMenu(); return; } menu.close(); PAN.otra(); toast('Partida terminada'); return; }
   menu.close();
   if (m === 'codigo') PAN.nuevoCodigo();

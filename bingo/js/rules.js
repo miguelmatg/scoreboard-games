@@ -14,11 +14,16 @@
  *
  * La partida (P) la guarda la pantalla, que es quien manda:
  *   { v, fase: 'sala'|'juego'|'fin', bolsa: [bolas que faltan, en orden], sacadas: [...],
- *     jugadores: { [disp]: { nombre, pide, cartones: [{ id, filas }] } },
+ *     jugadores: { [disp]: { nombre, suena, pide, ayuda, cartones: [{ id, filas }] } },
  *     lineas: [{ disp, carton, bola }], bingos: [...], ajustes: { modo, ritmo, linea },
  *     master: disp | null }
  * El master es un jugador más que además puede llevar la partida desde su móvil (ajustes, empezar,
  * pausar…), para que nadie tenga que tocar la tele. Es el primero que entra; la pantalla lo cambia.
+ * El master (o la pantalla) decide los cartones de cada uno y a quién se le da la ayuda.
+ * `suena` es cómo se pronuncia el nombre («Míguel»): lo escribe cada uno, para la voz.
+ *
+ * Apuesta (`ajustes.apuesta`): { on, nombre ('euros', 'chuches'…), icono, precio (por cartón),
+ * linea (% del bote para la línea; el resto, para el bingo) }. Si ganan varios, se reparte.
  * `bola` en lineas y bingos es cuántas bolas habían salido: si dos cantan con la misma, ganan los dos.
  */
 const BingoRules = (() => {
@@ -85,24 +90,45 @@ const BingoRules = (() => {
 
   /* ---------- Partida ---------- */
   const copia = x => JSON.parse(JSON.stringify(x));
-  const AJUSTES0 = { modo: 'numeros', ritmo: 8, linea: true };
+  const ICONOS_APUESTA = ['moneda', 'bolsa', 'billete', 'caramelo', 'piruleta', 'chocolate', 'galleta', 'estrella'];
+  const REPARTOS = [0, 20, 30, 40, 50]; // % del bote para la línea
+  const APUESTA0 = { on: false, nombre: 'euros', icono: 'moneda', precio: 1, linea: 30 };
+  const AJUSTES0 = { modo: 'numeros', ritmo: 8, linea: true, apuesta: APUESTA0 };
 
   function nueva({ ajustes, jugadores, master = null } = {}) {
-    const P = { v: 1, fase: 'sala', bolsa: [], sacadas: [], jugadores: {}, lineas: [], bingos: [], ajustes: { ...AJUSTES0, ...ajustes }, master: null };
-    for (const [disp, j] of Object.entries(jugadores || {})) P.jugadores[disp] = { nombre: j.nombre, pide: j.pide, cartones: [] };
+    const a = { ...AJUSTES0, ...ajustes };
+    a.apuesta = limpiarApuesta(a.apuesta);
+    const P = { v: 1, fase: 'sala', bolsa: [], sacadas: [], jugadores: {}, lineas: [], bingos: [], ajustes: a, master: null };
+    for (const [disp, j] of Object.entries(jugadores || {})) P.jugadores[disp] = { nombre: j.nombre, suena: j.suena || '', pide: j.pide, ayuda: !!j.ayuda, cartones: [] };
     P.master = master && P.jugadores[master] ? master : null;
     return P;
   }
   const limpiarNombre = n => String(n ?? '').replace(/\s+/g, ' ').trim().slice(0, 20) || 'Jugador';
+  const limpiarSuena = n => String(n ?? '').replace(/\s+/g, ' ').trim().slice(0, 30);
+  /* La apuesta, siempre con valores que valen (llega de un móvil). */
+  function limpiarApuesta(x = {}, base = APUESTA0) {
+    const a = { ...base, ...x };
+    const precio = Math.round(Number(String(a.precio).replace(',', '.')) * 100) / 100;
+    return {
+      on: !!a.on,
+      nombre: String(a.nombre ?? '').replace(/\s+/g, ' ').trim().slice(0, 16) || base.nombre,
+      icono: ICONOS_APUESTA.includes(a.icono) ? a.icono : base.icono,
+      precio: Number.isFinite(precio) && precio >= 0 ? Math.min(precio, 1000) : base.precio,
+      linea: REPARTOS.includes(+a.linea) ? +a.linea : base.linea,
+    };
+  }
   const cuantos = pide => Math.max(1, Math.min(MAX_CARTONES, Math.round(+pide) || 1));
 
   /* Entra (o vuelve) un móvil. En la sala solo se apunta; con la partida empezada recibe ya sus
      cartones. Si vuelve, conserva los suyos (puede cambiar de nombre, no de cartones). */
-  function unir(P, disp, { nombre, cartones: pide } = {}) {
+  function unir(P, disp, { nombre, suena, cartones: pide } = {}) {
     const P2 = copia(P);
-    const j = (P2.jugadores[disp] ||= { cartones: [] });
+    const nuevo = !P2.jugadores[disp];
+    const j = (P2.jugadores[disp] ||= { cartones: [], ayuda: false });
     j.nombre = limpiarNombre(nombre);
-    if (P2.fase === 'sala' || !j.cartones.length) j.pide = cuantos(pide);
+    j.suena = limpiarSuena(suena);
+    // Los cartones los pide al entrar; luego los decide el master.
+    if (nuevo || !j.pide) j.pide = cuantos(pide);
     if (P2.fase !== 'sala' && !j.cartones.length) j.cartones = repartir(P2, j.pide);
     if (!P2.master || !P2.jugadores[P2.master]) P2.master = disp;
     return P2;
@@ -112,6 +138,15 @@ const BingoRules = (() => {
     const P2 = copia(P);
     delete P2.jugadores[disp];
     if (P2.master === disp || !P2.jugadores[P2.master]) P2.master = Object.keys(P2.jugadores)[0] ?? null;
+    return P2;
+  }
+  /* El master (o la pantalla) cambia a un jugador: cuántos cartones (solo antes de empezar) y si
+     tiene la ayuda (cuando sea). */
+  function ajustarJugador(P, disp, { pide, ayuda } = {}) {
+    if (!P.jugadores[disp]) return P;
+    const P2 = copia(P), j = P2.jugadores[disp];
+    if (pide != null && P2.fase === 'sala') j.pide = cuantos(pide);
+    if (ayuda != null) j.ayuda = !!ayuda;
     return P2;
   }
   const hacerMaster = (P, disp) => (P.jugadores[disp] ? { ...copia(P), master: disp } : P);
@@ -144,6 +179,10 @@ const BingoRules = (() => {
   const ajustar = (P, cambios) => {
     const a = { ...P.ajustes, ...cambios };
     if (!MODOS.includes(a.modo) || (P.fase !== 'sala' && a.modo !== P.ajustes.modo)) a.modo = P.ajustes.modo;
+    if (!RITMOS.includes(+a.ritmo)) a.ritmo = P.ajustes.ritmo;
+    a.linea = P.fase === 'sala' ? !!a.linea : P.ajustes.linea;
+    // La apuesta solo se toca antes de empezar.
+    a.apuesta = P.fase === 'sala' ? limpiarApuesta(cambios.apuesta, limpiarApuesta(P.ajustes.apuesta)) : P.ajustes.apuesta;
     return { ...copia(P), ajustes: a };
   };
   const conDibujos = P => P.ajustes.modo === 'dibujos';
@@ -198,6 +237,26 @@ const BingoRules = (() => {
     return opciones.reduce((a, b) => (falta(b) < falta(a) ? b : a));
   }
 
+  /* ---------- Apuesta ---------- */
+  const cartonesDe = (P, j) => (P.fase === 'sala' ? cuantos(j.pide) : j.cartones.length);
+  /* Lo que pone cada uno y el bote. */
+  function bote(P) {
+    const a = P.ajustes.apuesta;
+    if (!a?.on) return null;
+    const pone = {};
+    let total = 0;
+    for (const [d, j] of Object.entries(P.jugadores)) { pone[d] = Math.round(cartonesDe(P, j) * a.precio * 100) / 100; total += pone[d]; }
+    total = Math.round(total * 100) / 100;
+    const linea = P.ajustes.linea ? Math.round(total * a.linea) / 100 : 0;
+    return { total, linea, bingo: Math.round((total - linea) * 100) / 100, pone };
+  }
+  /* Lo que se lleva cada ganador de línea o bingo (repartido si son varios). */
+  function premio(P, tipo) {
+    const b = bote(P), n = (tipo === 'bingo' ? P.bingos : P.lineas).length;
+    if (!b || !n) return null;
+    return Math.floor((b[tipo] / n) * 100) / 100;
+  }
+
   /* Quién podría cantar ya y no lo ha hecho (para avisar a quien juega con dibujos). */
   const puede = (P, disp) => {
     const j = P.jugadores[disp];
@@ -217,12 +276,15 @@ const BingoRules = (() => {
       bingos: P.bingos.map(x => ({ ...x, nombre: P.jugadores[x.disp]?.nombre ?? '?' })),
       jugadores: Object.values(P.jugadores).map(x => x.nombre),
       master: P.jugadores[P.master]?.nombre ?? null, soyMaster: esMaster(P, disp),
-      yo: j ? { nombre: j.nombre, pide: j.pide, cartones: j.cartones } : null,
+      yo: j ? { nombre: j.nombre, suena: j.suena, pide: j.pide, ayuda: !!j.ayuda, cartones: j.cartones } : null,
+      bote: bote(P), premio: { linea: premio(P, 'linea'), bingo: premio(P, 'bingo') },
+      // El master ve a todos para poder repartir cartones y ayudas.
+      detalle: esMaster(P, disp) ? Object.entries(P.jugadores).map(([d, x]) => ({ d, nombre: x.nombre, pide: x.pide, ayuda: !!x.ayuda, cartones: cartonesDe(P, x) })) : null,
     };
   }
 
   return {
-    MODOS, MAX_CARTONES, RITMOS, NUMEROS, entero, barajar, columna,
+    MODOS, MAX_CARTONES, RITMOS, NUMEROS, ICONOS_APUESTA, REPARTOS, limpiarApuesta, bote, premio, ajustarJugador, entero, barajar, columna,
     nuevoCarton, casillas, lineas, tieneLinea, tieneBingo, faltan,
     nueva, unir, quitar, hacerMaster, esMaster, empezar, otra, ajustar, conDibujos, sacar, actual, cantar, revisar, puede,
     lineaAbierta, lineaCantada, paraMovil, limpiarNombre,

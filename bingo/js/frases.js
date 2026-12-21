@@ -119,31 +119,15 @@ const BingoFrases = (() => {
 
   const mayus = s => s.charAt(0).toUpperCase() + s.slice(1);
   /* Lo que se canta al salir la bola. `id` es el audio pregrabado (voz/<id>.mp3). */
-  /*
-   * `partes` es lo mismo dicho a trozos con su entonación (velocidad y tono), para que la voz del
-   * navegador cante con gracia: la entrada tranquila, el número con emoción, las cifras despacio
-   * y el dicho con alegría. `entrada` (un índice de ENTRADAS, o -1 para ninguna) varía el arranque.
-   */
-  function voz(n, { dibujos = false, entrada = -1 } = {}) {
+  function voz(n, { dibujos = false } = {}) {
     const b = de(n);
-    const ent = ENTRADAS[entrada];
-    const partes = ent ? [{ texto: ent, velocidad: 1.02, tono: 1 }] : [];
-    if (dibujos) {
-      partes.push({ texto: `¡${mayus(b.dibujo)}!`, velocidad: 0.9, tono: 1.3 });
-      return { id: `d${n}`, texto: `¡${mayus(b.dibujo)}!`, partes };
-    }
-    const trozos = [`¡El ${letras(n)}!`];
-    partes.push({ texto: `¡El ${letras(n)}!`, velocidad: 0.9, tono: 1.25 });
-    if (n >= 10) {
-      trozos.push(`${mayus(CIFRA[Math.floor(n / 10)])}, ${CIFRA[n % 10]}.`);
-      partes.push({ texto: `${mayus(CIFRA[Math.floor(n / 10)])}… ${CIFRA[n % 10]}.`, velocidad: 0.8, tono: 1 });
-    }
-    const coletilla = b.apodo ? `${mayus(b.apodo)}.` : n % 11 === 0 ? 'Capicúa.' : '';
-    if (coletilla) { trozos.push(coletilla); partes.push({ texto: `¡${coletilla.slice(0, -1)}!`, velocidad: 1, tono: 1.35 }); }
-    return { id: `n${n}`, texto: trozos.join(' '), partes };
+    if (dibujos) return { id: `d${n}`, texto: `¡${mayus(b.dibujo)}!` };
+    const partes = [`¡El ${letras(n)}!`];
+    if (n >= 10) partes.push(`${mayus(CIFRA[Math.floor(n / 10)])}, ${CIFRA[n % 10]}.`);
+    if (b.apodo) partes.push(`${mayus(b.apodo)}.`);
+    else if (n % 11 === 0) partes.push('Capicúa.');
+    return { id: `n${n}`, texto: partes.join(' ') };
   }
-  /* Arranques para no cantar siempre igual. */
-  const ENTRADAS = ['Y ahora…', 'Atención…', 'Sale…', 'Vamos con…', 'Ojo, que sale…', 'Y la siguiente es…'];
   const CIFRA = ['cero', 'uno', 'dos', 'tres', 'cuatro', 'cinco', 'seis', 'siete', 'ocho', 'nueve'];
 
   /* Frases sueltas de la partida (voz/<id>.mp3). */
@@ -179,7 +163,13 @@ const BingoFrases = (() => {
     { id: 'c-arde', cuando: 'bingo', texto: '¡Esto está que arde! ¿Quién cantará bingo?' },
   ];
 
-  return { BOLAS, de, letras, voz, ENTRADAS, FRASES, CANTAN, enhorabuena, COLETILLAS };
+  /* Iconos para la apuesta (Fluent Emoji, en apuestas/<id>.svg): id → nombre del icono. */
+  const ICONOS_APUESTA = {
+    moneda: 'coin', bolsa: 'money-bag', billete: 'euro-banknote', caramelo: 'candy',
+    piruleta: 'lollipop', chocolate: 'chocolate-bar', galleta: 'cookie', estrella: 'glowing-star',
+  };
+
+  return { BOLAS, de, letras, voz, ICONOS_APUESTA, FRASES, CANTAN, enhorabuena, COLETILLAS };
 })();
 
 if (typeof module !== 'undefined') module.exports = BingoFrases;

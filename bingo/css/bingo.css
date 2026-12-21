@@ -278,8 +278,49 @@ body.es-pantalla main{max-width:none;padding:clamp(10px,2vmin,24px);height:calc(
 .jugadores li.es-master{background:#fff3c4}
 .master .tit-m{display:flex;align-items:center;gap:8px;font:400 24px var(--font-display);margin:0 0 6px}
 .master .tit-m svg{width:26px;height:26px}
-.master-b{display:flex;align-items:center;gap:6px;background:#fff3c4;border:3px solid var(--borde);border-radius:16px;padding:8px 10px;margin-bottom:12px;box-shadow:var(--sombra)}
+.master-b{display:grid;gap:8px;background:#fff3c4;border:3px solid var(--borde);border-radius:16px;padding:8px 10px;margin-bottom:12px;box-shadow:var(--sombra)}
 .master-b .peq{min-height:44px;font-size:15px;padding:6px 8px;gap:4px}
 .master-b .peq svg{width:18px;height:18px}
-.master-b select{min-height:44px;border:3px solid var(--borde);border-radius:12px;background:var(--card);font:700 15px var(--font-body);padding:0 6px;margin-inline-start:auto}
+.master-b select{min-height:44px;border:3px solid var(--borde);border-radius:12px;background:var(--card);font:700 15px var(--font-body);padding:0 6px}
+.master-b .ayudas{margin-inline-start:auto}
+.master-b .rol{flex:none}
+.master-b>.peq:not(.ayudas){flex:1}
 .modos button>b:only-of-type{margin-top:2px}
+/* ---------- Apuesta, cartones y ayuda por jugador ---------- */
+.tv-qr{display:grid;justify-items:center;gap:2px;line-height:1}
+.tv-qr b{font:400 clamp(12px,1.9vmin,22px)/1.1 var(--font-display);letter-spacing:.08em;padding-bottom:2px}
+.ico-ap{width:1.3em;height:1.3em;vertical-align:-.3em}
+.bote{display:inline-flex;align-items:center;gap:.6vmin;border:3px solid var(--borde);border-radius:99px;padding:.4vmin 1.6vmin;background:#fff3c4;font:800 clamp(14px,2vmin,22px) var(--font-body)}
+.an-premio{display:flex;align-items:center;gap:8px;color:var(--tinta)}
+.apuesta{border-top:2px solid var(--soft);margin-top:4px}
+.apuesta .campo{margin-top:10px}
+.iconos{display:grid;grid-template-columns:repeat(auto-fill,minmax(48px,1fr));max-width:520px;gap:6px;margin:10px 0 4px}
+.iconos button{aspect-ratio:1;border:2.5px solid var(--borde);border-radius:12px;background:var(--card);padding:5px;display:grid;place-items:center}
+.iconos button[aria-checked=true]{background:var(--menta-s);box-shadow:var(--sombra)}
+.iconos img{width:100%;height:100%}
+.precio{display:flex;align-items:center;gap:8px;flex:none}
+.precio input{width:5.5em;min-height:48px;border:3px solid var(--borde);border-radius:12px;padding:0 10px;font:700 18px var(--font-body);text-align:right;background:var(--card)}
+.precio small{font-weight:700;color:var(--mute);max-width:7em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bote-n{background:#fff3c4;border:2px solid var(--borde);border-radius:12px;padding:6px 10px;color:var(--tinta);display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:center}
+.aj-j{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.aj-j .pasos .peq{width:40px;min-height:40px}
+.aj-j .pasos b{font-size:22px}
+.ayuda-s{gap:6px;font-weight:800;font-size:14px;color:var(--mute)}
+.ayuda-s span{order:-1}
+.jugadores li{grid-template-columns:1fr auto}
+.jugadores li>b{grid-row:1;grid-column:1}
+.jugadores li>small{grid-row:2;grid-column:1}
+.jugadores li>.aj-j{grid-row:3;grid-column:1;margin-top:4px}
+.jugadores li .li-b{grid-row:1/4}
+.mjug{list-style:none;margin:0 0 12px;padding:0;display:grid;gap:8px}
+.mjug li{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;background:var(--rosa-s);border:2.5px solid var(--borde);border-radius:14px;padding:8px 10px}
+.mjug li>b{font:400 18px var(--font-display)}
+ul.mjug.tarj{padding:10px;background:var(--card)}
+.suena{display:flex;gap:8px}
+.suena input{flex:1;min-width:0}
+.suena .peq{width:56px;min-height:56px;padding:0}
+.campo small{font-weight:600;color:var(--mute)}
+.fila-aj>.intr,.fila-aj>select,.fila-aj>.precio{flex:none}
+.master-b .rol+.ayudas{order:0}
+.mb-f{display:flex;align-items:center;gap:8px}
+.mb-f>.peq:not(.ayudas){flex:1}

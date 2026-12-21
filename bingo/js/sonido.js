@@ -146,31 +146,25 @@ const Sonido = (() => {
   }
   if (sintesis) { elegirVoz(); sintesis.addEventListener?.('voiceschanged', elegirVoz); }
 
-  /* Dice los trozos seguidos, cada uno con su velocidad y su tono (la voz del navegador no
-     entiende SSML: así se le da expresividad). */
-  function porNavegador(partes) {
-    if (!sintesis || typeof SpeechSynthesisUtterance === 'undefined' || !partes.length) return Promise.resolve();
+  function porNavegador(texto) {
+    if (!sintesis || typeof SpeechSynthesisUtterance === 'undefined') return Promise.resolve();
     return new Promise(ok => {
-      const largo = partes.reduce((n, p) => n + p.texto.length, 0);
+      const u = new SpeechSynthesisUtterance(texto.replace(/…/g, '...'));
+      u.lang = vozElegida?.lang || 'es-ES';
+      if (vozElegida) u.voice = vozElegida;
+      u.rate = 0.98; u.pitch = 1.05; u.volume = Math.min(1, ganancia('voz'));
       // Si el navegador no avisa del final (pasa), no se queda colgado.
-      const plazo = setTimeout(ok, 1500 + largo * 110 + partes.length * 300);
+      const plazo = setTimeout(ok, 1500 + texto.length * 110);
+      u.onend = u.onerror = () => { clearTimeout(plazo); ok(); };
       sintesis.cancel();
-      partes.forEach((p, i) => {
-        const u = new SpeechSynthesisUtterance(p.texto.replace(/…/g, '...'));
-        u.lang = vozElegida?.lang || 'es-ES';
-        if (vozElegida) u.voice = vozElegida;
-        u.rate = 0.98 * (p.velocidad ?? 1); u.pitch = Math.min(2, 1.05 * (p.tono ?? 1)); u.volume = Math.min(1, ganancia('voz'));
-        if (i === partes.length - 1) u.onend = u.onerror = () => { clearTimeout(plazo); ok(); };
-        sintesis.speak(u);
-      });
+      sintesis.speak(u);
     });
   }
 
   /* Precarga las frases grabadas de una vez (para que la bola y su voz salgan juntas). */
   const precargar = ids => ids.forEach(id => { if (GRABADAS.has(id)) cargar(`voz/${id}.mp3`); });
 
-  /* `partes` (opcional): [{ texto, velocidad, tono }]. Si no hay audio grabado, se dice así. */
-  async function decir({ id, texto, partes }) {
+  async function decir({ id, texto }) {
     if (ajustes.voz <= 0) return;
     bajar(true);
     try {
@@ -180,7 +174,7 @@ const Sonido = (() => {
         const p = tocar(url, 'voz');
         if (p) { await p; return; }
       }
-      await porNavegador(partes?.length ? partes : [{ texto, tono: /¡/.test(texto) ? 1.12 : 1 }]);
+      await porNavegador(texto);
     } finally { bajar(false); }
   }
   const callar = () => sintesis?.cancel();

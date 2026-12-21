@@ -11,7 +11,7 @@ Bingo para jugar en casa. Una pantalla que veáis todos (la tele, un ordenador o
    - **Dibujos**: para los peques. Cada número tiene siempre el mismo dibujo (el 22 es el pato, el 5 el gato…), así que el cartón y las reglas son exactamente los mismos; solo que no se ve ningún número, ni en la tele, ni en los cartones, ni en la voz («¡El pato!»).
    También si se canta línea y el tiempo de cada bola (de 4 a 15 segundos): lo que dura la animación de sacarla.
 4. **Empezar**. El bombo es una máquina de gancho de feria: el gancho baja, coge una bola del montón, la suelta por la trampilla de «Premio» y la bola se abre. Con números, las bolas del montón son transparentes y sin color, y al abrirse sale la bola de color con el número, que solo se ve entonces; con dibujos, sale una figura sin forma de nada que da vueltas y se convierte en el dibujo. Se canta deletreando las cifras («¡El veintidós! Dos, dos. Los dos patitos») y la bola vuela a su hueco del tablero, una bandeja con 90 huecos. Cada pocas bolas la pantalla suelta una coletilla de sala de bingo («¡Seguimos jugando para línea!», «¡Atentos a sus cartones!»). Se puede pausar, seguir y sacar una bola ya.
-5. Cada uno marca tocando su cartón: si se te pasa una, te aguantas. Quien quiera puede activar la **Ayuda** en su móvil (al entrar o en el menú), con números o con dibujos: señala en el cartón lo que ha salido y aún no has marcado y el botón de cantar brilla cuando ya puedes, pero marcas tú.
+5. Cada uno marca tocando su cartón: si se te pasa una, te aguantas. El master puede dar la **Ayuda** a quien quiera, con números o con dibujos: señala en el cartón lo que ha salido y aún no has marcado y el botón de cantar brilla cuando ya puedes, pero marcas tú.
 6. **¡Línea!** (una fila entera) y **¡Bingo!** (el cartón entero) se cantan desde el móvil, con un solo botón: mientras se juega la línea solo está **¡Línea!**, y cuando alguien la canta pasa a **¡Bingo!**. La pantalla lo anuncia de varias formas («¡Han cantado línea!») y felicita al ganador por su nombre («¡Enhorabuena por su línea, Ana!»). La pantalla se para y repasa el cartón casilla a casilla, como en una sala: en la línea dice cada número; se para en el primero que no ha salido. Comprueba con las bolas que han salido (no con lo marcado) y lo anuncia con el cartón ganador. Si dos lo cantan con la misma bola, ganan los dos. Con el bingo se acaba la partida y se puede jugar otra con los mismos jugadores.
 
 ### Cartones
@@ -26,8 +26,11 @@ El orden de las bolas y los cartones salen del generador criptográfico del nave
 
 - La pantalla es quien manda: guarda la partida, saca las bolas y decide si una línea o un bingo valen. A cada móvil solo le cuenta sus cartones, nunca lo que va a salir.
 - Conexión con PeerJS (`assets/js/sala.js`), como el Impostor: latidos cada 3 s y, si un móvil se cae o se recarga, vuelve a entrar solo y conserva sus cartones y lo marcado. Si se recarga la pantalla, la partida sigue donde estaba (en pausa, hasta que se toque **Seguir**).
-- Quien llega con la partida empezada recibe sus cartones al momento.
-- **Master**: el primer móvil que entra es el master (la pantalla lo cambia con la corona). Juega como los demás y además lleva la partida desde su móvil: modo, línea, tiempo de cada bola, empezar, pausar, sacar ya y otra partida. Así la tele puede quedarse puesta sin que nadie la toque.
+- Quien llega con la partida empezada recibe sus cartones al momento. Al entrar cada uno pide cuántos cartones quiere; luego los decide el master y, con la partida empezada, ya no se cambian.
+- Cada uno puede escribir, además de su nombre, **cómo suena** («Míguel»): es lo que dice la voz al felicitarle.
+- **Apuesta** (opcional, en la sala): qué se apuesta (euros, chuches… lo que queráis) con un icono, el precio de cada cartón y qué parte del bote se lleva la línea; el resto, el bingo. Si ganan varios con la misma bola, se reparte. La pantalla y los móviles enseñan el bote, y al ganar, lo que se lleva.
+- Mientras escribes o eliges algo en un campo, la pantalla no se repinta: así no se cierra el teclado.
+- **Master**: el primer móvil que entra es el master (la pantalla lo cambia con la corona). Juega como los demás y además lleva la partida desde su móvil: modo, línea, tiempo de cada bola, apuesta, los cartones de cada uno (antes de empezar) y su ayuda, empezar, pausar, sacar ya y otra partida. Así la tele puede quedarse puesta sin que nadie la toque.
 - La pantalla se mantiene encendida (Menú → Mantener la pantalla encendida), en la pantalla y en los móviles.
 - En el menú de la pantalla: volumen de la voz, los efectos y la música, cambiar el código y terminar la partida. En el del móvil: efectos, nombre y cartones, y salir.
 
@@ -35,7 +38,6 @@ El orden de las bolas y los cartones salen del generador criptográfico del nave
 
 Cada bola se canta con su frase. Si la frase está grabada (`voz/<id>.mp3`, ver [voz/README.md](voz/README.md)) suena esa; si no, la dice la voz del navegador en español (se elige la más natural que haya: en Edge, las «Natural»; en Chrome, las de Google). Mientras habla, la música baja.
 
-Para que la voz del navegador cante con gracia, cada frase se dice a trozos con su entonación: a veces una entrada tranquila («Atención…», «Y ahora…»), el número con emoción, las cifras despacio y el dicho con alegría.
 
 ## Archivos
 
@@ -45,7 +47,8 @@ icon.svg                Icono en la home (la máquina de chicles)
 css/theme.css           Tema «máquina de chicles»: rosa chicle, menta y amarillo, Bungee y DM Sans (solo tokens)
 css/bingo.css           Componentes
 js/rules.js             Cartones, sorteo, línea y bingo, y lo que se cuenta a cada móvil (con tests)
-js/frases.js            Dibujo y frase típica de cada número, y las frases que se cantan (con tests)
+js/frases.js            Dibujo y frase típica de cada número, las frases que se cantan y los iconos de la apuesta (con tests)
+apuestas/<id>.svg       Iconos de la apuesta (Fluent Emoji Flat, MIT; los copia scripts/bingo/dibujos.mjs)
 js/sonido.js            Efectos, música y voz (grabada o del navegador)
 js/dibujar.js           Bolas, tablero de huecos, bola abierta (bola de color o dibujo) y cartones
 js/gancho.js            El bombo: la máquina de gancho de feria y su animación
