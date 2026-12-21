@@ -63,4 +63,5 @@ Guarda en `localStorage` la partida de la pantalla (`bingo-v1`), lo del móvil (
 
 - Dibujos: [Fluent Emoji](https://github.com/microsoft/fluentui-emoji) (estilo plano) de Microsoft, licencia MIT, copiados con `scripts/bingo/dibujos.mjs`.
 - Frases típicas del bingo: tradición popular, solo las que sirven para toda la familia.
+- Voz del bombo: generada con [ElevenLabs](https://elevenlabs.io/text-to-speech) (voz «Aaron Abad», modelo Eleven v4), ver `voz/README.md`.
 - Sonidos y música: sintetizados en `scripts/bingo/sonidos.py` (ver `sonidos/README.md`).
