@@ -1,32 +1,58 @@
 /*
- * Tema del Impostor: la rueda de reconocimiento de una comisaría.
- * Pared gris con rayas de altura, suelo oscuro, placas blancas con franja negra, el naranja
- * de los botones como luz de aviso y el rojo del sello. Letra de cartel (Anton) para
- * titulares y placas, y Barlow para el texto. Solo tokens: los componentes van en impostor.css.
- * Los colores de pared, rayas y suelo son los del kit de dibujos (scripts/arte/kit).
+ * Tema del Impostor: fiesta de cartón. Cada fase de la partida tiene su color de fondo (sala,
+ * fichas, palabras, debate, voto, revelación y final), con un punteado suave encima. Lo demás son
+ * tarjetas de cartulina con borde grueso de tinta y sombra desplazada, como piezas de un juego de
+ * mesa. Botones amarillos. Letra de cartel (Anton) para titulares y placas, Barlow para el texto.
+ * Solo tokens: los componentes van en impostor.css y el color de cada fase, abajo.
  */
 :root{
- --pared-fondo:light-dark(#e3e4df,#1d2023);
- --pared-raya:light-dark(#b4b6b0,#3c4146);  /* rayas suaves: que no distraigan */
- --pared-suelo:light-dark(#303439,#101215);
- --bg:light-dark(#ecece7,#121416);
- --card:light-dark(#fff,#24272a);
- --ink:light-dark(#141618,#eceee9);
- --mute:light-dark(#4e5550,#a3aaa5);
- --line:light-dark(#cfd0ca,#34383b);
- --soft:light-dark(#dfe0da,#2b2f32);
- --tinta:#141618;            /* franja de la placa y cabecera */
- --naranja:#ff5a1f;
+ --tinta:#1b1b1b;            /* bordes, sombras y franja de la placa */
+ --borde:var(--tinta);
+ --amarillo:#ffd23f;
  --sello:#e5361f;
  --verde:light-dark(#1f7a45,#4cc27f);
- --accent:var(--naranja);
- --on-accent:#170700;
+ --bg:light-dark(#fffaf0,#1e1b2b);
+ --card:light-dark(#fffaf0,#2c2840);
+ --ink:light-dark(#1b1b1b,#f6f2ff);
+ --mute:light-dark(#57524a,#b9b2d1);
+ --line:light-dark(#e6dccb,#433d5c);
+ --soft:light-dark(#f1e8d6,#38334f);
+ --accent:var(--amarillo);
+ --on-accent:#1b1b1b;
+ --resalte:light-dark(#5a3fd8,#c3b5ff);   /* texto destacado sobre cartulina */
  --ok:var(--verde);
  --bad:light-dark(#c42a1b,#ff7a64);
- --focus:var(--naranja);
+ --focus:#2f6be0;
  --font-body:"Barlow",system-ui,sans-serif;
  --font-display:"Anton","Barlow",Impact,sans-serif;
- --radius:10px;
- --radius-lg:14px;
- --shadow:0 10px 24px -12px rgb(0 0 0/.45);
+ --radius:14px;
+ --radius-lg:20px;
+ --sombra:4px 4px 0 var(--borde);
+ --sombra-g:6px 6px 0 var(--borde);
+ --shadow:var(--sombra-g);
+ /* Color de la fase (lo cambia cada pantalla) y el texto que va encima */
+ --fase:#12a594;
+ --sobre:#1b1b1b;
 }
+
+/* Una fase, un color. En modo oscuro, el mismo color más profundo y el texto siempre claro. */
+body{--fase:#12a594;--sobre:#1b1b1b}
+body[data-p=reparto]{--fase:#6a4ff0;--sobre:#fff}
+body[data-p=palabras]{--fase:#2f6be0;--sobre:#fff}
+body[data-p=debate]{--fase:#ff7a59;--sobre:#1b1b1b}
+body:is([data-p=votacion],[data-p=quien]){--fase:#f0567a;--sobre:#1b1b1b}
+body:is([data-p=revelacion],[data-p=oportunidad]){--fase:#2b2540;--sobre:#fff}
+body:is([data-p=fin],[data-p=stats]){--fase:#2fbf71;--sobre:#1b1b1b}
+@media (prefers-color-scheme:dark){
+ :root:not([data-theme=light]) body{--fase-o:color-mix(in srgb,var(--fase) 62%,#0d0b16);--sobre:#fff}
+}
+:root[data-theme=dark] body{--fase-o:color-mix(in srgb,var(--fase) 62%,#0d0b16);--sobre:#fff}
+
+body{
+/* La pared de la rueda toma un tono claro del color de la fase */
+ --pared-fondo:light-dark(color-mix(in srgb,var(--fase) 13%,#fff),color-mix(in srgb,var(--fase) 30%,#24202f));
+ --pared-raya:light-dark(color-mix(in srgb,var(--fase) 26%,#fff),color-mix(in srgb,var(--fase) 42%,#24202f));
+ --pared-suelo:light-dark(color-mix(in srgb,var(--fase) 40%,#fff),color-mix(in srgb,var(--fase) 25%,#111));
+}
+/* En la revelación (fondo casi negro) la pared va en lila claro para que destaque */
+body:is([data-p=revelacion],[data-p=oportunidad]){--pared-fondo:light-dark(#ece6ff,#3a3358);--pared-raya:light-dark(#d9d0fb,#4a4270);--pared-suelo:light-dark(#b9adf0,#221d36)}

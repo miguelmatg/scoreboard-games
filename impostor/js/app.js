@@ -549,6 +549,13 @@ P_.ayuda = () => `${titulo('Cómo se juega')}
   </div>${barra(boton('volver', 'Volver', 'sec'))}`;
 
 /* ---------- Pintar ---------- */
+/* Las cuatro fases de la ronda arriba: las hechas, la de ahora y las que faltan. */
+const FASES = ['reparto', 'palabras', 'debate', 'votacion'];
+function barraFases(p) {
+  const k = FASES.indexOf(p === 'quien' ? r()?.fase : p);
+  if (k < 0 || !r()) return '';
+  return `<div class="fases" role="img" aria-label="Fase ${k + 1} de 4">${FASES.map((_, i) => `<i class="${i < k ? 'ya' : i === k ? 'ahora' : ''}"></i>`).join('')}</div>`;
+}
 let reloj = null;
 const MUSICA = { inicio: 'sala', modo: 'sala', jugadores: 'sala', conexiones: 'sala', unirse: 'sala', mesa: 'sala', ayudaEspera: null, ayudaSala: 'sala', ficha: 'sala', ajustes: 'sala', ayuda: 'sala', reparto: 'sala', palabras: 'palabras', debate: 'debate', votacion: 'votacion', revelacion: null, oportunidad: null, quien: null, fin: 'final', stats: 'final' };
 /* Suena donde se ve la partida: en la pantalla de ayuda si la hay; si no, en el anfitrión. */
@@ -558,7 +565,7 @@ function pintar() {
   reloj?.parar(); reloj = null;
   const foco = document.activeElement?.id, val = foco && $(foco)?.value, x = document.querySelector('.rueda')?.scrollLeft;
   document.body.dataset.p = p;
-  $('app').innerHTML = P_[p]();
+  $('app').innerHTML = barraFases(p) + P_[p]();
   if (foco && $(foco) && typeof val === 'string') { const el = $(foco); el.value = val; el.focus(); }
   const rr = document.querySelector('.rueda');
   if (rr && x) rr.scrollLeft = x;
