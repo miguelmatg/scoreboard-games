@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.13.0](https://github.com/miguelmatg/scoreboard-games/compare/scoreboard-games-v1.12.0...scoreboard-games-v1.13.0) (2026-12-21)
+
+
+### Novedades
+
+* **bingo:** master en el móvil, ayuda opcional y bolas transparentes en el gancho ([f36e6cd](https://github.com/miguelmatg/scoreboard-games/commit/f36e6cd384cc5b9fa3f02be8173b76b24eae7925))
+* **bingo:** master en el móvil, ayuda opcional y bolas transparentes en el gancho ([c8993ae](https://github.com/miguelmatg/scoreboard-games/commit/c8993ae133ceaf881f703c06e3ee4ee72730e738))
+
 ## [1.12.0](https://github.com/miguelmatg/scoreboard-games/compare/scoreboard-games-v1.11.0...scoreboard-games-v1.12.0) (2026-12-21)
 
 
