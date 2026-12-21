@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.10.0](https://github.com/miguelmatg/scoreboard-games/compare/scoreboard-games-v1.9.2...scoreboard-games-v1.10.0) (2026-12-21)
+
+
+### Novedades
+
+* **impostor:** diseño «fiesta de cartón», un color por fase ([c9282e8](https://github.com/miguelmatg/scoreboard-games/commit/c9282e84b5c776dac9bc804299298c7e39ee1b19))
+
 ## [1.9.2](https://github.com/miguelmatg/scoreboard-games/compare/scoreboard-games-v1.9.1...scoreboard-games-v1.9.2) (2026-12-21)
 
 
