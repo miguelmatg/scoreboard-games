@@ -31,7 +31,7 @@ Las estadísticas (esta partida y todas las del móvil) cuentan rondas, victoria
 ```
 index.html              Página del juego
 icon.svg                Icono en la home (un sospechoso del kit)
-css/theme.css           Tema: pared de comisaría, Anton y Barlow (solo tokens)
+css/theme.css           Tema «fiesta de cartón»: un color por fase, Anton y Barlow (solo tokens)
 css/impostor.css        Componentes
 js/rules.js             Reparto, turnos, votos y resultado (con tests)
 js/estado.js            Máquina de estados de la partida (con tests)
