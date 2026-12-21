@@ -16,8 +16,7 @@ python3 -I scripts/bingo/sonidos.py bola bingo      # solo esos
 | `motor.mp3` | El carro del gancho se mueve. | 0,9 s |
 | `pinza.mp3` | La garra se cierra sobre la bola. | 0,25 s |
 | `cae.mp3` | La bola cae por la rampa hasta la trampilla. | 0,9 s |
-| `abre.mp3` | Se abre la bola (números). | 0,2 s |
-| `papel.mp3` | Se desdobla la papeleta. | 0,4 s |
+| `abre.mp3` | Se abre la bola transparente (números). | 0,2 s |
 | `magia.mp3` | La figura se convierte en el dibujo. | 1 s |
 | `bola.mp3` | Se ve la bola que ha salido. | 1,2 s |
 | `tic.mp3` | Comprobando: esa casilla ha salido. | 0,2 s |

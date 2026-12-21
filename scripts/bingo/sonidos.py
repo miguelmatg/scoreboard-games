@@ -170,16 +170,6 @@ def abre():
     return recortar(mezclar((0, pop, 1), (0, clac(0.5, 3000), 1)), 0.2, 0.05), -18
 
 
-def papel():
-    # La papeleta se desdobla: dos roces de papel.
-    partes = []
-    for a, d in ((0, 0.16), (0.2, 0.22)):
-        m = int(d * SR)
-        env = np.sin(np.linspace(0, np.pi, m)) ** 2
-        partes.append((a, filtro(ruido(m), 'bandpass', [2500, 9000]) * env * (0.6 + 0.4 * RNG.random(m)), 0.5))
-    return recortar(mezclar(*partes), 0.5, 0.05), -24
-
-
 def magia():
     # La figura se convierte en el dibujo: arpegio de glockenspiel con brillo.
     partes = [(i * 0.06, mazo(nota, 0.5, 0.5, 'glock'), 1) for i, nota in enumerate(['C6', 'E6', 'G6', 'C7', 'E7'])]
@@ -248,7 +238,7 @@ def musica_fin():
 
 
 EFECTOS = {f.__name__: f for f in (toque, marca, entra, bola, canto, linea, bingo, novale,
-                                     motor, pinza, cae, abre, papel, magia, tic, fallo)}
+                                     motor, pinza, cae, abre, magia, tic, fallo)}
 MUSICA = {'musica-sala': musica_sala, 'musica-juego': musica_juego, 'musica-fin': musica_fin}
 
 

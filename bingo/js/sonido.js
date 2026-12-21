@@ -4,7 +4,7 @@
  * sonidos/lista.js (SONIDOS_DISPONIBLES) y de voz/lista.js (VOZ_DISPONIBLES): solo se cargan los
  * archivos que ya existen.
  *
- *   Sonido.efecto('bola')       un efecto (toque, entra, motor, pinza, cae, abre, papel, magia, bola, marca, tic, fallo, canto, linea, bingo, novale)
+ *   Sonido.efecto('bola')       un efecto (toque, entra, motor, pinza, cae, abre, magia, bola, marca, tic, fallo, canto, linea, bingo, novale)
  *   Sonido.musica('juego')      música de fondo en bucle (sala, juego, fin) o null
  *   Sonido.decir({ id, texto }) canta una frase: voz/<id>.mp3 si está grabada, y si no, la voz
  *                               del navegador. Devuelve una promesa que se cumple al terminar.
@@ -37,7 +37,6 @@ const Sonido = (() => {
     pinza: () => b(1600, 40, 0.15, 'square'),
     cae: () => { b(200, 80, 0.2, 'sine'); setTimeout(() => b(1800, 30, 0.1), 140); },
     abre: () => b(900, 50, 0.15, 'sine'),
-    papel: () => b(3000, 60, 0.04, 'sawtooth'),
     magia: () => [1046, 1318, 1568, 2093].forEach((f, i) => setTimeout(() => b(f, 90, 0.12, 'triangle'), i * 60)),
     tic: () => b(1318, 60, 0.14, 'triangle'),
     fallo: () => b(160, 220, 0.18, 'sawtooth'),
@@ -147,25 +146,31 @@ const Sonido = (() => {
   }
   if (sintesis) { elegirVoz(); sintesis.addEventListener?.('voiceschanged', elegirVoz); }
 
-  function porNavegador(texto) {
-    if (!sintesis || typeof SpeechSynthesisUtterance === 'undefined') return Promise.resolve();
+  /* Dice los trozos seguidos, cada uno con su velocidad y su tono (la voz del navegador no
+     entiende SSML: así se le da expresividad). */
+  function porNavegador(partes) {
+    if (!sintesis || typeof SpeechSynthesisUtterance === 'undefined' || !partes.length) return Promise.resolve();
     return new Promise(ok => {
-      const u = new SpeechSynthesisUtterance(texto.replace(/…/g, '...'));
-      u.lang = vozElegida?.lang || 'es-ES';
-      if (vozElegida) u.voice = vozElegida;
-      u.rate = 0.98; u.pitch = 1.05; u.volume = Math.min(1, ganancia('voz'));
+      const largo = partes.reduce((n, p) => n + p.texto.length, 0);
       // Si el navegador no avisa del final (pasa), no se queda colgado.
-      const plazo = setTimeout(ok, 1500 + texto.length * 110);
-      u.onend = u.onerror = () => { clearTimeout(plazo); ok(); };
+      const plazo = setTimeout(ok, 1500 + largo * 110 + partes.length * 300);
       sintesis.cancel();
-      sintesis.speak(u);
+      partes.forEach((p, i) => {
+        const u = new SpeechSynthesisUtterance(p.texto.replace(/…/g, '...'));
+        u.lang = vozElegida?.lang || 'es-ES';
+        if (vozElegida) u.voice = vozElegida;
+        u.rate = 0.98 * (p.velocidad ?? 1); u.pitch = Math.min(2, 1.05 * (p.tono ?? 1)); u.volume = Math.min(1, ganancia('voz'));
+        if (i === partes.length - 1) u.onend = u.onerror = () => { clearTimeout(plazo); ok(); };
+        sintesis.speak(u);
+      });
     });
   }
 
   /* Precarga las frases grabadas de una vez (para que la bola y su voz salgan juntas). */
   const precargar = ids => ids.forEach(id => { if (GRABADAS.has(id)) cargar(`voz/${id}.mp3`); });
 
-  async function decir({ id, texto }) {
+  /* `partes` (opcional): [{ texto, velocidad, tono }]. Si no hay audio grabado, se dice así. */
+  async function decir({ id, texto, partes }) {
     if (ajustes.voz <= 0) return;
     bajar(true);
     try {
@@ -175,7 +180,7 @@ const Sonido = (() => {
         const p = tocar(url, 'voz');
         if (p) { await p; return; }
       }
-      await porNavegador(texto);
+      await porNavegador(partes?.length ? partes : [{ texto, tono: /¡/.test(texto) ? 1.12 : 1 }]);
     } finally { bajar(false); }
   }
   const callar = () => sintesis?.cancel();
