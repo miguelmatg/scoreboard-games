@@ -15,3 +15,9 @@ node scripts/bingo/textos-voz.mjs > textos.tsv     # id <TAB> texto, 203 frases 
 ```
 
 Para grabarlas, pasa esos textos a una voz de IA (texto a voz) en español de España, con tono de presentador de bingo alegre, y guarda cada una como `voz/<id>.mp3` (MP3 mono, 44,1 kHz). Después añade sus ids a `VOZ_DISPONIBLES` en `lista.js`.
+
+## Grabación actual
+
+Las 203 frases están grabadas con [ElevenLabs](https://elevenlabs.io/text-to-speech): voz «Aaron Abad» (castellano, narrador) y modelo Eleven v4. Se generaron en cinco tandas de unas 40 frases, separadas por un párrafo en blanco. Después cada tanda se cortó en frases por sus silencios y se ajustó a los textos de `textos-voz.mjs`. Son MP3 mono a 44,1 kHz y 64 kbps, sin los silencios del principio y del final.
+
+Están hechas con el plan gratuito, que es para uso no comercial y exige citar a ElevenLabs: el crédito aparece al final del menú del juego. Si cambia algún texto en `js/frases.js`, hay que volver a grabar esa frase con la misma voz, o quitar su id de `lista.js` para que la diga el navegador.
