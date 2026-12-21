@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#ffd3de">
+<title>Bingo</title>
+<meta name="description" content="Bingo para jugar en casa: una pantalla hace de bombo y canta las bolas, y cada uno juega con su cartón en el móvil, con números o con dibujos para los peques.">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=DM+Sans:opsz,wght@9..40,500;9..40,700;9..40,800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/css/base.css">
+<link rel="stylesheet" href="css/theme.css">
+<link rel="stylesheet" href="../assets/css/exit.css">
+<link rel="stylesheet" href="../assets/css/escaner.css">
+<link rel="stylesheet" href="css/bingo.css">
+</head>
+<body>
+<header class="cab">
+ <div class="cab-in">
+  <a class="cab-b" href="../" data-exit><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Juegos</a>
+  <span class="marca">Bingo</span>
+  <span id="cabInfo" class="cab-info"></span>
+  <button class="cab-b" id="menuBtn" aria-haspopup="dialog">Menú</button>
+ </div>
+</header>
+<div id="conex" class="conex hide" role="status"></div>
+<main id="app"></main>
+<div id="anuncio" class="anuncio hide" role="status" aria-live="assertive"></div>
+<div id="toast" class="hide" role="status"></div>
+
+<dialog id="menu" class="hoja" aria-labelledby="menuT">
+ <h2 id="menuT">Menú</h2>
+ <div class="hoja-l" id="menuL"></div>
+ <button class="sec" value="cerrar" data-cerrar>Cerrar</button>
+</dialog>
+
+<script src="../assets/js/core.js"></script>
+<script src="../assets/js/exit.js"></script>
+<script src="../assets/js/countdown.js"></script>
+<script src="../assets/vendor/peerjs.min.js"></script>
+<script src="../assets/vendor/qrcode-generator.js"></script>
+<script src="../assets/js/sala.js"></script>
+<script src="../assets/js/escaner.js"></script>
+<script src="sonidos/lista.js"></script>
+<script src="voz/lista.js"></script>
+<script src="js/frases.js"></script>
+<script src="js/rules.js"></script>
+<script src="js/sonido.js"></script>
+<script src="js/dibujar.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

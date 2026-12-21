@@ -8,6 +8,7 @@ Marcadores para juegos de mesa y de cartas, pensados para usarlos en el móvil d
 | --- | --- | --- |
 | Pili Pili | [`pili-pili/`](pili-pili/) | Configura la mesa (jugadores, orden, sentido de giro, límite de chilis) y guía cada ronda: misión, apuestas jugador a jugador y bazas una a una. Calcula los chilis, incluidas las misiones que los cambian (Descarte de pilis, Primera y última, Números malditos y Pareja). |
 | El Impostor | [`impostor/`](impostor/) | Juego de fiesta con un móvil o uno cada uno (QR o código) y pantalla de ayuda: cada uno hace su sospechoso, ve su papel, dice una palabra y vota en la rueda de reconocimiento. Con pista, varios impostores, última oportunidad, temporizadores y estadísticas. |
+| Bingo | [`bingo/`](bingo/) | Una pantalla (la tele o un ordenador) hace de bombo: saca las bolas con una máquina de chicles, las canta con voz y comprueba las líneas y los bingos. Cada uno juega en su móvil (QR o código) con 1 a 3 cartones de 90 bolas. Modo con números o con dibujos para los peques (el 22 es siempre el pato). |
 
 ## Estructura
 
@@ -38,7 +39,7 @@ pili-pili/              Un juego por carpeta, colgando de la raíz
   js/rules.js           Puntuación, sin interfaz (probada con tests)
   js/icons.js           Dibujos SVG
   js/app.js             Pantallas y navegación
-scripts/                Herramientas de desarrollo (no se publican): preparar la web, palabras y kit de dibujos del Impostor
+scripts/                Herramientas de desarrollo (no se publican): preparar la web, palabras y kit de dibujos del Impostor, y dibujos, sonidos y textos de voz del Bingo
 _plantilla/             Punto de partida para un juego nuevo (no se publica)
 tests/                  Tests de las reglas de cada juego (node --test)
 ```
@@ -55,6 +56,7 @@ La home y cada juego tienen su propio aspecto, pero comparten la misma base:
 - La home es una libreta de puntos: papel crema, tinta azul marino y palotes. Cada juego sale como la tapa de su caja con los colores del campo `theme` de `catalog.js`.
 - Pili Pili es una etiqueta de salsa picante: rojo chile, mostaza y crema, con Lilita One y Nunito. Los totales se calientan de mostaza a rojo según se acercan al límite de chilis.
 - El Impostor es una rueda de reconocimiento de comisaría: pared gris con rayas de altura, placas blancas con franja negra, naranja de aviso y el sello rojo, con Anton y Barlow.
+- El Bingo es una máquina de chicles retro: rosa chicle, tarjetas blancas de borde grueso, bolas de colores por decenas, menta para lo marcado y amarillo para los botones, con Bungee y DM Sans.
 
 ## Salir al menú
 
