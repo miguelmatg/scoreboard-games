@@ -74,7 +74,12 @@ const syncExit = SB.exitToMenu({
   status: () => `Bola ${PANT?.P.sacadas.length ?? 0} de 90`,
 });
 
-const qr = texto => { const q = qrcode(0, 'M'); q.addData(texto); q.make(); return q.createSvgTag({ cellSize: 4, margin: 2, scalable: true, alt: 'Código QR para unirse' }); };
+/* El QR se calcula una vez por código: generarlo cuesta, y la pantalla se repinta con cada bola. */
+const qrHechos = new Map();
+const qr = texto => {
+  if (!qrHechos.has(texto)) { const q = qrcode(0, 'M'); q.addData(texto); q.make(); qrHechos.set(texto, q.createSvgTag({ cellSize: 4, margin: 2, scalable: true, alt: 'Código QR para unirse' })); }
+  return qrHechos.get(texto);
+};
 const enlace = codigo => `${base}?sala=${codigo}`;
 const plural = (n, a, b) => `${n} ${n === 1 ? a : b}`;
 const mayus = s => s.charAt(0).toUpperCase() + s.slice(1);
@@ -112,7 +117,7 @@ const PAN = (() => {
     sala?.cerrar();
     sala = Sala.anfitrion({
       id: idSala(PANT.codigo),
-      alHola, alMensaje, alSalir: () => { pintarCab(); vigilarMaster(); if (P().fase === 'sala') pintar(); },
+      alHola, alMensaje, alSalir: c => { ausentes.set(c.id, Date.now()); vigilarMaster(); setTimeout(() => { pintarCab(); if (P().fase === 'sala') pintar(); difundir(); }, GRACIA + 100); },
       alEstado: (e, n) => {
         estado = e;
         // Código ocupado una y otra vez sin nadie dentro: mejor otro.
@@ -122,9 +127,14 @@ const PAN = (() => {
     });
   }
   const conectados = () => new Set((sala?.clientes() || []).map(c => c.id));
+  /* Para enseñar quién está: un móvil que se cae y vuelve en unos segundos (WebRTC lo hace a veces,
+     y más en algunas teles) no sale como «sin conexión» ni hace parpadear el contador. */
+  const GRACIA = 10000, ausentes = new Map();
+  const presentes = () => { const on = conectados(), ahora = Date.now(); ausentes.forEach((t, d) => { if (ahora - t < GRACIA) on.add(d); }); return on; };
 
   function alHola(c, h) {
     const nuevo = !P().jugadores[c.id];
+    ausentes.delete(c.id);
     const P2 = R.unir(P(), c.id, h || {});
     PANT.P = P2; guardar();
     if (nuevo) { S.efecto('entra'); toast(`${esc(P2.jugadores[c.id].nombre)} se ha unido`); }
@@ -157,8 +167,8 @@ const PAN = (() => {
     else if (a === 'terminar' && fase === 'juego') { otra(); toast('Partida terminada'); }
     else if (a === 'probarVoz') { S.efecto('bola'); S.decir(F.voz(22, { dibujos: R.conDibujos(P()) })); }
   }
-  /* Si el móvil del master se apaga o se va, a los 30 s pasa a otro que esté conectado, para que
-     siempre haya alguien que pueda llevar la partida. */
+  /* Si el móvil del master se apaga o se va y no vuelve en 60 s seguidos, pasa a otro que esté
+     conectado, para que siempre haya alguien que pueda llevar la partida. Si vuelve antes, no cambia. */
   let relevo = null;
   function vigilarMaster() {
     clearTimeout(relevo);
@@ -169,12 +179,12 @@ const PAN = (() => {
       if (m2 && on.has(m2)) return;
       const otro = Object.keys(P().jugadores).find(d => on.has(d));
       if (otro) { hacerMaster(otro); toast(`${esc(P().jugadores[otro].nombre)} es ahora el master`); }
-    }, 30000);
+    }, 60000);
   }
   function apuesta(k, v) { poner(R.ajustar(P(), { apuesta: { [k]: k === 'on' ? !!v : v } })); pintar(); }
   function jugador(d, k, v) { poner(R.ajustarJugador(P(), d, { [k]: k === 'ayuda' ? !!v : +v })); pintar(); }
   function enviarEstado(c) {
-    sala?.enviar(c.id, { t: 'estado', ...R.paraMovil(P(), c.id), codigo: PANT.codigo, pausa: !!PANT.pausa, canto: V.canto ? { tipo: V.canto.tipo, nombre: V.canto.nombre } : null, enLinea: R.esMaster(P(), c.id) ? [...conectados()] : null });
+    sala?.enviar(c.id, { t: 'estado', ...R.paraMovil(P(), c.id), codigo: PANT.codigo, pausa: !!PANT.pausa, canto: V.canto ? { tipo: V.canto.tipo, nombre: V.canto.nombre } : null, enLinea: R.esMaster(P(), c.id) ? [...presentes()] : null });
   }
   function difundir() { (sala?.clientes() || []).forEach(enviarEstado); }
 
@@ -286,7 +296,7 @@ const PAN = (() => {
       cel?.classList.add('mira');
       const nombre = dib ? mayus(F.de(n).dibujo) : `El ${n}`;
       $('revT').textContent = `${nombre}…`;
-      if (linea) await S.decir({ texto: dib ? F.de(n).dibujo : F.letras(n) });
+      if (linea) await S.decir(F.repaso(n, { dibujos: dib }));
       else await espera(paso);
       cel?.classList.remove('mira');
       cel?.classList.add(ok ? 'ok' : 'mal');
@@ -315,7 +325,7 @@ const PAN = (() => {
   function hacerMaster(disp) { poner(R.hacerMaster(P(), disp)); pintar(); }
 
   return {
-    arrancar, conectados,
+    arrancar, conectados, presentes,
     estado: () => estado, ocupado: () => ocupado || procesando, sacando: () => ocupado,
   };
 })();
@@ -402,7 +412,7 @@ function pintarConex() {
 function pintarCab() {
   const c = $('cabInfo');
   if (MODO === 'pantalla') {
-    const P = PANT.P, n = Object.keys(P.jugadores).length, on = PAN.conectados();
+    const P = PANT.P, n = Object.keys(P.jugadores).length, on = PAN.presentes();
     const conectados = Object.keys(P.jugadores).filter(d => on.has(d)).length;
     c.innerHTML = `<span class="chip">${plural(n, 'jugador', 'jugadores')}${n && conectados < n ? ` · ${conectados} conectados` : ''}</span><span class="cab-cod">Únete con el código <b>${PANT.codigo}</b></span>`;
   } else if (MODO === 'movil') {
@@ -478,13 +488,32 @@ function pintarPantalla(app) {
    <div id="maq" class="maq" data-modo="${P.ajustes.modo}">${Gancho.html({ quedan: P.bolsa.length, dibujos: dib })}<div id="bocadillo" class="bocadillo hide"></div></div>
    <div id="actual" class="actual"></div>
   </section>
-  <section class="tv-der" id="tvDer"></section>
+  <section class="tv-der" id="tvDer"><div id="tvTab" class="tv-tab"></div><div id="tvPie"></div></section>
  </div>`;
   }
   if (!PAN.sacando()) Gancho.rellenar($('maq'), P.bolsa.length);
-  if (!V.abriendo) $('actual').innerHTML = actualHtml(P, dib);
-  $('tvDer').innerHTML = derechaHtml(P, dib);
+  if (!V.abriendo) poner1($('actual'), actualHtml(P, dib));
+  const [tab, pie] = derechaHtml(P, dib);
+  if (poner1($('tvTab'), tab)) medirTablero();
+  poner1($('tvPie'), pie);
 }
+/* Cambia el HTML de una pieza solo si es distinto: cada repintado de la tele cuesta, y más en una
+   tele lenta. Devuelve true si lo ha cambiado. */
+function poner1(el, html) {
+  if (!el || el.__html === html) return false;
+  el.innerHTML = html; el.__html = html;
+  return true;
+}
+/* Lo que mide cada hueco del tablero (--hz), lo más grande que quepa en su casilla. Se mide en vez
+   de usar container queries, que los navegadores de muchas teles no entienden. */
+function medirTablero() {
+  const t = $('tvTab')?.querySelector('.tablero'), c = t?.querySelector('.tb');
+  if (!c) return;
+  const r = c.getBoundingClientRect(), hz = Math.max(12, Math.floor(Math.min(r.width, r.height) * 0.92));
+  if (t.__hz !== hz) { t.__hz = hz; t.style.setProperty('--hz', `${hz}px`); }
+}
+let medirLuego = 0;
+addEventListener('resize', () => { cancelAnimationFrame(medirLuego); medirLuego = requestAnimationFrame(medirTablero); });
 function actualHtml(P, dib) {
   const n = R.actual(P);
   if (n == null) return `<div class="espera"><b class="actual-n">¡Preparados!</b><span class="actual-a">El gancho va a por la primera bola</span></div>`;
@@ -495,18 +524,20 @@ function derechaHtml(P, dib) {
   const ult = P.sacadas.filter(x => x !== V.volando).slice(-6, -1).reverse();
   const ganadores = (l) => l.map(x => esc(P.jugadores[x.disp]?.nombre ?? '?')).join(' y ');
   const master = P.jugadores[P.master]?.nombre;
-  return `${D.tablero(P.sacadas, { dibujos: dib, fuera: V.volando })}
-   <div class="tv-pie">
-    <span class="et">Anteriores</span>
-    <div class="anteriores">${ult.map(x => D.bola(x, { dibujo: dib })).join('') || '<span class="nota">—</span>'}</div>
-    ${(() => { const bt = R.bote(P), ap = P.ajustes.apuesta; return bt ? `<span class="bote">${iconoAp(ap)} Bote <b>${fmt(bt.total)} ${esc(ap.nombre)}</b></span>` : ''; })()}
-    <span class="premios">${P.ajustes.linea ? `<span class="premio${P.lineas.length ? ' hecho' : ''}">Línea${P.lineas.length ? `: ${ganadores(P.lineas)}` : ''}</span>` : ''}<span class="premio${P.bingos.length ? ' hecho' : ''}">Bingo${P.bingos.length ? `: ${ganadores(P.bingos)}` : ''}</span></span>
-   </div>
-   <div class="mandos">
-    <span class="estado-tv">${fin ? '<b>Partida terminada</b><small>El master puede empezar otra</small>' : PANT.pausa ? `<b>${ICO.pausa} En pausa</b><small>El master la sigue desde su móvil</small>` : `<b>${P.sacadas.length} de 90</b><small>Una bola cada ${P.ajustes.ritmo} s</small>`}${master ? `<small>${ICO.corona} Master: ${esc(master)}</small>` : ''}</span>
+  return [D.tablero(P.sacadas, { dibujos: dib, fuera: V.volando }), `<div class="tv-pie">
+    <div class="pie-f">
+     <span class="et">Anteriores</span>
+     <div class="anteriores">${ult.map(x => D.bola(x, { dibujo: dib })).join('') || '<span class="nota">—</span>'}</div>
+     <span class="premios">${P.ajustes.linea ? `<span class="premio${P.lineas.length ? ' hecho' : ''}">Línea${P.lineas.length ? `: ${ganadores(P.lineas)}` : ''}</span>` : ''}<span class="premio${P.bingos.length ? ' hecho' : ''}">Bingo${P.bingos.length ? `: ${ganadores(P.bingos)}` : ''}</span></span>
+    </div>
+    <div class="pie-f estado-tv">
+     ${fin ? '<b>Partida terminada</b><small>El master puede empezar otra</small>' : PANT.pausa ? `<b>${ICO.pausa} En pausa</b><small>El master la sigue desde su móvil</small>` : `<b>${P.sacadas.length} de 90</b><small>Una bola cada ${P.ajustes.ritmo} s</small>`}
+     ${master ? `<small>${ICO.corona} Master: ${esc(master)}</small>` : ''}
+     ${(() => { const bt = R.bote(P), ap = P.ajustes.apuesta; return bt ? `<span class="bote">${iconoAp(ap)} Bote <b>${fmt(bt.total)} ${esc(ap.nombre)}</b></span>` : ''; })()}
+    </div>
     <span class="tv-qr" title="Escanea para unirte">${qr(enlace(PANT.codigo))}<b>${PANT.codigo}</b></span>
    </div>
-   ${sonidoHtml()}`;
+   ${sonidoHtml()}`];
 }
 
 /* La bola sale por la trampilla, cae delante de la máquina y se abre. Con números es una bola de
@@ -589,7 +620,7 @@ function bocadillo(texto) {
   b.classList.toggle('hide', !texto);
 }
 function salaPantalla(P) {
-  const js = Object.entries(P.jugadores), on = PAN.conectados(), a = P.ajustes, bt = R.bote(P);
+  const js = Object.entries(P.jugadores), on = PAN.presentes(), a = P.ajustes, bt = R.bote(P);
   return `<div class="tv tv-sala">
   <section class="tarj sala-qr">
    <h1 class="tit">¡A jugar!</h1>

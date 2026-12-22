@@ -128,6 +128,12 @@ const BingoFrases = (() => {
     else if (n % 11 === 0) partes.push('Capicúa.');
     return { id: `n${n}`, texto: partes.join(' ') };
   }
+  /* Lo que se dice al repasar un cartón, casilla a casilla: solo el número («¡El veintidós!»,
+     voz/r22.mp3, el principio de n22) o el dibujo (el mismo audio que al salir). */
+  function repaso(n, { dibujos = false } = {}) {
+    if (dibujos) return voz(n, { dibujos: true });
+    return { id: `r${n}`, texto: `¡El ${letras(n)}!` };
+  }
   const CIFRA = ['cero', 'uno', 'dos', 'tres', 'cuatro', 'cinco', 'seis', 'siete', 'ocho', 'nueve'];
 
   /* Frases sueltas de la partida (voz/<id>.mp3). */
@@ -166,7 +172,7 @@ const BingoFrases = (() => {
     piruleta: 'lollipop', chocolate: 'chocolate-bar', galleta: 'cookie', estrella: 'glowing-star',
   };
 
-  return { BOLAS, de, letras, voz, ICONOS_APUESTA, FRASES, CANTAN, COLETILLAS };
+  return { BOLAS, de, letras, voz, repaso, ICONOS_APUESTA, FRASES, CANTAN, COLETILLAS };
 })();
 
 if (typeof module !== 'undefined') module.exports = BingoFrases;

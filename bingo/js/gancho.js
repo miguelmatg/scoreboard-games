@@ -11,8 +11,8 @@
  *                                       en cada tramo: si da false antes de soltar la pieza, el gancho
  *                                       vuelve a su sitio y la promesa da false. Si la suelta, da true.
  *
- * Todo se anima con la Web Animations API sobre grupos del SVG, sin volver a pintar la máquina:
- * por eso la pantalla la conserva entre bola y bola.
+ * Todo se anima con la Web Animations API sobre capas (transform y opacity), sin volver a pintar la
+ * máquina: por eso la pantalla la conserva entre bola y bola.
  */
 const Gancho = (() => {
   const COLORES = ['#ff4d6d', '#2ec4a6', '#ffbe0b', '#3a86ff', '#8338ec', '#ff8c42', '#7cc243', '#4cc9f0', '#f72585'];
@@ -53,58 +53,72 @@ const Gancho = (() => {
   }
   const visibles = quedan => Math.max(0, Math.min(POS.length, quedan));
 
+  /* La máquina va en capas, cada una un SVG con el mismo viewBox (300 × 400) encima del anterior:
+     el fondo con el montón, las piezas que se mueven y el frente. Lo que se mueve (carro, péndulo,
+     cable, garra, sombra, palanca, la pieza que cae) va en su propio <div> y se anima con transform u
+     opacity, que el navegador mueve sin volver a pintar el montón de 90 bolas. Las bombillas son otra
+     capa encendida que parpadea con opacity. Así va fluido también en teles y ordenadores lentos. */
+  const capa = (cls, cont, extra = '') => `<div class="gc ${cls}"${extra}><svg viewBox="0 0 300 400" aria-hidden="true">${cont}</svg></div>`;
+  /* SVG translate(x, y) en unidades del viewBox → transform de CSS en % de la capa (300 × 400). */
+  const tr = (x, y) => `translate(${(x / 3).toFixed(3)}%,${(y / 4).toFixed(3)}%)`;
+  const BOMBILLAS = [...[36, 58, 242, 264].map((x, i) => [x, 31, 6, i % 4]),
+    ...Array.from({ length: 9 }, (_, i) => [[18, 80 + i * 34, 4, i % 3], [282, 80 + i * 34, 4, (i + 1) % 3]]).flat()];
+
   function html({ quedan = 90, dibujos = false } = {}) {
     const n = visibles(quedan);
     const monton = POS.map(([x, y], i) => `<g class="pz${i < n ? '' : ' fuera'}" data-i="${i}" transform="translate(${x.toFixed(1)} ${y.toFixed(1)})"><g class="pz-in">${pieza(i, dibujos)}</g></g>`).join('');
-    const bombilla = (x, y, r, d) => `<circle class="bombilla" style="--d:${d}s" cx="${x}" cy="${y}" r="${r}" fill="#fff6d6" stroke="${TINTA}" stroke-width="${r > 5 ? 2.5 : 2}"/>`;
-    const bombillas = [36, 58, 242, 264].map((x, i) => bombilla(x, 31, 6, i * 0.25)).join('')
-      + Array.from({ length: 9 }, (_, i) => bombilla(18, 80 + i * 34, 4, (i % 3) * 0.33) + bombilla(282, 80 + i * 34, 4, ((i + 1) % 3) * 0.33)).join('');
+    const bombilla = ([x, y, r], fill) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${fill}" stroke="${TINTA}" stroke-width="${r > 5 ? 2.5 : 2}"/>`;
+    const encendidas = g => BOMBILLAS.filter(b => b[3] === g).map(b => bombilla(b, '#ffbe0b')).join('');
     const garra = lado => `<g transform="translate(${lado * 7} 20)"><g class="${lado < 0 ? 'dl' : 'dr'}"><path d="M0 0C${lado * 9} 4 ${lado * 15} 12 ${lado * 13} 22L${lado * 5} 31C${lado * 3} 32 ${lado * 2} 30 ${lado * 3} 28L${lado * 8} 21C${lado * 9} 14 ${lado * 5} 8 0 6Z" fill="url(#g-metal)" stroke="${TINTA}" stroke-width="2.4" stroke-linejoin="round"/></g></g>`;
-    return `<div class="gancho" data-dibujos="${dibujos ? 1 : 0}">
- <svg viewBox="0 0 300 400" aria-hidden="true">
-  <defs>
+    const defs = `<defs>
    <linearGradient id="g-metal" x1="0" x2="1"><stop offset="0" stop-color="#f4f7fa"/><stop offset=".55" stop-color="#b9c3cc"/><stop offset="1" stop-color="#7d8994"/></linearGradient>
    <radialGradient id="g-cristal" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#ffffff"/><stop offset=".7" stop-color="#e8f3fa"/><stop offset="1" stop-color="#c9dce8"/></radialGradient>
    <linearGradient id="g-vidrio" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e9f8ff"/><stop offset="1" stop-color="#cfeaf7"/></linearGradient>
-  </defs>
+  </defs>`;
+    const fondo = `${defs}
   <rect x="10" y="48" width="280" height="346" rx="16" fill="#ff4d6d" stroke="${TINTA}" stroke-width="6"/>
   <rect x="18" y="8" width="264" height="46" rx="12" fill="#ffbe0b" stroke="${TINTA}" stroke-width="6"/>
-  ${bombillas}
+  ${BOMBILLAS.map(b => bombilla(b, '#fff6d6')).join('')}
   <text x="150" y="43" text-anchor="middle" font-family="Bungee, Impact, sans-serif" font-size="30" fill="${TINTA}">BINGO</text>
   <rect x="26" y="64" width="248" height="212" rx="8" fill="url(#g-vidrio)" stroke="${TINTA}" stroke-width="5"/>
-  <rect x="29" y="266" width="187" height="8" fill="#ffd3de"/>
-  <g class="carro-sombra" style="transform:translateX(${CASA}px)"><ellipse class="sombra" cx="0" cy="268" rx="16" ry="3" fill="${TINTA}" opacity=".18"/></g>
-  <g class="monton">${monton}</g>
+  <rect x="29" y="266" width="187" height="8" fill="#ffd3de"/>`;
+    const monton2 = `<g class="monton">${monton}</g>
   <path d="M214 275V196H272" fill="none" stroke="${TINTA}" stroke-width="4"/>
-  <rect x="30" y="70" width="240" height="7" rx="3" fill="url(#g-metal)" stroke="${TINTA}" stroke-width="2"/>
-  <g class="carro" style="transform:translateX(${CASA}px)">
-   <g transform="translate(0 ${PIVOTE})"><g class="pendulo">
-    <rect class="cable" x="-1.5" y="0" width="3" height="12" fill="${TINTA}"/>
-    <g class="baja">
-     <g class="llevada" transform="translate(0 ${AGARRE - PIVOTE})"><g class="llevada-in"></g></g>
-     ${garra(-1)}${garra(1)}
-     <path d="M0 22V46" stroke="#7d8994" stroke-width="4" stroke-linecap="round"/>
-     <rect x="-12" y="10" width="24" height="14" rx="6" fill="url(#g-metal)" stroke="${TINTA}" stroke-width="3"/>
-     <circle cx="0" cy="17" r="3" fill="${TINTA}"/>
-    </g>
-   </g></g>
-   <rect x="-18" y="63" width="36" height="17" rx="5" fill="#ffbe0b" stroke="${TINTA}" stroke-width="3"/>
-   <circle cx="-9" cy="71.5" r="2.5" fill="${TINTA}"/><circle cx="9" cy="71.5" r="2.5" fill="${TINTA}"/>
-  </g>
-  <g class="cae"><g class="cae-in"></g></g>
+  <rect x="30" y="70" width="240" height="7" rx="3" fill="url(#g-metal)" stroke="${TINTA}" stroke-width="2"/>`;
+    const frente = `
   <rect x="216" y="198" width="56" height="77" fill="#ffd3de" opacity=".92" stroke="${TINTA}" stroke-width="3"/>
   <path d="M244 214v30m-9-9 9 9 9-9" fill="none" stroke="${TINTA}" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" opacity=".5"/>
   <path d="M60 98Q74 80 98 76M48 118Q52 108 58 102" stroke="#fff" stroke-width="7" stroke-linecap="round" fill="none" opacity=".9"/>
   <rect x="26" y="64" width="248" height="212" rx="8" fill="none" stroke="${TINTA}" stroke-width="5"/>
   <rect x="26" y="286" width="160" height="42" rx="8" fill="${TINTA}"/>
-  <g transform="translate(66 318)"><g class="palanca"><path d="M0 0V-20" stroke="#b9c3cc" stroke-width="5" stroke-linecap="round"/><circle cx="0" cy="-22" r="9" fill="#ff4d6d" stroke="#fff" stroke-width="2.5"/></g></g>
   <g class="boton"><circle cx="112" cy="307" r="10" fill="#ffbe0b" stroke="#fff" stroke-width="2.5"/></g>
   <rect x="144" y="295" width="24" height="24" rx="4" fill="#5e4b52"/><rect x="154" y="300" width="4" height="14" rx="2" fill="${TINTA}"/>
   <text x="236" y="317" text-anchor="middle" font-family="Bungee, Impact, sans-serif" font-size="13" fill="#fff">PREMIO</text>
   <rect x="200" y="324" width="72" height="56" rx="10" fill="${TINTA}"/>
   <rect class="trampilla" x="206" y="330" width="60" height="44" rx="7" fill="#5e4b52"/>
-  <path d="M40 348h130M40 364h130" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-dasharray="1 14" opacity=".7"/>
- </svg>
+  <path d="M40 348h130M40 364h130" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-dasharray="1 14" opacity=".7"/>`;
+    const casa = ` style="transform:${tr(CASA, 0)}"`;
+    return `<div class="gancho" data-dibujos="${dibujos ? 1 : 0}">
+ ${capa('g-fondo', fondo)}
+ ${[0, 1, 2, 3].map(g => capa('g-luz', encendidas(g), ` style="--d:${g * 0.25}s"`)).join('')}
+ <div class="gc g-sombra"${casa}><div class="gc g-sombra-in"><svg viewBox="0 0 300 400" aria-hidden="true"><ellipse cx="0" cy="268" rx="16" ry="3" fill="${TINTA}"/></svg></div></div>
+ ${capa('g-monton', monton2)}
+ <div class="gc g-carro"${casa}>
+  <div class="gc g-pendulo">
+   ${capa('g-cable', `<rect x="-1.5" y="${PIVOTE}" width="3" height="12" fill="${TINTA}"/>`)}
+   ${capa('g-baja', `<g transform="translate(0 ${PIVOTE})">
+     <g class="llevada" transform="translate(0 ${AGARRE - PIVOTE})"><g class="llevada-in"></g></g>
+     ${garra(-1)}${garra(1)}
+     <path d="M0 22V46" stroke="#7d8994" stroke-width="4" stroke-linecap="round"/>
+     <rect x="-12" y="10" width="24" height="14" rx="6" fill="url(#g-metal)" stroke="${TINTA}" stroke-width="3"/>
+     <circle cx="0" cy="17" r="3" fill="${TINTA}"/></g>`)}
+  </div>
+  ${capa('g-cuerpo', `<rect x="-18" y="63" width="36" height="17" rx="5" fill="#ffbe0b" stroke="${TINTA}" stroke-width="3"/>
+   <circle cx="-9" cy="71.5" r="2.5" fill="${TINTA}"/><circle cx="9" cy="71.5" r="2.5" fill="${TINTA}"/>`)}
+ </div>
+ ${capa('g-cae', '<g class="cae-in"></g>')}
+ ${capa('g-frente', frente)}
+ ${capa('g-palanca', `<path d="M66 318V298" stroke="#b9c3cc" stroke-width="5" stroke-linecap="round"/><circle cx="66" cy="296" r="9" fill="#ff4d6d" stroke="#fff" stroke-width="2.5"/>`)}
 </div>`;
   }
 
@@ -114,33 +128,33 @@ const Gancho = (() => {
   }
 
   async function sacar(el, { ms = 6000, vale = () => true, sonido = () => {} } = {}) {
-    const svg = el.querySelector('svg');
-    if (!svg) return true;
-    const $ = s => svg.querySelector(s);
-    const carro = $('.carro'), sombraX = $('.carro-sombra'), sombra = $('.sombra'), pendulo = $('.pendulo'), baja = $('.baja'), cable = $('.cable');
-    const dl = $('.dl'), dr = $('.dr'), palanca = $('.palanca'), boton = $('.boton');
-    const llevada = $('.llevada-in'), cae = $('.cae'), caeIn = $('.cae-in'), trampilla = $('.trampilla');
+    const g = el.querySelector('.gancho');
+    if (!g || !g.querySelector('.g-carro')) return true;
+    const $ = s => g.querySelector(s);
+    const carro = $('.g-carro'), sombraX = $('.g-sombra'), sombra = $('.g-sombra-in'), pendulo = $('.g-pendulo'), baja = $('.g-baja'), cable = $('.g-cable');
+    const dl = $('.dl'), dr = $('.dr'), palanca = $('.g-palanca'), boton = $('.boton');
+    const llevada = $('.llevada-in'), cae = $('.g-cae'), caeIn = $('.cae-in'), trampilla = $('.trampilla');
     // La de más arriba del montón: así, con cada bola, queda justo una menos.
-    const libres = [...svg.querySelectorAll('.pz:not(.fuera)')];
+    const libres = [...g.querySelectorAll('.pz:not(.fuera)')];
     const elegida = libres[libres.length - 1] || null;
     const [x, y] = elegida ? POS[+elegida.dataset.i] : [120, 258];
     const d = y - AGARRE;
     const anims = [];
     const an = (nodo, kf, dur, easing = 'ease-in-out') => { const a = nodo.animate(kf, { duration: Math.max(1, dur), easing, fill: 'forwards' }); anims.push(a); return a.finished; };
-    const limpiar = () => { anims.forEach(a => a.cancel()); llevada.innerHTML = ''; caeIn.innerHTML = ''; };
+    const limpiar = () => { anims.forEach(a => a.cancel()); llevada.innerHTML = ''; caeIn.innerHTML = ''; cae.style.visibility = 'hidden'; };
     const t = f => ms * f;
     // El carro va y viene; la garra se queda un poco atrás y al parar se balancea; la palanca se inclina.
     const mover = (de, a, f) => {
       const dir = Math.sign(a - de) || 1, dur = t(f);
       return Promise.all([
-        an(carro, [{ transform: `translateX(${de}px)` }, { transform: `translateX(${a}px)` }], dur),
-        an(sombraX, [{ transform: `translateX(${de}px)` }, { transform: `translateX(${a}px)` }], dur),
+        an(carro, [{ transform: tr(de, 0) }, { transform: tr(a, 0) }], dur),
+        an(sombraX, [{ transform: tr(de, 0) }, { transform: tr(a, 0) }], dur),
         an(pendulo, [{ transform: 'rotate(0)' }, { transform: `rotate(${-dir * 7}deg)`, offset: 0.25 }, { transform: `rotate(${-dir * 5}deg)`, offset: 0.75 }, { transform: `rotate(${dir * 6}deg)`, offset: 0.88 }, { transform: 'rotate(0)' }], dur, 'linear'),
         an(palanca, [{ transform: 'rotate(0)' }, { transform: `rotate(${dir * 22}deg)`, offset: 0.12 }, { transform: `rotate(${dir * 22}deg)`, offset: 0.85 }, { transform: 'rotate(0)' }], dur, 'linear'),
       ]);
     };
     const subirBajar = (de, a, f, easing) => Promise.all([
-      an(baja, [{ transform: `translateY(${de}px)` }, { transform: `translateY(${a}px)` }], t(f), easing),
+      an(baja, [{ transform: tr(0, de) }, { transform: tr(0, a) }], t(f), easing),
       an(cable, [{ transform: `scaleY(${(12 + de) / 12})` }, { transform: `scaleY(${(12 + a) / 12})` }], t(f), easing),
       an(sombra, [{ opacity: 0.18 + de / 600 }, { opacity: 0.18 + a / 600 }], t(f), easing),
     ]);
@@ -173,9 +187,10 @@ const Gancho = (() => {
       if (!vale()) throw 0;
       // Suelta: la pieza cae por la rampa y sale por la trampilla.
       caeIn.innerHTML = llevada.innerHTML; llevada.innerHTML = '';
+      cae.style.visibility = 'visible';
       await Promise.all([
         pinza(true, 0.05),
-        an(cae, [{ transform: `translate(${CASA}px,${AGARRE}px)` }, { transform: `translate(${CASA}px,272px)` }], t(0.08), 'cubic-bezier(.5,0,1,1)'),
+        an(cae, [{ transform: tr(CASA, AGARRE) }, { transform: tr(CASA, 272) }], t(0.08), 'cubic-bezier(.5,0,1,1)'),
       ]);
       sonido('cae');
       await an(trampilla, [{ fill: '#5e4b52' }, { fill: '#ffbe0b' }, { fill: '#5e4b52' }], t(0.07));
