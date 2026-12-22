@@ -320,4 +320,25 @@ ul.mjug.tarj{padding:10px;background:var(--card)}
 .fila-aj>.intr,.fila-aj>select,.fila-aj>.precio{flex:none}
 .master-b .rol+.ayudas{order:0}
 .mb-f{display:flex;align-items:center;gap:8px}
-.mb-f>.peq:not(.ayudas){flex:1}
+.mb-f>.peq:not(.ayudas):not(.fin-m){flex:1}
+.master-b .fin-m{flex:none}
+
+/* ---------- La pantalla solo enseña: resumen, estado y aviso de sonido ---------- */
+.resumen{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+.resumen li{display:grid;gap:2px;background:var(--card);border:2.5px solid var(--borde);border-radius:14px;padding:8px 12px}
+.resumen li span{color:var(--mute);font-weight:800;font-size:13px;text-transform:uppercase;letter-spacing:.04em}
+.resumen li b{font:400 22px/1.15 var(--font-display);display:flex;align-items:center;gap:6px}
+.resumen li small{color:var(--mute);font-weight:700}
+.resumen .ico-ap{width:26px;height:26px}
+.jugadores li .rol svg{width:13px;height:13px}
+.estado-tv{display:grid;gap:2px;min-width:0}
+.estado-tv b{font:400 clamp(20px,3vmin,34px)/1.1 var(--font-display);display:flex;align-items:center;gap:6px}
+.estado-tv b svg,.estado-tv small svg{width:1em;height:1em;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.estado-tv small{color:var(--mute);font-weight:700;font-size:clamp(13px,1.8vmin,20px);display:flex;align-items:center;gap:4px}
+.activar-son{position:fixed;left:50%;bottom:clamp(14px,3vmin,32px);transform:translateX(-50%);z-index:30;display:flex;align-items:center;gap:10px;background:var(--amarillo);color:var(--tinta);border:3px solid var(--borde);border-radius:99px;padding:12px 22px;font:800 clamp(16px,2.4vmin,26px) var(--font-body);box-shadow:0 6px 0 var(--borde);animation:pop .3s var(--ease-out)}
+.activar-son svg{width:1.3em;height:1.3em;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.mjug li.off{opacity:.6}
+.mjug li>b small{font:700 13px var(--font-body);color:var(--mute)}
+.mj-b{display:flex;gap:6px;margin-inline-start:auto}
+.mj-b .corona,.mj-b .x{width:40px;height:40px;border-radius:50%;background:var(--card);border:2.5px solid var(--borde);padding:0;display:grid;place-items:center;font-size:20px;font-weight:800}
+.mj-b .corona svg{width:20px;height:20px}

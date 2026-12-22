@@ -191,5 +191,8 @@ const Sonido = (() => {
     return ajustes[que];
   }
 
-  return { efecto, musica, decir, callar, precargar, volumen, ajustes, vozNavegador: () => vozElegida?.name || null };
+  /* ¿Puede sonar ya? El navegador no deja hasta el primer toque en la página. */
+  const activo = () => { const c = contexto(); return !c || c.state === 'running'; };
+  const alActivar = fn => { const c = contexto(); c?.addEventListener?.('statechange', () => { if (c.state === 'running') fn(); }); };
+  return { efecto, musica, decir, callar, precargar, volumen, ajustes, activo, alActivar, vozNavegador: () => vozElegida?.name || null };
 })();
