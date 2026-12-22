@@ -1,5 +1,15 @@
 # Changelog
 
+## [1.16.0](https://github.com/miguelmatg/scoreboard-games/compare/scoreboard-games-v1.15.0...scoreboard-games-v1.16.0) (2026-12-22)
+
+
+### Novedades
+
+* **bingo:** la pantalla solo enseña la partida y todo lo lleva el master ([89ca974](https://github.com/miguelmatg/scoreboard-games/commit/89ca9741bf4d12331c90e51b783b0b3eedc9b75f))
+* **bingo:** la pantalla solo enseña la partida y todo lo lleva el master ([fd4e1ee](https://github.com/miguelmatg/scoreboard-games/commit/fd4e1ee6937ff7973ab0e240b70fe9c08f981342))
+* pantalla completa en la home y en todos los juegos ([e96a3d3](https://github.com/miguelmatg/scoreboard-games/commit/e96a3d395d21b58587776f4d02e0679d47e33e08))
+* pantalla completa en la home y en todos los juegos ([d1bdcb5](https://github.com/miguelmatg/scoreboard-games/commit/d1bdcb5a3cae988c5c12464982e05abaa57c5de0))
+
 ## [1.15.0](https://github.com/miguelmatg/scoreboard-games/compare/scoreboard-games-v1.14.0...scoreboard-games-v1.15.0) (2026-12-21)
 
 
