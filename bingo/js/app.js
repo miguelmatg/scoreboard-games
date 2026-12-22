@@ -22,8 +22,8 @@
  *
  * Mensajes (dentro de la sala):
  *   móvil → pantalla   hola { nombre, cartones } · cantar { tipo: 'linea' | 'bingo' }
- *                      mando { a: 'empezar'|'pausa'|'seguir'|'sacarYa'|'otra'|'ajuste'|'apuesta'|'jugador', k, v, d }
- *                      (solo el master)
+ *                      mando { a: 'empezar'|'pausa'|'seguir'|'sacarYa'|'otra'|'terminar'|'ajuste'|'apuesta'|'jugador'|'quitar'|
+ *                             'master'|'probarVoz', k, v, d }  (solo el master: la pantalla no tiene mandos)
  *   pantalla → móvil   estado (BingoRules.paraMovil + codigo, canto, pausa) · resultado { tipo, ok, motivo }
  *                      anuncio { tipo, ok, nombres }
  */
@@ -100,6 +100,7 @@ const PAN = (() => {
     PANT.pausa = true; // al recargar, quieto hasta que alguien toque «Seguir»
     guardar();
     abrirSala();
+    S.alActivar(() => pintar());
     S.musica(PANT.P.fase === 'juego' ? 'juego' : PANT.P.fase === 'fin' ? 'fin' : 'sala');
     pintar();
   }
@@ -111,7 +112,7 @@ const PAN = (() => {
     sala?.cerrar();
     sala = Sala.anfitrion({
       id: idSala(PANT.codigo),
-      alHola, alMensaje, alSalir: () => pintarCab(),
+      alHola, alMensaje, alSalir: () => { pintarCab(); vigilarMaster(); if (P().fase === 'sala') pintar(); },
       alEstado: (e, n) => {
         estado = e;
         // Código ocupado una y otra vez sin nadie dentro: mejor otro.
@@ -129,6 +130,7 @@ const PAN = (() => {
     if (nuevo) { S.efecto('entra'); toast(`${esc(P2.jugadores[c.id].nombre)} se ha unido`); }
     difundir();
     if (P2.fase === 'sala' || nuevo) pintar(); else pintarCab();
+    vigilarMaster();
   }
   function alMensaje(c, m) {
     if (m?.t === 'cantar' && (m.tipo === 'linea' || m.tipo === 'bingo')) {
@@ -150,11 +152,29 @@ const PAN = (() => {
       if (val != null) ajuste(k, val);
     } else if (a === 'apuesta' && ['on', 'nombre', 'icono', 'precio', 'linea'].includes(k)) apuesta(k, v);
     else if (a === 'jugador' && ['pide', 'ayuda'].includes(k)) jugador(d, k, v);
+    else if (a === 'quitar' && P().jugadores[d] && !R.esMaster(P(), d)) quitar(d);
+    else if (a === 'master' && P().jugadores[d]) hacerMaster(d);
+    else if (a === 'terminar' && fase === 'juego') { otra(); toast('Partida terminada'); }
+    else if (a === 'probarVoz') { S.efecto('bola'); S.decir(F.voz(22, { dibujos: R.conDibujos(P()) })); }
+  }
+  /* Si el móvil del master se apaga o se va, a los 30 s pasa a otro que esté conectado, para que
+     siempre haya alguien que pueda llevar la partida. */
+  let relevo = null;
+  function vigilarMaster() {
+    clearTimeout(relevo);
+    const m = P().master;
+    if (m && conectados().has(m)) return;
+    relevo = setTimeout(() => {
+      const on = conectados(), m2 = P().master;
+      if (m2 && on.has(m2)) return;
+      const otro = Object.keys(P().jugadores).find(d => on.has(d));
+      if (otro) { hacerMaster(otro); toast(`${esc(P().jugadores[otro].nombre)} es ahora el master`); }
+    }, 30000);
   }
   function apuesta(k, v) { poner(R.ajustar(P(), { apuesta: { [k]: k === 'on' ? !!v : v } })); pintar(); }
   function jugador(d, k, v) { poner(R.ajustarJugador(P(), d, { [k]: k === 'ayuda' ? !!v : +v })); pintar(); }
   function enviarEstado(c) {
-    sala?.enviar(c.id, { t: 'estado', ...R.paraMovil(P(), c.id), codigo: PANT.codigo, pausa: !!PANT.pausa, canto: V.canto ? { tipo: V.canto.tipo, nombre: V.canto.nombre } : null });
+    sala?.enviar(c.id, { t: 'estado', ...R.paraMovil(P(), c.id), codigo: PANT.codigo, pausa: !!PANT.pausa, canto: V.canto ? { tipo: V.canto.tipo, nombre: V.canto.nombre } : null, enLinea: R.esMaster(P(), c.id) ? [...conectados()] : null });
   }
   function difundir() { (sala?.clientes() || []).forEach(enviarEstado); }
 
@@ -293,10 +313,9 @@ const PAN = (() => {
   function ajuste(k, v) { poner(R.ajustar(P(), { [k]: v })); pintar(); }
   function quitar(disp) { sala?.expulsar(disp); poner(R.quitar(P(), disp)); pintar(); }
   function hacerMaster(disp) { poner(R.hacerMaster(P(), disp)); pintar(); }
-  function nuevoCodigo() { PANT.codigo = Sala.nuevoCodigo(); guardar(); abrirSala(); pintar(); }
 
   return {
-    arrancar, empezar, otra, ajuste, apuesta, jugador, quitar, hacerMaster, pausar, sacarYa, nuevoCodigo, conectados,
+    arrancar, conectados,
     estado: () => estado, ocupado: () => ocupado || procesando, sacando: () => ocupado,
   };
 })();
@@ -435,7 +454,7 @@ function vistaInicio() {
    <h2 class="et">¿Qué es este aparato?</h2>
    <div class="pila">
     <button class="pri" data-a="serPantalla">Esta es la pantalla (el bombo)</button>
-    <p class="nota">La tele, el ordenador o una tablet que veáis todos. Enseña un QR para que os unáis.</p>
+    <p class="nota">La tele, el ordenador o una tablet que veáis todos. Enseña el QR para unirse y la partida; no hace falta tocarla, la lleva el master desde su móvil.</p>
    </div>
    <div class="pila">
     <h2 class="et">Jugar con mi móvil</h2>
@@ -475,6 +494,7 @@ function derechaHtml(P, dib) {
   const fin = P.fase === 'fin';
   const ult = P.sacadas.filter(x => x !== V.volando).slice(-6, -1).reverse();
   const ganadores = (l) => l.map(x => esc(P.jugadores[x.disp]?.nombre ?? '?')).join(' y ');
+  const master = P.jugadores[P.master]?.nombre;
   return `${D.tablero(P.sacadas, { dibujos: dib, fuera: V.volando })}
    <div class="tv-pie">
     <span class="et">Anteriores</span>
@@ -483,12 +503,10 @@ function derechaHtml(P, dib) {
     <span class="premios">${P.ajustes.linea ? `<span class="premio${P.lineas.length ? ' hecho' : ''}">Línea${P.lineas.length ? `: ${ganadores(P.lineas)}` : ''}</span>` : ''}<span class="premio${P.bingos.length ? ' hecho' : ''}">Bingo${P.bingos.length ? `: ${ganadores(P.bingos)}` : ''}</span></span>
    </div>
    <div class="mandos">
-    ${fin ? `<button class="pri" data-a="otra">Otra partida</button>` : `
-    <button class="pri" data-a="${PANT.pausa ? 'seguir' : 'pausa'}">${PANT.pausa ? `${ICO.seguir} ${P.sacadas.length ? 'Seguir' : 'Empezar'}` : `${ICO.pausa} Pausa`}</button>
-    <button class="sec" data-a="sacarYa" ${PAN.ocupado() ? 'disabled' : ''}>${ICO.sacar} Sacar ya</button>
-    <label class="ritmo"><span>Cada bola</span><select data-ajuste="ritmo">${R.RITMOS.map(s => `<option value="${s}"${s === P.ajustes.ritmo ? ' selected' : ''}>${s} s</option>`).join('')}</select></label>`}
+    <span class="estado-tv">${fin ? '<b>Partida terminada</b><small>El master puede empezar otra</small>' : PANT.pausa ? `<b>${ICO.pausa} En pausa</b><small>El master la sigue desde su móvil</small>` : `<b>${P.sacadas.length} de 90</b><small>Una bola cada ${P.ajustes.ritmo} s</small>`}${master ? `<small>${ICO.corona} Master: ${esc(master)}</small>` : ''}</span>
     <span class="tv-qr" title="Escanea para unirte">${qr(enlace(PANT.codigo))}<b>${PANT.codigo}</b></span>
-   </div>`;
+   </div>
+   ${sonidoHtml()}`;
 }
 
 /* La bola sale por la trampilla, cae delante de la máquina y se abre. Con números es una bola de
@@ -571,7 +589,7 @@ function bocadillo(texto) {
   b.classList.toggle('hide', !texto);
 }
 function salaPantalla(P) {
-  const js = Object.entries(P.jugadores), on = PAN.conectados();
+  const js = Object.entries(P.jugadores), on = PAN.conectados(), a = P.ajustes, bt = R.bote(P);
   return `<div class="tv tv-sala">
   <section class="tarj sala-qr">
    <h1 class="tit">¡A jugar!</h1>
@@ -581,39 +599,37 @@ function salaPantalla(P) {
   </section>
   <section class="tarj sala-j">
    <h2 class="et">Jugadores (${js.length})</h2>
-   <ul class="jugadores">${js.map(([d, j]) => `<li class="${on.has(d) ? '' : 'off'}${P.master === d ? ' es-master' : ''}"><b>${esc(j.nombre)}${P.master === d ? ' <span class="rol">Master</span>' : ''}</b><small>${on.has(d) ? '' : 'Sin conexión'}</small>${ajustesJugador({ d, pide: j.pide, ayuda: j.ayuda })}<span class="li-b">${P.master === d ? '' : `<button class="corona" data-a="master" data-d="${esc(d)}" aria-label="Hacer master a ${esc(j.nombre)}" title="Hacer master">${ICO.corona}</button>`}<button class="x" data-a="quitar" data-d="${esc(d)}" aria-label="Quitar a ${esc(j.nombre)}">×</button></span></li>`).join('') || '<li class="vacio">Aún no hay nadie. ¡Escanead el QR!</li>'}</ul>
-   <p class="nota">El <b>master</b> juega como los demás y, además, lleva la partida desde su móvil: ajustes, cartones y ayudas de cada uno, empezar, pausar… Así no hace falta tocar la tele. Es el primero que entra; toca la corona para cambiarlo.</p>
-   <h2 class="et">Ajustes</h2>
-   <div class="modos" role="radiogroup" aria-label="Jugar con números o con dibujos">
-    <button role="radio" aria-checked="${P.ajustes.modo === 'numeros'}" data-a="modo:numeros"><span class="vm">${[7, 22, 45].map(n => `<b>${n}</b>`).join('')}</span><b>Números</b><small>El bingo de siempre, del 1 al 90</small></button>
-    <button role="radio" aria-checked="${P.ajustes.modo === 'dibujos'}" data-a="modo:dibujos"><span class="vm">${[7, 22, 45].map(n => D.img(n)).join('')}</span><b>Dibujos</b><small>Para los peques: animales y cosas, sin números</small></button>
-   </div>
-   <div class="fila-aj"><span><b>Cantar línea</b><small>Además del bingo, gana quien completa una fila.</small></span><button class="intr" role="switch" aria-checked="${P.ajustes.linea}" data-a="linea" aria-label="Cantar línea"><i></i></button></div>
-   <div class="fila-aj"><span><b>Tiempo de cada bola</b><small>Lo que tarda el gancho en sacarla y abrirla. Con niños, mejor con calma.</small></span><select data-ajuste="ritmo" aria-label="Tiempo de cada bola">${R.RITMOS.map(s => `<option value="${s}"${s === P.ajustes.ritmo ? ' selected' : ''}>${s} segundos</option>`).join('')}</select></div>
-   ${apuestaHtml(P.ajustes, R.bote(P))}
-   <div class="pila">
-    <button class="pri" data-a="empezar" ${js.length ? '' : 'disabled'}>Empezar</button>
-    <button class="sec" data-a="probarVoz">${ICO.voz} Probar el sonido</button>
-   </div>
+   <ul class="jugadores">${js.map(([d, j]) => `<li class="${on.has(d) ? '' : 'off'}${P.master === d ? ' es-master' : ''}"><b>${esc(j.nombre)}${P.master === d ? ` <span class="rol">${ICO.corona} Master</span>` : ''}</b><small>${plural(j.pide, 'cartón', 'cartones')}${j.ayuda ? ' · con ayuda' : ''}${on.has(d) ? '' : ' · sin conexión'}</small></li>`).join('') || '<li class="vacio">Aún no hay nadie. ¡Escanead el QR!</li>'}</ul>
+   <p class="nota">${js.length ? `El <b>master</b> prepara la partida desde su móvil: reglas, cartones y ayudas, y cuándo empezar. Esta pantalla solo enseña el juego.` : 'El primero que entre será el <b>master</b> y llevará la partida desde su móvil. Esta pantalla solo enseña el juego.'}</p>
+   <h2 class="et">La partida</h2>
+   <ul class="resumen">
+    <li><span>Juego</span><b>${a.modo === 'dibujos' ? 'Con dibujos' : 'Con números'}</b></li>
+    <li><span>Premios</span><b>${a.linea ? 'Línea y bingo' : 'Solo bingo'}</b></li>
+    <li><span>Cada bola</span><b>${a.ritmo} segundos</b></li>
+    ${bt ? `<li><span>Bote</span><b>${iconoAp(a.apuesta)} ${fmt(bt.total)} ${esc(a.apuesta.nombre)}</b><small>${fmt(a.apuesta.precio)} por cartón${a.linea ? ` · línea ${fmt(bt.linea)} · bingo ${fmt(bt.bingo)}` : ''}</small></li>` : ''}
+   </ul>
   </section>
+  ${sonidoHtml()}
  </div>`;
 }
+/* Sin un toque, el navegador no deja sonar la voz: se pide una vez, encima de todo. */
+const sonidoHtml = () => (S.activo() ? '' : `<button class="activar-son" data-a="sonido">${ICO.voz} Toca la pantalla para activar el sonido</button>`);
 
 /* ---------- Móvil ---------- */
 function vistaMovil() {
-  if (MOV.razon() === 'expulsado') return `<section class="tarj"><h1 class="tit">Fuera de la partida</h1><p class="sub">La pantalla te ha quitado de la partida.</p><button class="pri ancho" data-a="salir">Volver al inicio</button></section>`;
+  if (MOV.razon() === 'expulsado') return `<section class="tarj"><h1 class="tit">Fuera de la partida</h1><p class="sub">El master te ha quitado de la partida.</p><button class="pri ancho" data-a="salir">Volver al inicio</button></section>`;
   if (!PF.nombre || V.editar) return perfilMovil();
   const E = MOV.E();
   if (!E || !E.yo) return `<section class="tarj centro-t"><h1 class="tit">Hola, ${esc(PF.nombre)}</h1><p class="sub">Conectando con la pantalla del bingo (código ${esc(M.codigo)})…</p><div class="carga">${Gancho.html({ quedan: 40 })}</div></section>`;
   if (E.fase === 'sala') return `${E.soyMaster ? masterSala(E) : ''}<section class="tarj centro-t">
    <h1 class="tit">¡Estás dentro!</h1>
-   <p class="sub">Esperando a que la pantalla empiece la partida.</p>
+   <p class="sub">${E.soyMaster ? 'Cuando estéis todos, empieza la partida desde arriba.' : 'Esperando a que el master empiece la partida.'}</p>
    ${Gancho.html({ quedan: 70, dibujos: E.ajustes.modo === 'dibujos' })}
    <p class="nota">Juegas como <b>${esc(E.yo.nombre)}</b> · ${plural(E.yo.pide, 'cartón', 'cartones')}${E.yo.ayuda ? ' · con ayuda' : ''} · Partida con ${E.ajustes.modo === 'dibujos' ? 'dibujos' : 'números'}</p>
    ${E.bote ? `<p class="nota bote-n">${iconoAp(E.ajustes.apuesta)} Pones <b>${fmt(E.bote.pone[DISP] ?? E.yo.pide * E.ajustes.apuesta.precio)} ${esc(E.ajustes.apuesta.nombre)}</b> · Bote ${fmt(E.bote.total)}</p>` : ''}
    <button class="sec ancho" data-a="editar">Cambiar</button>
    <p class="nota">En la partida: ${E.jugadores.map(esc).join(', ')}</p>
-   ${E.soyMaster ? '' : `<p class="nota">${E.master ? `El master es <b>${esc(E.master)}</b>: él elige las reglas, tus cartones y la ayuda, y empieza.` : ''}</p>`}
+   ${E.soyMaster ? '' : `<p class="nota">${E.master ? `El master es <b>${esc(E.master)}</b>: elige las reglas, tus cartones y la ayuda, y empieza la partida.` : ''}</p>`}
   </section>`;
   const yo = E.yo, dib = E.ajustes.modo === 'dibujos', n = E.sacadas[E.sacadas.length - 1];
   const ay = MOV.ayuda(), tengo = ay && n != null && yo.cartones.some(c => R.casillas(c).includes(n));
@@ -646,7 +662,7 @@ function masterSala(E) {
   const a = E.ajustes;
   return `<section class="tarj master">
    <h2 class="tit-m">${ICO.corona} Eres el master</h2>
-   <p class="sub">Juegas como los demás y además llevas la partida: estas reglas, empezar y pausar.</p>
+   <p class="sub">Juegas como los demás y además llevas la partida: la pantalla solo la enseña, todo se decide aquí.</p>
    <div class="modos" role="radiogroup" aria-label="Jugar con números o con dibujos">
     <button role="radio" aria-checked="${a.modo === 'numeros'}" data-a="mando:ajuste" data-k="modo" data-v="numeros"><span class="vm">${[7, 22, 45].map(n => `<b>${n}</b>`).join('')}</span><b>Números</b></button>
     <button role="radio" aria-checked="${a.modo === 'dibujos'}" data-a="mando:ajuste" data-k="modo" data-v="dibujos"><span class="vm">${[7, 22, 45].map(n => D.img(n)).join('')}</span><b>Dibujos</b></button>
@@ -655,18 +671,25 @@ function masterSala(E) {
    <div class="fila-aj"><span><b>Tiempo de cada bola</b><small>Lo que tarda el gancho en sacarla.</small></span>${selRitmo(a.ritmo, 'Tiempo de cada bola')}</div>
    ${apuestaHtml(a, E.bote)}
    <h3 class="et">Jugadores: cartones y ayuda</h3>
-   <ul class="mjug">${(E.detalle || []).map(j => `<li><b>${esc(j.nombre)}</b>${ajustesJugador(j)}</li>`).join('')}</ul>
+   <ul class="mjug">${(E.detalle || []).map(j => jugadorMaster(E, j)).join('')}</ul>
+   <p class="nota">La corona pasa el master a otro jugador y la × lo saca de la partida.</p>
    <button class="pri ancho" data-a="mando:empezar">Empezar la partida</button>
+   <button class="sec ancho" data-a="mando:probarVoz">${ICO.voz} Probar el sonido de la pantalla</button>
   </section>`;
+}
+/* Un jugador en la lista del master: conexión, cartones, ayuda, pasarle el master o quitarlo. */
+function jugadorMaster(E, j, { soloAyuda = false } = {}) {
+  const yo = j.d === DISP, off = E.enLinea && !E.enLinea.includes(j.d);
+  return `<li class="${off ? 'off' : ''}"><b>${esc(j.nombre)}${yo ? ' <small>(tú)</small>' : ''}${off ? ' <small>sin conexión</small>' : ''}</b>${ajustesJugador(j, { soloAyuda })}${yo ? '' : `<span class="mj-b"><button class="corona" data-a="mando:master" data-d="${esc(j.d)}" aria-label="Pasar el master a ${esc(j.nombre)}" title="Pasar el master">${ICO.corona}</button>${soloAyuda ? '' : `<button class="x" data-a="mando:quitar" data-d="${esc(j.d)}" aria-label="Quitar a ${esc(j.nombre)}">×</button>`}</span>`}</li>`;
 }
 function masterJuego(E) {
   if (E.fase === 'fin') return `<div class="master-b"><span class="rol">${ICO.corona} Master</span><button class="pri peq" data-a="mando:otra">Otra partida</button></div>`;
-  return `<div class="master-b"><div class="mb-f"><span class="rol">${ICO.corona} Master</span><button class="sec peq ayudas" data-a="verAyudas" aria-expanded="${!!V.verAyudas}">Ayudas de cada uno</button></div>
+  return `<div class="master-b"><div class="mb-f"><span class="rol">${ICO.corona} Master</span><button class="sec peq ayudas" data-a="verAyudas" aria-expanded="${!!V.verAyudas}">Jugadores</button><button class="sec peq fin-m${V.terminarM ? ' peligro' : ''}" data-a="terminarM">${V.terminarM ? '¿Seguro?' : 'Terminar'}</button></div>
    <div class="mb-f"><button class="sec peq" data-a="mando:${E.pausa ? 'seguir' : 'pausa'}">${E.pausa ? `${ICO.seguir} ${E.sacadas.length ? 'Seguir' : 'Empezar'}` : `${ICO.pausa} Pausa`}</button>
    <button class="sec peq" data-a="mando:sacarYa" aria-label="Sacar una bola ya">${ICO.sacar} Ya</button>
    ${selRitmo(E.ajustes.ritmo, 'Tiempo de cada bola')}</div>
   </div>
-  ${V.verAyudas ? `<ul class="mjug tarj">${(E.detalle || []).map(j => `<li><b>${esc(j.nombre)}</b>${ajustesJugador(j, { soloAyuda: true })}</li>`).join('')}</ul>` : ''}`;
+  ${V.verAyudas ? `<ul class="mjug tarj">${(E.detalle || []).map(j => jugadorMaster(E, j, { soloAyuda: true })).join('')}</ul>` : ''}`;
 }
 
 /* ---------- Piezas compartidas (pantalla y móvil del master) ---------- */
@@ -722,17 +745,9 @@ const ACC = {
   serPantalla: () => { PESTANA.poner('bingo-modo', 'pantalla'); location.replace(base); },
   unirme: () => entrar($('codSala')?.value),
   escanear: () => Escaner.abrir({ texto: 'Apunta al QR de la pantalla del bingo', alLeer: t => { const c = Sala.codigoDeUrl(t, 'sala'); if (!c) return 'Ese QR no es el de un bingo'; return entrar(c); } }),
-  empezar: () => PAN.empezar(),
-  otra: () => PAN.otra(),
-  pausa: () => PAN.pausar(true),
-  seguir: () => PAN.pausar(false),
-  sacarYa: () => PAN.sacarYa(),
-  linea: () => PAN.ajuste('linea', !PANT.P.ajustes.linea),
-  quitar: (_, b) => PAN.quitar(b.dataset.d),
-  master: (_, b) => { S.efecto('toque'); PAN.hacerMaster(b.dataset.d); },
-  mando: (x, b) => { S.efecto('toque'); MOV.mando({ a: x, k: b.dataset.k, v: b.dataset.v }); },
-  probarVoz: () => { S.efecto('bola'); S.decir(F.voz(22, { dibujos: R.conDibujos(PANT.P) })); },
-  modo: x => { S.efecto('toque'); PAN.ajuste('modo', x); },
+  mando: (x, b) => { S.efecto('toque'); MOV.mando({ a: x, k: b.dataset.k, v: b.dataset.v, d: b.dataset.d }); },
+  terminarM: () => { if (!V.terminarM) { V.terminarM = true; pintar(); setTimeout(() => { V.terminarM = false; pintar(); }, 4000); return; } V.terminarM = false; MOV.mando({ a: 'terminar' }); },
+  sonido: () => { setTimeout(pintar, 150); },
   editar: () => { V.editar = true; V.perfil = null; pintar(); },
   verAyudas: () => { V.verAyudas = !V.verAyudas; pintar(); },
   cartones: x => { V.perfil.cartones = Math.max(1, Math.min(R.MAX_CARTONES, V.perfil.cartones + +x)); pintar(); },
@@ -769,18 +784,10 @@ $('app').addEventListener('click', e => {
   const [a, x] = b.dataset.a.split(':');
   ACC[a]?.(x, b);
 });
-/* Lo mismo desde la pantalla o desde el móvil del master. */
-function cambiarJugador(d, k, v) {
-  if (MODO === 'pantalla') PAN.jugador(d, k, v);
-  else MOV.mando({ a: 'jugador', d, k, v });
-}
-function cambiarApuesta(k, v) {
-  if (MODO === 'pantalla') PAN.apuesta(k, v);
-  else MOV.mando({ a: 'apuesta', k, v });
-}
+/* Desde el móvil del master: la pantalla solo enseña la partida. */
+const cambiarJugador = (d, k, v) => MOV.mando({ a: 'jugador', d, k, v });
+const cambiarApuesta = (k, v) => MOV.mando({ a: 'apuesta', k, v });
 $('app').addEventListener('change', e => {
-  const t = e.target.closest('[data-ajuste]');
-  if (t && MODO === 'pantalla') PAN.ajuste(t.dataset.ajuste, +t.value);
   const m = e.target.closest('[data-mando-ajuste]');
   if (m && MODO === 'movil') MOV.mando({ a: 'ajuste', k: m.dataset.mandoAjuste, v: +m.value });
   const ai = e.target.closest('[data-ap-in], [data-ap-sel]');
@@ -821,14 +828,11 @@ const pctVol = v => (v ? `${v} %` : 'Apagado');
 const deslizador = (k, t) => { const v = Math.round(S.ajustes[k] * 100); return `<label class="vol"><span><b>${t}</b><output>${pctVol(v)}</output></span><input type="range" min="0" max="100" step="5" value="${v}" data-vol="${k}" style="--v:${v}%"></label>`; };
 const interruptorMenu = (m, on, t) => `<button data-m="${m}" role="switch" aria-checked="${on}">${t} <i></i></button>`;
 const menu = $('menu');
-let terminar = false;
 function pintarMenu() {
   const luzB = hayLuz() ? interruptorMenu('luz', luzPedida, 'Mantener la pantalla encendida') : '';
   const salir = `<a href="../" data-exit>Salir al menú de juegos</a>`;
   const l = {
     pantalla: [deslizador('voz', 'Voz'), deslizador('efectos', 'Efectos de sonido'), deslizador('musica', 'Música'), luzB,
-      `<button data-m="codigo">Cambiar el código de la sala</button>`,
-      PANT?.P.fase !== 'sala' ? `<button data-m="terminar" class="peligro">${terminar ? '¿Seguro? Toca otra vez' : 'Terminar esta partida'}</button>` : '',
       `<button data-m="dejar">Usar como móvil de jugador</button>`, salir],
     movil: [deslizador('efectos', 'Efectos de sonido'), luzB,
       PF.nombre ? `<button data-m="editar">Tu nombre</button>` : '', `<button data-m="salirPartida" class="peligro">Salir de la partida</button>`, salir],
@@ -849,16 +853,14 @@ document.addEventListener('change', e => {
   if (k === 'efectos') S.efecto('bola');
   if (k === 'voz') S.decir(F.voz(15, { dibujos: MODO === 'pantalla' && R.conDibujos(PANT.P) }));
 });
-$('menuBtn').addEventListener('click', () => { terminar = false; pintarMenu(); menu.showModal(); });
+$('menuBtn').addEventListener('click', () => { pintarMenu(); menu.showModal(); });
 menu.addEventListener('click', e => {
   if (e.target === menu || e.target.closest('[data-cerrar]')) { menu.close(); return; }
   const b = e.target.closest('[data-m]');
   if (!b) return;
   const m = b.dataset.m;
   if (m === 'luz') { luz(!luzPedida).then(pintarMenu); return; }
-  if (m === 'terminar') { if (!terminar) { terminar = true; pintarMenu(); return; } menu.close(); PAN.otra(); toast('Partida terminada'); return; }
   menu.close();
-  if (m === 'codigo') PAN.nuevoCodigo();
   if (m === 'dejar') { PESTANA.poner('bingo-modo', 'inicio'); location.replace(base); }
   if (m === 'editar') ACC.editar();
   if (m === 'salirPartida') MOV.salir();
