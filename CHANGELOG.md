@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.16.1](https://github.com/miguelmatg/scoreboard-games/compare/scoreboard-games-v1.16.0...scoreboard-games-v1.16.1) (2026-12-22)
+
+
+### Rendimiento
+
+* **bingo:** la tele va fluida, se adapta a su navegador y repasa la línea en voz alta ([292b151](https://github.com/miguelmatg/scoreboard-games/commit/292b1511864f2fc119df9fc8c051ac5a6fe3c71b))
+* **bingo:** la tele va fluida, se adapta y dice la línea ([ec9dcac](https://github.com/miguelmatg/scoreboard-games/commit/ec9dcacc125854491352431d6d076f872e4c1ab6))
+
 ## [1.16.0](https://github.com/miguelmatg/scoreboard-games/compare/scoreboard-games-v1.15.0...scoreboard-games-v1.16.0) (2026-12-22)
 
 
