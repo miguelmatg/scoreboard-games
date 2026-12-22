@@ -7,12 +7,15 @@
 <title>El Impostor</title>
 <meta name="description" content="Juego de fiesta con un móvil o con uno cada uno: todos saben la palabra secreta menos el impostor. Di una palabra, debatid y votad en la rueda de reconocimiento.">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="manifest" href="../assets/manifest.json">
+<link rel="apple-touch-icon" href="../assets/img/app-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Barlow:wght@500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../assets/css/base.css">
 <link rel="stylesheet" href="css/theme.css">
 <link rel="stylesheet" href="../assets/css/exit.css">
+<link rel="stylesheet" href="../assets/css/fullscreen.css">
 <link rel="stylesheet" href="../assets/css/temporizador.css">
 <link rel="stylesheet" href="../assets/css/escaner.css">
 <link rel="stylesheet" href="css/impostor.css">
@@ -32,12 +35,14 @@
 
 <dialog id="menu" class="hoja" aria-labelledby="menuT">
  <h2 id="menuT">Menú</h2>
+ <div class="hoja-l"><button data-fullscreen></button></div>
  <div class="hoja-l" id="menuL"></div>
  <button class="sec" value="cerrar" data-cerrar>Cerrar</button>
 </dialog>
 
 <script src="../assets/js/core.js"></script>
 <script src="../assets/js/exit.js"></script>
+<script src="../assets/js/fullscreen.js"></script>
 <script src="../assets/js/countdown.js"></script>
 <script src="../assets/js/temporizador.js"></script>
 <script src="../assets/vendor/peerjs.min.js"></script>

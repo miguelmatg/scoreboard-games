@@ -8,14 +8,18 @@
 <title>Marcadores de juegos</title>
 <meta name="description" content="Marcadores para juegos de mesa y de cartas, pensados para el móvil.">
 <link rel="icon" href="assets/img/palotes.svg" type="image/svg+xml">
+<link rel="manifest" href="assets/manifest.json">
+<link rel="apple-touch-icon" href="assets/img/app-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Figtree:wght@400;500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/css/base.css">
+<link rel="stylesheet" href="assets/css/fullscreen.css">
 <link rel="stylesheet" href="assets/css/home.css">
 </head>
 <body>
 <header class="wrap hero">
+ <button class="full" data-fullscreen></button>
  <svg class="tally" viewBox="0 0 132 84" aria-hidden="true">
   <path pathLength="1" d="M14 10c1 21 0 42 2 64"/>
   <path pathLength="1" d="M38 8c-1 22 1 44 0 66"/>
@@ -32,6 +36,7 @@
 </main>
 <footer class="wrap foot"><p>Sin registros ni anuncios. Abre la página y a jugar.</p><p class="sb-version" data-sb-version></p></footer>
 <script src="assets/js/core.js"></script>
+<script src="assets/js/fullscreen.js"></script>
 <script src="catalog.js"></script>
 <script src="assets/js/home.js"></script>
 </body>
