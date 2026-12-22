@@ -24,6 +24,9 @@
 .hero h1{font-size:clamp(40px,12vw,58px);font-weight:800;letter-spacing:-.03em;line-height:.95;font-variation-settings:"opsz" 96;margin-top:10px}
 .hero p{margin:14px 0 0;color:var(--mute);font-size:17px;max-width:34ch;text-wrap:pretty}
 
+.hero{position:relative}
+.full{position:absolute;right:16px;top:calc(36px + env(safe-area-inset-top));display:flex;align-items:center;padding:0 16px;border-radius:99px;background:var(--soft);font-weight:700;font-size:15px}
+
 /* Palotes: el gesto de apuntar a mano. Se dibujan uno a uno al entrar. */
 .tally{width:96px;height:auto;display:block;margin-left:-4px}
 .tally path{fill:none;stroke:var(--ink);stroke-width:6;stroke-linecap:round;stroke-dasharray:1;stroke-dashoffset:1;animation:tally .42s var(--ease-out) forwards}
@@ -68,6 +71,7 @@ a.game:hover .go svg{transform:translateX(4px)}
 
 @media (min-width:600px){
  .hero{padding-top:64px}
+ .full{top:64px}
  a.game{grid-template-columns:112px minmax(0,1fr) auto;grid-template-areas:"art txt go";padding:22px}
  .art{width:112px;height:112px}.art img{width:88px;height:88px}
  .go{padding:0 22px}

@@ -8,5 +8,6 @@ Copia esta carpeta como `<slug>/` para empezar un marcador nuevo:
 4. Pon la puntuación en `js/rules.js` y sus pruebas en `tests/<slug>.test.js`.
 5. Mantén la salida al menú: el enlace `data-exit` de la cabecera y la llamada a `SB.exitToMenu` en `js/app.js` (ver «Salir al menú» en el README de la raíz). Ajusta `inProgress` a cuándo hay una partida empezada y sin terminar.
 6. Añade el juego a `catalog.js` con su `theme` (los mismos `bg`, `ink` y `accent` del tema) para que su tarjeta salga en la home con sus colores.
+7. Mantén el botón de pantalla completa (`data-fullscreen`); si el juego tiene menú, muévelo dentro.
 
 Esta carpeta no se publica ni aparece en la home.

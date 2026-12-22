@@ -23,8 +23,11 @@ assets/                 Común a todos los juegos
   css/temporizador.css  Estilos del temporizador en línea
   css/escaner.css       Estilos del lector de QR
   css/exit.css          Confirmación al salir al menú
+  css/fullscreen.css    Botón y ayuda de pantalla completa
+  manifest.json         Nombre e icono al añadir la web a la pantalla de inicio (iconos en img/app-*.png)
   js/core.js            Utilidades (SB): $, esc, toast, guardado en localStorage, partidas a medias
   js/exit.js            Salir de un juego al menú (SB.exitToMenu)
+  js/fullscreen.js      Pantalla completa (botones con data-fullscreen)
   js/countdown.js       Cuenta atrás a pantalla completa con sonidos
   js/temporizador.js    Temporizador en línea hacia una hora fija (sobrevive a recargar)
   js/sala.js            Sala de varios móviles con PeerJS: código, latidos y reconexión (con tests)
@@ -78,6 +81,14 @@ const syncExit = SB.exitToMenu({
 ```
 
 La plantilla ya viene así.
+
+## Pantalla completa
+
+La home tiene un botón «Pantalla completa» y cada juego lo lleva en su menú. Basta cargar `assets/css/fullscreen.css` y `assets/js/fullscreen.js` (después de `core.js`) y poner un `<button data-fullscreen></button>`.
+
+- Los navegadores solo dejan entrar tras un toque y salen al cambiar de página. Si se estaba a pantalla completa, la página nueva vuelve a entrar con el primer toque (que no sea un enlace ni un campo de texto). Al salir a propósito (botón, Esc o gesto) se olvida.
+- **iPhone:** Safari no permite pantalla completa para páginas, solo para vídeos. El botón explica cómo añadir la web a la pantalla de inicio, donde se abre como app gracias a `assets/manifest.json`. Esa app guarda sus partidas aparte de Safari. Abierta así, el botón no sale.
+- La app de la pantalla de inicio no usa service worker, así que sigue cargando siempre la última versión (ver «Versión visible y sin caché»).
 
 ## Usarlo
 

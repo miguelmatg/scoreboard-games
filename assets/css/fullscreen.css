@@ -1,0 +1,12 @@
+/* Botón de pantalla completa y su ayuda (assets/js/fullscreen.js). Solo usa tokens de base.css:
+   el botón toma el aspecto del menú de cada juego. */
+.sb-full-i{width:1.25em;height:1.25em;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;vertical-align:-.25em;flex:none}
+[data-fullscreen] .sb-full-i{margin-left:8px}
+.sb-full{border:0;border-radius:var(--radius-lg);padding:22px 20px 20px;background:var(--card);color:var(--ink);width:min(92vw,420px);box-shadow:var(--shadow)}
+.sb-full::backdrop{background:rgb(0 0 0/.5);backdrop-filter:blur(2px)}
+.sb-full[open]{animation:pop .25s var(--ease-out)}
+.sb-full h2{font-size:24px;margin:0 0 8px}
+.sb-full p{margin:0;text-wrap:pretty}
+.sb-full ol{margin:12px 0;padding-left:1.4em;display:grid;gap:8px}
+.sb-full .sb-full-n{color:var(--mute);font-size:15px}
+.sb-full button{width:100%;min-height:52px;margin-top:18px;font-weight:800;background:var(--accent);color:var(--on-accent)}
