@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.17.0](https://github.com/miguelmatg/scoreboard-games/compare/scoreboard-games-v1.16.1...scoreboard-games-v1.17.0) (2026-12-23)
+
+
+### Novedades
+
+* **bingo:** cantar diciendo qué línea, margen para otra línea y vista de solo cartones ([7976730](https://github.com/miguelmatg/scoreboard-games/commit/7976730d4cffcea36404994add8cd1136b495ab5))
+
+
+### Arreglos
+
+* **bingo:** la frase del presentador se lee entera en la tele ([6c7ecdb](https://github.com/miguelmatg/scoreboard-games/commit/6c7ecdbe183a5fb337fae2c5b008c30a873903e3))
+
 ## [1.16.1](https://github.com/miguelmatg/scoreboard-games/compare/scoreboard-games-v1.16.0...scoreboard-games-v1.16.1) (2026-12-22)
 
 
