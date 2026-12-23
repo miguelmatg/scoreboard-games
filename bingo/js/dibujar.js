@@ -37,7 +37,7 @@ const Dibujar = (() => {
      la figura. */
   function premio(n, { dibujo = false } = {}) {
     const b = F.de(n), nombre = b.dibujo.charAt(0).toUpperCase() + b.dibujo.slice(1);
-    if (dibujo) return `<div class="obj" style="--c:${color(n)}"><span class="obj-c">${img(n, 'obj-i')}</span><b class="obj-n">¡${nombre}!</b></div>`;
+    if (dibujo) return `<div class="obj" style="--c:${color(n)}"><span class="obj-c">${img(n, 'obj-i')}</span><b class="obj-n${nombre.length > 14 ? ' largo' : ''}">¡${nombre}!</b></div>`;
     return `<div class="abierta" style="--c:${color(n)}"><span class="cap cap-a"></span><div class="interior">${bola(n, { cls: 'dentro' })}${b.apodo ? `<i>${b.apodo}</i>` : ''}</div><span class="cap cap-b"></span></div>`;
   }
 
@@ -49,8 +49,9 @@ const Dibujar = (() => {
    *   ult       última bola (si está señalada, además salta)
    *   fila      índice de fila ganadora a resaltar
    *   tocar     las casillas son botones (data-n)
+   *   elegir    'linea' | 'bingo': encima, botones para decir qué fila (o qué cartón) se canta
    */
-  function carton(c, { vista = 'numeros', marcadas = new Set(), senal = null, ult = null, fila = -1, tocar = false, cabecera = '' } = {}) {
+  function carton(c, { vista = 'numeros', marcadas = new Set(), senal = null, ult = null, fila = -1, tocar = false, cabecera = '', elegir = null } = {}) {
     const dib = vista === 'dibujos';
     const filas = c.filas.map((f, i) => f.map(n => {
       if (n == null) return `<span class="cas hueco"></span>`;
@@ -61,7 +62,11 @@ const Dibujar = (() => {
         ? `<button type="button" class="${cls}" data-n="${n}" data-c="${c.id}" aria-pressed="${m}" aria-label="${nombre}">${dentro}<i aria-hidden="true"></i></button>`
         : `<span class="${cls}" data-n="${n}">${dentro}<i aria-hidden="true"></i></span>`;
     }).join('')).join('');
-    return `<div class="carton${dib ? ' dibujos' : ''}"><div class="carton-c"><span>Bingo</span><span>${cabecera || `Nº ${c.id}`}</span></div><div class="carton-g">${filas}</div></div>`;
+    const llena = f => f.every(n => n == null || marcadas.has(n));
+    const capa = elegir === 'linea'
+      ? `<div class="elige">${c.filas.map((f, i) => `<button type="button" class="elige-b${llena(f) ? ' llena' : ''}" data-a="cantarEn:linea" data-c="${c.id}" data-f="${i}" aria-label="Cantar la línea ${i + 1} del cartón ${c.id}"><span>Línea ${i + 1}</span></button>`).join('')}</div>`
+      : elegir === 'bingo' ? `<div class="elige uno"><button type="button" class="elige-b${c.filas.every(llena) ? ' llena' : ''}" data-a="cantarEn:bingo" data-c="${c.id}" aria-label="Cantar bingo con el cartón ${c.id}"><span>Bingo con este</span></button></div>` : '';
+    return `<div class="carton${dib ? ' dibujos' : ''}${elegir ? ' eligiendo' : ''}"><div class="carton-c"><span>Bingo</span><span>${cabecera || `Nº ${c.id}`}</span></div><div class="carton-g">${filas}${capa}</div></div>`;
   }
 
   return { COLORES, color, img, bola, tablero, premio, carton };
