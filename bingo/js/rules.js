@@ -15,8 +15,10 @@
  * La partida (P) la guarda la pantalla, que es quien manda:
  *   { v, fase: 'sala'|'juego'|'fin', bolsa: [bolas que faltan, en orden], sacadas: [...],
  *     jugadores: { [disp]: { nombre, pide, ayuda, cartones: [{ id, filas }] } },
- *     lineas: [{ disp, carton, bola }], bingos: [...], ajustes: { modo, ritmo, linea },
+ *     lineas: [{ disp, carton, bola }], bingos: [...], lineaCerrada, ajustes: { modo, ritmo, linea },
  *     master: disp | null }
+ * Tras la primera línea buena, la pantalla deja unos segundos por si otro la tiene con la misma bola
+ * (los reglamentos hablan de «un tiempo prudencial») y luego la cierra para todos (`cerrarLinea`).
  * El master es un jugador más que además puede llevar la partida desde su móvil (ajustes, empezar,
  * pausar…), para que nadie tenga que tocar la tele. Es el primero que entra; la pantalla lo cambia.
  * El master (o la pantalla) decide los cartones de cada uno y a quién se le da la ayuda.
@@ -192,16 +194,18 @@ const BingoRules = (() => {
     return P2;
   }
   const actual = P => P.sacadas[P.sacadas.length - 1] ?? null;
-  const lineaCantada = P => P.lineas.length > 0 && P.lineas[0].bola < P.sacadas.length;
+  const lineaCantada = P => P.lineas.length > 0 && (!!P.lineaCerrada || P.lineas[0].bola < P.sacadas.length);
+  const cerrarLinea = P => (P.lineas.length ? { ...copia(P), lineaCerrada: true } : P);
   const lineaAbierta = P => P.fase === 'juego' && P.ajustes.linea && !lineaCantada(P) && !P.bingos.length;
 
   /*
    * Alguien canta línea o bingo. Devuelve { P, ok, carton, motivo }:
    *   ok       true si es buena (ya queda apuntada)
    *   motivo   si no vale: 'no-toca' (no se juega o ya se cantó), 'no-tiene' (le falta algo)
-   * Vale con cualquiera de sus cartones. Si dos lo cantan con la misma bola, ganan los dos.
+   * Quien canta dice qué cartón (y, en la línea, qué fila): solo se comprueba eso. Sin decirlo, vale
+   * con cualquiera de sus cartones. Si dos lo cantan con la misma bola, ganan los dos.
    */
-  function cantar(P, disp, tipo) {
+  function cantar(P, disp, tipo, { carton = null, fila = null } = {}) {
     const j = P.jugadores[disp];
     if (!j || P.fase !== 'juego' || !P.sacadas.length) return { P, ok: false, motivo: 'no-toca' };
     const n = P.sacadas.length;
@@ -209,8 +213,11 @@ const BingoRules = (() => {
     if (tipo === 'linea' && !lineaAbierta(P)) return { P, ok: false, motivo: 'no-toca' };
     if (tipo === 'bingo' && P.bingos.length && P.bingos[0].bola < n) return { P, ok: false, motivo: 'no-toca' };
     if (lista.some(x => x.disp === disp)) return { P, ok: true, carton: lista.find(x => x.disp === disp).carton, repetido: true };
-    const prueba = tipo === 'bingo' ? tieneBingo : tieneLinea;
-    const c = j.cartones.find(c => prueba(c, P.sacadas));
+    const s = new Set(P.sacadas);
+    const prueba = tipo === 'bingo' ? (c => tieneBingo(c, P.sacadas))
+      : fila != null ? (c => (c.filas[fila] || []).filter(x => x != null).every(x => s.has(x)) && fila >= 0 && fila < 3)
+        : (c => tieneLinea(c, P.sacadas));
+    const c = j.cartones.filter(c => carton == null || c.id === carton).find(prueba);
     if (!c) return { P, ok: false, motivo: 'no-tiene' };
     const P2 = copia(P);
     (tipo === 'bingo' ? P2.bingos : P2.lineas).push({ disp, carton: c.id, bola: n });
@@ -221,15 +228,18 @@ const BingoRules = (() => {
   /*
    * Lo que se repasa, número a número, cuando alguien canta: el cartón y la fila (línea) o el
    * cartón entero (bingo) al que menos le falta, en orden de lectura. Si es bueno, es el mismo que
-   * apunta `cantar`. Devuelve { carton, fila (-1 en bingo), nums } o null si no tiene cartones.
+   * apunta `cantar`. Si quien canta ha dicho cartón y fila, se repasa esa.
+   * Devuelve { carton, fila (-1 en bingo), nums } o null si no tiene cartones.
    */
-  function revisar(P, disp, tipo) {
+  function revisar(P, disp, tipo, { carton = null, fila = null } = {}) {
     const j = P.jugadores[disp];
-    if (!j?.cartones.length) return null;
+    const suyos = (j?.cartones || []).filter(c => carton == null || c.id === carton);
+    if (!suyos.length) return null;
     const s = new Set(P.sacadas);
-    const opciones = j.cartones.flatMap(c => (tipo === 'bingo'
+    const opciones = suyos.flatMap(c => (tipo === 'bingo'
       ? [{ carton: c, fila: -1, nums: casillas(c) }]
-      : c.filas.map((f, i) => ({ carton: c, fila: i, nums: f.filter(x => x != null) }))));
+      : c.filas.map((f, i) => ({ carton: c, fila: i, nums: f.filter(x => x != null) })).filter(o => fila == null || o.fila === fila)));
+    if (!opciones.length) return null;
     const falta = o => o.nums.filter(x => !s.has(x)).length;
     return opciones.reduce((a, b) => (falta(b) < falta(a) ? b : a));
   }
@@ -268,7 +278,7 @@ const BingoRules = (() => {
   function paraMovil(P, disp) {
     const j = P.jugadores[disp];
     return {
-      v: 1, fase: P.fase, sacadas: P.sacadas, total: NUMEROS.length, ajustes: P.ajustes,
+      v: 1, fase: P.fase, sacadas: P.sacadas, total: NUMEROS.length, ajustes: P.ajustes, lineaCerrada: !!P.lineaCerrada,
       lineas: P.lineas.map(x => ({ ...x, nombre: P.jugadores[x.disp]?.nombre ?? '?' })),
       bingos: P.bingos.map(x => ({ ...x, nombre: P.jugadores[x.disp]?.nombre ?? '?' })),
       jugadores: Object.values(P.jugadores).map(x => x.nombre),
@@ -283,7 +293,7 @@ const BingoRules = (() => {
   return {
     MODOS, MAX_CARTONES, RITMOS, NUMEROS, ICONOS_APUESTA, REPARTOS, limpiarApuesta, bote, premio, ajustarJugador, entero, barajar, columna,
     nuevoCarton, casillas, lineas, tieneLinea, tieneBingo, faltan,
-    nueva, unir, quitar, hacerMaster, esMaster, empezar, otra, ajustar, conDibujos, sacar, actual, cantar, revisar, puede,
+    nueva, unir, quitar, hacerMaster, esMaster, empezar, otra, ajustar, conDibujos, sacar, actual, cantar, revisar, puede, cerrarLinea,
     lineaAbierta, lineaCantada, paraMovil, limpiarNombre,
   };
 })();

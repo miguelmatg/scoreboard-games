@@ -3,6 +3,7 @@
  * Depende de assets/js/core.js (SB) y de los estilos de assets/css/fullscreen.css.
  *
  * Uso: basta un <button data-fullscreen></button> en la página (en los juegos, dentro del menú).
+ * Un juego puede pedirla al empezar la partida con SB.pantallaCompleta.pedir().
  * El texto, el icono y el clic los pone este archivo.
  *
  *  - Los navegadores solo dejan entrar tras un toque, y al cambiar de página se sale. Por eso se
@@ -83,6 +84,10 @@
     if (!isFull() && !leaving && !document.activeElement?.matches(TEXT)) wanted.set(false);
     paint();
   };
+  /* Para un juego que quiere pantalla completa al empezar la partida: entra si el navegador lo deja
+     (hace falta un toque reciente) y, si no, en el primer toque. Sin pantalla completa, nada. */
+  SB.pantallaCompleta = { pedir() { if (!supported || isFull()) return; wanted.set(true); enter(); } };
+
   document.addEventListener('fullscreenchange', changed);
   document.addEventListener('webkitfullscreenchange', changed);
   paint();

@@ -21,10 +21,10 @@
  *   bingo-dispositivo id fijo del móvil, para que la pantalla lo reconozca al volver
  *
  * Mensajes (dentro de la sala):
- *   móvil → pantalla   hola { nombre, cartones } · cantar { tipo: 'linea' | 'bingo' }
+ *   móvil → pantalla   hola { nombre, cartones } · cantar { tipo: 'linea' | 'bingo', carton, fila }
  *                      mando { a: 'empezar'|'pausa'|'seguir'|'sacarYa'|'otra'|'terminar'|'ajuste'|'apuesta'|'jugador'|'quitar'|
  *                             'master'|'probarVoz', k, v, d }  (solo el master: la pantalla no tiene mandos)
- *   pantalla → móvil   estado (BingoRules.paraMovil + codigo, canto, pausa) · resultado { tipo, ok, motivo }
+ *   pantalla → móvil   estado (BingoRules.paraMovil + codigo, canto, pausa, plazo) · resultado { tipo, ok, motivo }
  *                      anuncio { tipo, ok, nombres }
  */
 {
@@ -85,6 +85,7 @@ const plural = (n, a, b) => `${n} ${n === 1 ? a : b}`;
 const mayus = s => s.charAt(0).toUpperCase() + s.slice(1);
 const ico = d => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
 const ICO = {
+  cartones: ico('<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M3 14h18M9 5v14M15 5v14"/>'),
   pausa: ico('<path d="M8 5v14M16 5v14"/>'),
   seguir: ico('<path d="M7 4l13 8-13 8z"/>'),
   sacar: ico('<path d="M5 12h14M13 6l6 6-6 6"/>'),
@@ -98,7 +99,11 @@ const ICO = {
    ====================================================================== */
 const PAN = (() => {
   let sala = null, estado = '', turno = null, ocupado = false, procesando = false;
-  const cantos = []; // { disp, tipo } por orden de llegada
+  const cantos = []; // { disp, tipo, carton, fila } por orden de llegada
+  /* Tras la primera línea buena: hasta cuándo (Date.now()) se puede cantar otra con la misma bola.
+     Los reglamentos de bingo piden «un tiempo prudencial» sin dar cifra: aquí son 10 s. */
+  const PLAZO_LINEA = 10000;
+  let plazoLinea = 0;
 
   function arrancar() {
     if (!PANT) PANT = { codigo: Sala.nuevoCodigo(), P: R.nueva(), pausa: true };
@@ -145,7 +150,8 @@ const PAN = (() => {
   function alMensaje(c, m) {
     if (m?.t === 'cantar' && (m.tipo === 'linea' || m.tipo === 'bingo')) {
       if (cantos.some(x => x.disp === c.id && x.tipo === m.tipo)) return;
-      cantos.push({ disp: c.id, tipo: m.tipo });
+      const carton = typeof m.carton === 'string' ? m.carton : null, fila = [0, 1, 2].includes(m.fila) ? m.fila : null;
+      cantos.push({ disp: c.id, tipo: m.tipo, carton, fila: m.tipo === 'linea' ? fila : null });
       atenderCantos();
     } else if (m?.t === 'mando' && R.esMaster(P(), c.id)) mando(m);
   }
@@ -184,7 +190,7 @@ const PAN = (() => {
   function apuesta(k, v) { poner(R.ajustar(P(), { apuesta: { [k]: k === 'on' ? !!v : v } })); pintar(); }
   function jugador(d, k, v) { poner(R.ajustarJugador(P(), d, { [k]: k === 'ayuda' ? !!v : +v })); pintar(); }
   function enviarEstado(c) {
-    sala?.enviar(c.id, { t: 'estado', ...R.paraMovil(P(), c.id), codigo: PANT.codigo, pausa: !!PANT.pausa, canto: V.canto ? { tipo: V.canto.tipo, nombre: V.canto.nombre } : null, enLinea: R.esMaster(P(), c.id) ? [...presentes()] : null });
+    sala?.enviar(c.id, { t: 'estado', ...R.paraMovil(P(), c.id), codigo: PANT.codigo, pausa: !!PANT.pausa, canto: V.canto ? { tipo: V.canto.tipo, nombre: V.canto.nombre } : null, plazo: plazoLinea > Date.now() ? plazoLinea - Date.now() : 0, enLinea: R.esMaster(P(), c.id) ? [...presentes()] : null });
   }
   function difundir() { (sala?.clientes() || []).forEach(enviarEstado); }
 
@@ -194,7 +200,7 @@ const PAN = (() => {
   let hastaColetilla = 5 + R.entero(4), ultimaColetilla = '';
   function programar(ms) { clearTimeout(turno); turno = setTimeout(siguiente, ms); }
   function parar() { clearTimeout(turno); turno = null; }
-  const sigue = () => MODO === 'pantalla' && P().fase === 'juego' && !PANT.pausa && !cantos.length;
+  const sigue = () => MODO === 'pantalla' && P().fase === 'juego' && !PANT.pausa && !cantos.length && !procesando;
   async function siguiente() {
     if (!sigue() || ocupado) return;
     if (!P().bolsa.length) { PANT.pausa = true; guardar(); pintar(); toast('Ya han salido todas las bolas'); return; }
@@ -230,7 +236,7 @@ const PAN = (() => {
     if (si) parar(); else if (!ocupado) programar(600);
     pintar();
   }
-  async function sacarYa() { if (ocupado || cantos.length) return; parar(); const p = PANT.pausa; PANT.pausa = false; await siguiente(); if (p) { PANT.pausa = true; parar(); guardar(); pintar(); } }
+  async function sacarYa() { if (ocupado || procesando || cantos.length) return; parar(); const p = PANT.pausa; PANT.pausa = false; await siguiente(); if (p) { PANT.pausa = true; parar(); guardar(); pintar(); } }
 
   /* ---------- Línea y bingo ---------- */
   async function atenderCantos() {
@@ -238,6 +244,7 @@ const PAN = (() => {
     procesando = true;
     parar();
     while (ocupado) await espera(150);
+    for (;;) {
     while (cantos.length) {
       const c = cantos[0], j = P().jugadores[c.disp];
       if (!j) { cantos.shift(); continue; }
@@ -248,16 +255,19 @@ const PAN = (() => {
       await espera(700);
       const frases = F.CANTAN[c.tipo], k = R.entero(frases.length);
       await S.decir({ id: `canta-${c.tipo}-${k + 1}`, texto: frases[k] });
-      const res = R.cantar(P(), c.disp, c.tipo);
-      if (res.motivo !== 'no-toca' && !res.repetido) await repasar(c, j);
+      const elige = { carton: c.carton, fila: c.fila };
+      const res = R.cantar(P(), c.disp, c.tipo, elige);
+      if (res.motivo !== 'no-toca' && !res.repetido) await repasar(c, j, elige);
       if (res.ok && !res.repetido) poner(res.P);
+      // La primera línea buena abre el plazo para que otro que también la tenga la cante.
+      if (res.ok && c.tipo === 'linea' && !plazoLinea) plazoLinea = Date.now() + PLAZO_LINEA;
       V.canto = null;
       sala?.enviar(c.disp, { t: 'resultado', tipo: c.tipo, ok: res.ok, motivo: res.motivo || null });
       const ganan = (c.tipo === 'bingo' ? P().bingos : P().lineas).map(x => P().jugadores[x.disp]).filter(Boolean);
       const nombres = ganan.map(x => x.nombre);
       if (res.ok) {
         const cart = j.cartones.find(x => x.id === res.carton);
-        const fila = c.tipo === 'linea' && cart ? R.lineas(cart, P().sacadas)[0] : -1;
+        const fila = c.tipo === 'linea' && cart ? (c.fila ?? R.lineas(cart, P().sacadas)[0]) : -1;
         const gana = R.premio(P(), c.tipo), ap = P().ajustes.apuesta;
         anuncio(`<b class="an-g">¡${tipo}!</b><span class="an-t">${esc(j.nombre)}</span>${gana != null ? `<span class="an-s an-premio">${iconoAp(ap)} Se lleva ${fmt(gana)} ${esc(ap.nombre)}</span>` : ''}${cart ? D.carton(cart, { vista: P().ajustes.modo, marcadas: new Set(P().sacadas), fila }) : ''}`, 'gana', true);
         S.efecto(c.tipo); confeti();
@@ -273,6 +283,26 @@ const PAN = (() => {
       }
       cantos.shift();
     }
+    // ¿Alguna línea más? Se espera el plazo (al menos 5 s tras el último canto) y se cierra para todos.
+    if (!plazoLinea || P().fase !== 'juego' || !R.lineaAbierta(P())) { plazoLinea = 0; break; }
+    plazoLinea = Math.max(plazoLinea, Date.now() + 5000);
+    anuncio(`<b class="an-g">¿Alguna línea más?</b><span class="an-t">Quien también la tenga, que la cante ya</span><span class="an-s plazo" id="plazoT"></span>`, 'plazo');
+    difundir();
+    S.decir({ id: 'alguna-linea', texto: F.FRASES['alguna-linea'] });
+    while (Date.now() < plazoLinea && !cantos.length) {
+      const t = $('plazoT');
+      if (t) t.textContent = `Se cierra en ${Math.ceil((plazoLinea - Date.now()) / 1000)} s`;
+      await espera(200);
+    }
+    if (cantos.length) continue;
+    plazoLinea = 0;
+    poner(R.cerrarLinea(P()));
+    anuncio(`<b class="an-g">¡Línea cerrada!</b><span class="an-s">Seguimos jugando para bingo</span>`, 'cerrada');
+    pintar();
+    await S.decir({ id: 'linea-cerrada', texto: F.FRASES['linea-cerrada'] });
+    await espera(900);
+    break;
+    }
     anuncio(null);
     procesando = false;
     if (P().fase === 'fin') S.musica('fin');
@@ -282,8 +312,8 @@ const PAN = (() => {
 
   /* Repasa el cartón como lo haría quien canta en la sala: casilla a casilla, diciendo cada una en
      la línea (en el bingo, solo el sonido, que son 15). Se para en la primera que no ha salido. */
-  async function repasar(c, j) {
-    const rev = R.revisar(P(), c.disp, c.tipo);
+  async function repasar(c, j, elige) {
+    const rev = R.revisar(P(), c.disp, c.tipo, elige);
     if (!rev) return;
     const dib = R.conDibujos(P()), s = new Set(P().sacadas), linea = c.tipo === 'linea';
     anuncio(`<span class="an-t">Comprobando ${linea ? 'la línea' : 'el bingo'} de ${esc(j.nombre)}</span>${D.carton(rev.carton, { vista: P().ajustes.modo, cabecera: `${esc(j.nombre)} · Nº ${rev.carton.id}` })}<span class="an-s rev-t" id="revT">&nbsp;</span>`, 'revisa', true);
@@ -314,12 +344,13 @@ const PAN = (() => {
     if (!Object.keys(P().jugadores).length) { toast('Que se una alguien primero con el QR'); return; }
     poner(R.empezar(P()));
     PANT.pausa = false; guardar();
+    SB.pantallaCompleta?.pedir();
     S.musica('juego');
     pintar();
     await S.decir({ id: 'empezamos', texto: F.FRASES.empezamos });
     programar(800);
   }
-  function otra() { parar(); cantos.length = 0; poner(R.otra(P())); PANT.pausa = true; guardar(); S.musica('sala'); pintar(); }
+  function otra() { parar(); cantos.length = 0; plazoLinea = 0; poner(R.otra(P())); PANT.pausa = true; guardar(); S.musica('sala'); pintar(); }
   function ajuste(k, v) { poner(R.ajustar(P(), { [k]: v })); pintar(); }
   function quitar(disp) { sala?.expulsar(disp); poner(R.quitar(P(), disp)); pintar(); }
   function hacerMaster(disp) { poner(R.hacerMaster(P(), disp)); pintar(); }
@@ -346,7 +377,8 @@ const MOV = (() => {
           const antes = E;
           E = m;
           if (antes && E.sacadas.length > antes.sacadas.length) alSalirBola();
-          if (antes && antes.fase !== 'juego' && E.fase === 'juego') { M.marcas = {}; MSTORE.save(M); S.efecto('entra'); }
+          if (antes && antes.fase !== 'juego' && E.fase === 'juego') { M.marcas = {}; MSTORE.save(M); S.efecto('entra'); SB.pantallaCompleta?.pedir(); }
+          if (E.fase !== 'juego') { V.elegir = null; if (V.solo) solo(false); }
           pintar();
         } else if (m.t === 'resultado') {
           V.cantado = null;
@@ -378,11 +410,12 @@ const MOV = (() => {
     M.marcas[id] = [...s];
     MSTORE.save(M);
   }
-  function cantar(tipo) {
+  /* Se canta diciendo qué cartón y, en la línea, qué fila: la pantalla solo comprueba esa. */
+  function cantar(tipo, carton = null, fila = null) {
     if (!E || E.fase !== 'juego' || V.cantado) return;
-    V.cantado = tipo;
+    V.cantado = tipo; V.elegir = null;
     S.efecto('canto');
-    enl?.enviar({ t: 'cantar', tipo });
+    enl?.enviar({ t: 'cantar', tipo, carton, fila });
     pintar();
     setTimeout(() => { if (V.cantado === tipo) { V.cantado = null; pintar(); } }, 15000);
   }
@@ -424,6 +457,7 @@ function anuncio(html, cls = '', grande = false) {
   const a = $('anuncio');
   anunciando = !!html;
   if (!html) { a.classList.add('hide'); a.innerHTML = ''; return; }
+  bocadillo(null); // que la frase no asome por detrás del cartón que se comprueba
   a.className = `anuncio ${cls}${grande ? ' grande' : ''}`;
   a.innerHTML = `<div class="an-c">${html}</div>`;
 }
@@ -485,7 +519,8 @@ function pintarPantalla(app) {
   if ($('maq')?.dataset.modo !== P.ajustes.modo) {
     app.innerHTML = `<div class="tv">
   <section class="tv-izq">
-   <div id="maq" class="maq" data-modo="${P.ajustes.modo}">${Gancho.html({ quedan: P.bolsa.length, dibujos: dib })}<div id="bocadillo" class="bocadillo hide"></div></div>
+   <div id="maq" class="maq" data-modo="${P.ajustes.modo}">${Gancho.html({ quedan: P.bolsa.length, dibujos: dib })}</div>
+   <div id="bocadillo" class="bocadillo hide"></div>
    <div id="actual" class="actual"></div>
   </section>
   <section class="tv-der" id="tvDer"><div id="tvTab" class="tv-tab"></div><div id="tvPie"></div></section>
@@ -616,6 +651,7 @@ async function volarAlHueco(n, dibujo) {
 function bocadillo(texto) {
   const b = $('bocadillo');
   if (!b) return;
+  if (anunciando) texto = null;
   b.textContent = texto || '';
   b.classList.toggle('hide', !texto);
 }
@@ -647,6 +683,14 @@ function salaPantalla(P) {
 const sonidoHtml = () => (S.activo() ? '' : `<button class="activar-son" data-a="sonido">${ICO.voz} Toca la pantalla para activar el sonido</button>`);
 
 /* ---------- Móvil ---------- */
+/* Vista de solo los cartones: sin cabecera ni avisos que no hagan falta, para que quepan grandes.
+   Se sale con la ×. */
+function solo(si) {
+  V.solo = si;
+  document.body.classList.toggle('solo-cartones', si);
+  pintar();
+  scrollTo(0, 0);
+}
 function vistaMovil() {
   if (MOV.razon() === 'expulsado') return `<section class="tarj"><h1 class="tit">Fuera de la partida</h1><p class="sub">El master te ha quitado de la partida.</p><button class="pri ancho" data-a="salir">Volver al inicio</button></section>`;
   if (!PF.nombre || V.editar) return perfilMovil();
@@ -665,25 +709,32 @@ function vistaMovil() {
   const yo = E.yo, dib = E.ajustes.modo === 'dibujos', n = E.sacadas[E.sacadas.length - 1];
   const ay = MOV.ayuda(), tengo = ay && n != null && yo.cartones.some(c => R.casillas(c).includes(n));
   const senal = ay ? new Set(E.sacadas) : null;
-  const P = { fase: E.fase, sacadas: E.sacadas, ajustes: E.ajustes, lineas: E.lineas, bingos: E.bingos, jugadores: { yo } };
+  const P = { fase: E.fase, sacadas: E.sacadas, ajustes: E.ajustes, lineas: E.lineas, bingos: E.bingos, lineaCerrada: E.lineaCerrada, jugadores: { yo } };
   const puede = R.puede(P, 'yo');
   const lineaAbierta = R.lineaAbierta(P), fin = E.fase === 'fin';
+  const tocaLinea = lineaAbierta || (E.ajustes.linea && !E.lineas.length && !E.bingos.length);
+  if (V.elegir === 'linea' && !tocaLinea) V.elegir = null;
+  const elegir = fin ? null : V.elegir;
   const b = n ? F.de(n) : null;
-  return `<div class="movil${dib ? ' con-dib' : ''}">
+  return `<div class="movil${dib ? ' con-dib' : ''}${V.solo ? ' solo' : ''}">
+  ${V.solo ? `<button class="salir-solo" data-a="solo:no" aria-label="Salir de la vista de cartones">×</button>` : ''}
   <div class="ultima${tengo ? ' tengo' : ''}">
    ${D.bola(n ?? null, { dibujo: dib })}
    <div>${b ? `<b>${dib ? `¡${esc(mayus(b.dibujo))}!` : `Ha salido el ${n}`}</b><small>${[!dib && b.apodo ? esc(mayus(b.apodo)) : '', tengo ? '¡Lo tienes!' : ''].filter(Boolean).join(' · ')}</small>` : `<b>Ahora empieza</b><small>Atento a la pantalla</small>`}</div>
   </div>
+  ${E.plazo && !E.canto ? `<p class="aviso plazo">¿Alguna línea más? Si la tienes, cántala ya: se cierra en unos segundos</p>` : ''}
+  ${elegir ? `<p class="aviso elige-a">${elegir === 'linea' ? 'Toca la línea que cantas' : 'Toca el cartón con el que cantas bingo'} <button class="sec peq" data-a="noElegir">Cancelar</button></p>` : ''}
   ${E.canto ? `<p class="aviso">${esc(E.canto.nombre)} canta ${E.canto.tipo === 'bingo' ? 'bingo' : 'línea'}… comprobando</p>` : ''}
   ${fin ? `<p class="aviso fin">¡Bingo de ${esc(E.bingos.map(x => x.nombre).join(' y '))}! ${E.soyMaster ? '' : 'Esperando otra partida…'}</p>` : ''}
   ${E.soyMaster ? masterJuego(E) : ''}
-  <div class="cartones">${yo.cartones.map(c => D.carton(c, { vista: E.ajustes.modo, marcadas: MOV.marcadas(c.id), senal, ult: n, tocar: !fin, cabecera: `${esc(yo.nombre)} · Nº ${c.id}` })).join('')}</div>
+  <div class="cartones">${yo.cartones.map(c => D.carton(c, { vista: E.ajustes.modo, marcadas: MOV.marcadas(c.id), senal, ult: n, tocar: !fin && !elegir, elegir, cabecera: `${esc(yo.nombre)} · Nº ${c.id}` })).join('')}</div>
   ${E.bote ? `<p class="nota centro-t bote-n">${iconoAp(E.ajustes.apuesta)} Bote ${fmt(E.bote.total)} ${esc(E.ajustes.apuesta.nombre)}${E.ajustes.linea ? ` · línea ${fmt(E.bote.linea)} · bingo ${fmt(E.bote.bingo)}` : ''}</p>` : ''}
   <p class="nota centro-t">Toca ${dib ? 'los dibujos' : 'los números'} que salgan para marcarlos${ay ? ' (con ayuda: se señalan los que faltan)' : ''} · ${E.ajustes.linea ? (E.lineas.length ? `Línea: ${esc(E.lineas.map(x => x.nombre).join(' y '))}` : 'Se juega línea y bingo') : 'Se juega solo bingo'}</p>
   ${fin ? '' : `<div class="barra">
-   ${lineaAbierta || (E.ajustes.linea && !E.lineas.length && !E.bingos.length)
-    ? `<button class="sec cantar${ay && puede.linea ? ' brilla' : ''}" data-a="cantar:linea" ${V.cantado ? 'disabled' : ''}>${V.cantado ? 'Cantado…' : '¡Línea!'}</button>`
-    : `<button class="pri cantar${ay && puede.bingo ? ' brilla' : ''}" data-a="cantar:bingo" ${V.cantado ? 'disabled' : ''}>${V.cantado ? 'Cantado…' : '¡Bingo!'}</button>`}
+   ${V.solo ? '' : `<button class="sec ver-solo" data-a="solo:si" aria-label="Ver solo los cartones" title="Ver solo los cartones">${ICO.cartones}</button>`}
+   ${tocaLinea
+    ? `<button class="sec cantar${ay && puede.linea ? ' brilla' : ''}" data-a="cantar:linea" ${V.cantado || elegir ? 'disabled' : ''}>${V.cantado ? 'Cantado…' : '¡Línea!'}</button>`
+    : `<button class="pri cantar${ay && puede.bingo ? ' brilla' : ''}" data-a="cantar:bingo" ${V.cantado || elegir ? 'disabled' : ''}>${V.cantado ? 'Cantado…' : '¡Bingo!'}</button>`}
   </div>`}
  </div>`;
 }
@@ -776,7 +827,7 @@ const ACC = {
   serPantalla: () => { PESTANA.poner('bingo-modo', 'pantalla'); location.replace(base); },
   unirme: () => entrar($('codSala')?.value),
   escanear: () => Escaner.abrir({ texto: 'Apunta al QR de la pantalla del bingo', alLeer: t => { const c = Sala.codigoDeUrl(t, 'sala'); if (!c) return 'Ese QR no es el de un bingo'; return entrar(c); } }),
-  mando: (x, b) => { S.efecto('toque'); MOV.mando({ a: x, k: b.dataset.k, v: b.dataset.v, d: b.dataset.d }); },
+  mando: (x, b) => { S.efecto('toque'); if (x === 'empezar') SB.pantallaCompleta?.pedir(); MOV.mando({ a: x, k: b.dataset.k, v: b.dataset.v, d: b.dataset.d }); },
   terminarM: () => { if (!V.terminarM) { V.terminarM = true; pintar(); setTimeout(() => { V.terminarM = false; pintar(); }, 4000); return; } V.terminarM = false; MOV.mando({ a: 'terminar' }); },
   sonido: () => { setTimeout(pintar, 150); },
   editar: () => { V.editar = true; V.perfil = null; pintar(); },
@@ -791,7 +842,15 @@ const ACC = {
     MOV.perfil();
     pintar();
   },
-  cantar: x => MOV.cantar(x),
+  // ¡Línea! pide elegir la fila; ¡Bingo! pide el cartón si hay más de uno.
+  cantar: x => {
+    const cs = MOV.E()?.yo?.cartones || [];
+    if (x === 'bingo' && cs.length === 1) { MOV.cantar('bingo', cs[0].id); return; }
+    S.efecto('toque'); V.elegir = x; pintar();
+  },
+  cantarEn: (x, b) => MOV.cantar(x, b.dataset.c, x === 'linea' ? +b.dataset.f : null),
+  noElegir: () => { V.elegir = null; pintar(); },
+  solo: x => { S.efecto('toque'); solo(x === 'si'); },
   salir: () => MOV.salir(),
 };
 $('app').addEventListener('click', e => {

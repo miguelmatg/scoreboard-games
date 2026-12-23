@@ -233,3 +233,37 @@ test('apuesta: se limpia, se fija al empezar y el bote se reparte entre línea y
 test('iconos de la apuesta: los mismos en las reglas y en los dibujos', () => {
   assert.deepEqual(Object.keys(F.ICONOS_APUESTA), R.ICONOS_APUESTA);
 });
+
+test('cantar: quien canta dice el cartón y la fila, y solo se comprueba esa', () => {
+  let P = R.empezar(partida());
+  const ana = P.jugadores['m-ana'].cartones[1];
+  const fila = ana.filas[2].filter(x => x != null);
+  P.bolsa = [...fila, ...R.NUMEROS.filter(n => !fila.includes(n))];
+  for (let i = 0; i < 5; i++) P = R.sacar(P);
+  // La fila buena de otro cartón, o otra fila del mismo, no vale.
+  assert.equal(R.cantar(P, 'm-ana', 'linea', { carton: ana.id, fila: 0 }).motivo, 'no-tiene');
+  const otro = P.jugadores['m-ana'].cartones[0];
+  if (!R.tieneLinea(otro, P.sacadas)) assert.equal(R.cantar(P, 'm-ana', 'linea', { carton: otro.id, fila: 2 }).motivo, 'no-tiene');
+  // Se repasa justo esa fila.
+  const rev = R.revisar(P, 'm-ana', 'linea', { carton: ana.id, fila: 0 });
+  assert.equal(rev.carton.id, ana.id); assert.equal(rev.fila, 0);
+  const res = R.cantar(P, 'm-ana', 'linea', { carton: ana.id, fila: 2 });
+  assert.ok(res.ok); assert.equal(res.carton, ana.id);
+  // El bingo, con un cartón que no lo tiene, no vale.
+  assert.equal(R.cantar(res.P, 'm-ana', 'bingo', { carton: ana.id }).motivo, 'no-tiene');
+});
+
+test('línea: sigue abierta con la misma bola hasta que la pantalla la cierra', () => {
+  let P = R.empezar(partida());
+  const ana = P.jugadores['m-ana'].cartones[0], fila = ana.filas[0].filter(x => x != null);
+  P.bolsa = [...fila, ...R.NUMEROS.filter(n => !fila.includes(n))];
+  for (let i = 0; i < 5; i++) P = R.sacar(P);
+  P = R.cantar(P, 'm-ana', 'linea', { carton: ana.id, fila: 0 }).P;
+  assert.ok(R.lineaAbierta(P), 'durante el margen, otro aún puede cantarla');
+  P = R.cerrarLinea(P);
+  assert.equal(R.lineaAbierta(P), false);
+  assert.equal(R.cantar(P, 'm-lucia', 'linea').motivo, 'no-toca');
+  assert.equal(R.paraMovil(P, 'm-lucia').lineaCerrada, true);
+  // Sin ninguna línea no se cierra nada.
+  assert.equal(R.cerrarLinea(R.empezar(partida())).lineaCerrada, undefined);
+});

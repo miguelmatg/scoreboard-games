@@ -104,7 +104,28 @@ main{padding:18px max(16px,env(safe-area-inset-left)) calc(130px + env(safe-area
 .carton{background:var(--card);border:3px solid var(--borde);border-radius:14px;overflow:hidden;box-shadow:var(--sombra);margin:0 0 14px}
 .carton-c{display:flex;justify-content:space-between;gap:8px;background:var(--chicle);color:#fff;font:400 15px var(--font-display);letter-spacing:.05em;padding:6px 10px}
 .carton-c span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.carton-g{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:3px;padding:5px}
+.carton-g{position:relative;display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:3px;padding:5px}
+/* Al cantar: qué fila (o qué cartón) se canta. Las que ya están marcadas enteras salen en verde. */
+.elige{position:absolute;inset:5px;z-index:3;display:grid;grid-template-rows:repeat(3,minmax(0,1fr));gap:3px}
+.elige.uno{grid-template-rows:minmax(0,1fr)}
+.elige-b{min-height:0;padding:0 6px;border:3px dashed var(--azul);border-radius:8px;background:rgb(58 134 255/.14);box-shadow:none;display:flex;align-items:center;justify-content:flex-end}
+.elige-b span{background:var(--azul);color:#fff;font:800 14px/1 var(--font-body);border-radius:999px;padding:6px 10px;box-shadow:var(--sombra)}
+.elige-b.llena{border-style:solid;border-color:var(--menta);background:rgb(46 196 166/.2)}
+.elige-b.llena span{background:var(--menta);color:var(--tinta)}
+.aviso.elige-a{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:6px 12px;background:var(--azul);color:#fff;position:sticky;top:8px;z-index:4}
+.aviso.plazo{background:var(--amarillo);color:var(--tinta)}
+.anuncio.plazo .an-g{color:var(--amarillo);font-size:clamp(40px,10vmin,120px)}
+.anuncio.cerrada .an-g{color:var(--menta);font-size:clamp(40px,10vmin,120px)}
+.an-s.plazo{font-size:clamp(22px,4vmin,44px);color:var(--tinta)}
+/* Vista de solo cartones: sin cabecera, sin la última bola ni el master; se sale con la ×. */
+.barra .ver-solo{flex:none;width:64px;padding:0;display:grid;place-items:center;background:var(--card)}
+.barra .ver-solo svg{width:30px;height:30px;fill:none;stroke:currentColor;stroke-width:2.2}
+body.solo-cartones .cab{display:none}
+.movil.solo .ultima,.movil.solo .master-b,.movil.solo .mjug,.movil.solo>.nota{display:none}
+.movil.solo{padding-top:44px}
+.movil.solo .cas{min-height:clamp(50px,9vh,96px)}
+.salir-solo{position:fixed;top:calc(8px + env(safe-area-inset-top));right:8px;z-index:6;width:48px;height:48px;min-height:0;padding:0;border-radius:50%;font:800 30px/1 var(--font-body);display:grid;place-items:center;background:var(--tinta);color:#fff;border:3px solid #fff;box-shadow:var(--sombra)}
+@media (orientation:landscape){.movil.solo .cartones{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,440px),1fr));gap:0 12px}}
 .cas{position:relative;min-height:50px;border:2px solid var(--rosa);border-radius:6px;background:#fff;display:grid;place-items:center;padding:0;font:400 clamp(15px,4.6vw,21px) var(--font-display);color:var(--tinta);box-shadow:none;isolation:isolate}
 .cas.hueco{background:var(--rosa-s);border-color:transparent}
 .cas>b,.cas>img,.cas>small{position:relative;z-index:1}
@@ -142,12 +163,13 @@ body.es-pantalla main{max-width:none;padding:clamp(8px,1.6vmin,22px);height:calc
 .tv{display:grid;grid-template-columns:minmax(0,34fr) minmax(0,66fr);gap:clamp(10px,2vmin,26px);height:100%}
 .tv>section{min-height:0}
 .tv-izq{display:flex;flex-direction:column;align-items:center;justify-content:space-evenly;gap:1.4vmin;background:var(--card);border:3px solid var(--borde);border-radius:var(--radius-lg);box-shadow:var(--sombra-g);padding:1.6vmin;overflow:hidden}
-.tv-izq{position:relative}
+.tv-izq{position:relative;z-index:3}
 /* Ancho fijo (el alto sale de él, 4/3): sin aspect-ratio, que algunas teles no entienden. */
-.maq{position:relative;flex:none;width:min(40vh,100%)}
+.maq{position:relative;flex:none;width:min(36vh,100%)}
 .maq .gancho{width:100%}
-.bocadillo{position:absolute;left:58%;top:-1vmin;z-index:2;width:max-content;max-width:min(34vw,420px);background:#fff;border:3px solid var(--borde);border-radius:18px;box-shadow:var(--sombra);padding:1vmin 1.8vmin;font:800 clamp(16px,2.6vmin,30px)/1.15 var(--font-body);animation:pop .3s var(--ease-out)}
-.bocadillo::after{content:"";position:absolute;left:14px;bottom:-14px;border:12px solid transparent;border-top-color:var(--borde);border-bottom:0}
+/* La frase del presentador va dentro de la tarjeta de la máquina, encima de todo: nunca la tapa el tablero. */
+.bocadillo{position:absolute;left:1.6vmin;right:1.6vmin;top:1.6vmin;z-index:5;margin:0 auto;width:fit-content;max-width:calc(100% - 3.2vmin);text-align:center;background:#fff;border:3px solid var(--borde);border-radius:18px;box-shadow:var(--sombra);padding:1vmin 1.8vmin;font:800 clamp(16px,2.6vmin,30px)/1.15 var(--font-body);animation:pop .3s var(--ease-out)}
+.bocadillo::after{content:"";position:absolute;left:50%;margin-left:-12px;bottom:-14px;border:12px solid transparent;border-top-color:var(--borde);border-bottom:0}
 /* La bola que acaba de salir */
 .actual{position:relative;display:grid;place-items:center;min-height:clamp(120px,24vmin,260px);width:100%}
 .actual>*{grid-area:1/1}
@@ -176,7 +198,9 @@ body.es-pantalla main{max-width:none;padding:clamp(8px,1.6vmin,22px);height:calc
 .obj{display:grid;justify-items:center;gap:.8vmin}
 .obj-c{width:clamp(110px,18vmin,210px);height:clamp(110px,18vmin,210px);border-radius:50%;background:#fff;border:5px solid var(--borde);box-shadow:0 0 0 1vmin var(--c),var(--sombra-g);display:grid;place-items:center}
 .obj-i{width:78%;height:78%}
-.obj-n{font:400 clamp(26px,5vmin,60px)/1 var(--font-display);text-align:center}
+/* Nombres largos («el coche de carreras») en dos líneas, sin cortarse por abajo. */
+.obj-n{font:400 clamp(22px,4.4vmin,56px)/1.08 var(--font-display);text-align:center;max-width:100%;padding-bottom:.1em}
+.obj-n.largo{font-size:clamp(18px,3.4vmin,44px)}
 .vuela{position:fixed;z-index:20;pointer-events:none;display:grid;place-items:center}
 .vuela .bola{--s:100%;width:100%;height:100%;border-width:2px}
 .vuela .bola .cara b{font-size:clamp(10px,2vmin,24px)}
