@@ -424,6 +424,7 @@ function anuncio(html, cls = '', grande = false) {
   const a = $('anuncio');
   anunciando = !!html;
   if (!html) { a.classList.add('hide'); a.innerHTML = ''; return; }
+  bocadillo(null); // que la frase no asome por detrás del cartón que se comprueba
   a.className = `anuncio ${cls}${grande ? ' grande' : ''}`;
   a.innerHTML = `<div class="an-c">${html}</div>`;
 }
@@ -485,7 +486,8 @@ function pintarPantalla(app) {
   if ($('maq')?.dataset.modo !== P.ajustes.modo) {
     app.innerHTML = `<div class="tv">
   <section class="tv-izq">
-   <div id="maq" class="maq" data-modo="${P.ajustes.modo}">${Gancho.html({ quedan: P.bolsa.length, dibujos: dib })}<div id="bocadillo" class="bocadillo hide"></div></div>
+   <div id="maq" class="maq" data-modo="${P.ajustes.modo}">${Gancho.html({ quedan: P.bolsa.length, dibujos: dib })}</div>
+   <div id="bocadillo" class="bocadillo hide"></div>
    <div id="actual" class="actual"></div>
   </section>
   <section class="tv-der" id="tvDer"><div id="tvTab" class="tv-tab"></div><div id="tvPie"></div></section>
@@ -616,6 +618,7 @@ async function volarAlHueco(n, dibujo) {
 function bocadillo(texto) {
   const b = $('bocadillo');
   if (!b) return;
+  if (anunciando) texto = null;
   b.textContent = texto || '';
   b.classList.toggle('hide', !texto);
 }

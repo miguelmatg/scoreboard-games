@@ -142,12 +142,13 @@ body.es-pantalla main{max-width:none;padding:clamp(8px,1.6vmin,22px);height:calc
 .tv{display:grid;grid-template-columns:minmax(0,34fr) minmax(0,66fr);gap:clamp(10px,2vmin,26px);height:100%}
 .tv>section{min-height:0}
 .tv-izq{display:flex;flex-direction:column;align-items:center;justify-content:space-evenly;gap:1.4vmin;background:var(--card);border:3px solid var(--borde);border-radius:var(--radius-lg);box-shadow:var(--sombra-g);padding:1.6vmin;overflow:hidden}
-.tv-izq{position:relative}
+.tv-izq{position:relative;z-index:3}
 /* Ancho fijo (el alto sale de él, 4/3): sin aspect-ratio, que algunas teles no entienden. */
 .maq{position:relative;flex:none;width:min(40vh,100%)}
 .maq .gancho{width:100%}
-.bocadillo{position:absolute;left:58%;top:-1vmin;z-index:2;width:max-content;max-width:min(34vw,420px);background:#fff;border:3px solid var(--borde);border-radius:18px;box-shadow:var(--sombra);padding:1vmin 1.8vmin;font:800 clamp(16px,2.6vmin,30px)/1.15 var(--font-body);animation:pop .3s var(--ease-out)}
-.bocadillo::after{content:"";position:absolute;left:14px;bottom:-14px;border:12px solid transparent;border-top-color:var(--borde);border-bottom:0}
+/* La frase del presentador va dentro de la tarjeta de la máquina, encima de todo: nunca la tapa el tablero. */
+.bocadillo{position:absolute;left:1.6vmin;right:1.6vmin;top:1.6vmin;z-index:5;margin:0 auto;width:fit-content;max-width:calc(100% - 3.2vmin);text-align:center;background:#fff;border:3px solid var(--borde);border-radius:18px;box-shadow:var(--sombra);padding:1vmin 1.8vmin;font:800 clamp(16px,2.6vmin,30px)/1.15 var(--font-body);animation:pop .3s var(--ease-out)}
+.bocadillo::after{content:"";position:absolute;left:50%;margin-left:-12px;bottom:-14px;border:12px solid transparent;border-top-color:var(--borde);border-bottom:0}
 /* La bola que acaba de salir */
 .actual{position:relative;display:grid;place-items:center;min-height:clamp(120px,24vmin,260px);width:100%}
 .actual>*{grid-area:1/1}
