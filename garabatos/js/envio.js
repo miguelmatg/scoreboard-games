@@ -2,7 +2,7 @@
  * Mandar un dibujo mientras se hace, y verlo en otra pantalla. Global: Envio.
  *
  * Mensajes de quien dibuja (i = número de paso; sirve para saber si se ha perdido algo):
- *   entero { pasos, vivo }   el dibujo completo: al conectarse, al volver o al empezar otro
+ *   entero { med, pasos, vivo }  el dibujo completo y las medidas del papel: al conectarse, al volver o al empezar otro
  *   trazo { i, c, g, p }     empieza un trazo · sigue { i, p } más puntos · fin { i } se levanta el dedo
  *   relleno { i, c, x, y }   el bote
  *   quita { n }              deshacer: quedan n pasos
@@ -21,23 +21,24 @@ const Envio = (() => {
       if (!m || typeof m !== 'object') return true;
       if (m.t === 'entero') {
         cola = [];
-        dibujo.poner(L.limpiarTodo(m.pasos));
+        const med = L.limpiarMedidas(m.med);
+        dibujo.poner(L.limpiarTodo(m.pasos, med), med);
         n = dibujo.pasos().length;
-        const v = m.vivo && L.limpiar(m.vivo);
+        const v = m.vivo && L.limpiar(m.vivo, med);
         abierto = !!v;
         if (v) dibujo.empezar(v);
         return true;
       }
       if (m.t === 'trazo') {
-        const o = L.limpiar({ t: 'l', c: m.c, g: m.g, p: m.p });
+        const o = L.limpiar({ t: 'l', c: m.c, g: m.g, p: m.p }, dibujo.medidas());
         if (m.i !== n || abierto || !o) return false;
         abierto = true;
         return meter({ t: 'trazo', o });
       }
-      if (m.t === 'sigue') return m.i === n && abierto && meter({ t: 'sigue', p: L.limpiarPuntos(m.p), k: 0 });
+      if (m.t === 'sigue') return m.i === n && abierto && meter({ t: 'sigue', p: L.limpiarPuntos(m.p, dibujo.medidas()), k: 0 });
       if (m.t === 'fin') { if (m.i !== n || !abierto) return false; n++; abierto = false; return meter({ t: 'fin' }); }
       if (m.t === 'relleno') {
-        const o = L.limpiar({ t: 'r', c: m.c, x: m.x, y: m.y });
+        const o = L.limpiar({ t: 'r', c: m.c, x: m.x, y: m.y }, dibujo.medidas());
         if (m.i !== n || abierto || !o) return false;
         n++;
         return meter({ t: 'paso', o });

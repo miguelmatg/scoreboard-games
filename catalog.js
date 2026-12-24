@@ -23,4 +23,8 @@ const GAMES = [
     slug: 'bingo', name: 'Bingo', tagline: 'La pantalla canta las bolas y cada uno juega en su móvil, con números o con dibujos.', players: '1–20', type: 'fiesta',
     theme: { bg: '#ffd3de', ink: '#1e1a1d', accent: '#ff4d6d' },
   },
+  {
+    slug: 'garabatos', name: 'Garabatos', tagline: 'Dibuja en el móvil y que se vea en la tele. Los modos de juego están en camino.', players: '1–12', type: 'dibujo',
+    theme: { bg: '#4a1c2f', ink: '#fbeae4', accent: '#f3b189' },
+  },
 ];

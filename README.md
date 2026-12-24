@@ -9,8 +9,7 @@ Marcadores para juegos de mesa y de cartas, pensados para usarlos en el móvil d
 | Pili Pili | [`pili-pili/`](pili-pili/) | Configura la mesa (jugadores, orden, sentido de giro, límite de chilis) y guía cada ronda: misión, apuestas jugador a jugador y bazas una a una. Calcula los chilis, incluidas las misiones que los cambian (Descarte de pilis, Primera y última, Números malditos y Pareja). |
 | El Impostor | [`impostor/`](impostor/) | Juego de fiesta con un móvil o uno cada uno (QR o código) y pantalla de ayuda: cada uno hace su sospechoso, ve su papel, dice una palabra y vota en la rueda de reconocimiento. Con pista, varios impostores, última oportunidad, temporizadores y estadísticas. |
 | Bingo | [`bingo/`](bingo/) | Una pantalla (la tele o un ordenador) hace de bombo: saca las bolas con un gancho de feria, las canta con voz y comprueba las líneas y los bingos número a número. Cada uno juega en su móvil (QR o código) con 1 a 3 cartones de 90 bolas. Modo con números o con dibujos para los peques (el 22 es siempre el pato). |
-
-En construcción, sin tarjeta en la home: [`garabatos/`](garabatos/), un juego de dibujar en familia. De momento es solo la prueba del lienzo (dibujar en el móvil y verlo en la tele).
+| Garabatos | [`garabatos/`](garabatos/) | Se dibuja en el móvil con el papel a pantalla completa (12 colores, 3 grosores, goma, bote y deshacer) y se ve en la tele según se hace. Los modos de juego, Teléfono roto y Clásico, aún no están. |
 
 ## Estructura
 

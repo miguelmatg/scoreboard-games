@@ -5,20 +5,22 @@
  *   relleno   { t: 'r', c: color, x, y }
  *
  * Así pesa poco, se manda mientras se dibuja, se deshace paso a paso y se puede volver a ver
- * cómo se hizo. El papel mide siempre ANCHO × ALTO píxeles, en el móvil y en la tele (cada
- * pantalla lo estira con CSS): por eso un relleno se para en los mismos bordes en todas partes.
+ * cómo se hizo. El papel tiene la forma de la pantalla de quien dibuja (`medidas`), pero siempre
+ * más o menos los mismos píxeles, y quien mira lo pinta con esas mismas medidas y lo estira con
+ * CSS: por eso un relleno se para en los mismos bordes en todas partes.
  * La goma es un trazo blanco, el color del papel.
  *
  * Lo que no toca la página (limpiar, rellenar, puntos) se prueba en tests/garabatos-lienzo.test.js.
  */
 const Lienzo = (() => {
-  const ANCHO = 1050, ALTO = 900;
+  const AREA = 1e6;            // píxeles de cualquier papel, sea como sea de alargado
+  const LADO_MIN = 500, LADO_MAX = 2000;
   const COLORES = [
     ['Negro', '#1e1c22'], ['Blanco', '#ffffff'], ['Rojo', '#e8403a'], ['Naranja', '#f28a30'], ['Amarillo', '#f7cd3b'], ['Verde', '#3c9a52'],
     ['Azul', '#3b7bdc'], ['Celeste', '#7cc6f2'], ['Morado', '#8a4fd3'], ['Rosa', '#f08fb8'], ['Marrón', '#a5622a'], ['Piel', '#f0c09a'],
   ].map(([nombre, hex]) => ({ nombre, hex }));
   const BLANCO = 1;
-  const GROSORES = [8, 20, 52];
+  const GROSORES = [6, 15, 42];
   const SEPARACION = 3;        // puntos más juntos que esto no aportan nada
   const MAX_PASOS = 3000, MAX_PUNTOS = 8000;
   const FUERA = 100;           // lo que un trazo puede salirse del papel
@@ -28,25 +30,36 @@ const Lienzo = (() => {
   const entre = (v, a, b) => Math.max(a, Math.min(b, Math.round(v)));
   const indice = (v, lista) => Number.isInteger(v) && v >= 0 && v < lista.length;
 
+  /* Medidas del papel para un hueco de ancho × alto (en lo que sea: solo cuenta la proporción). */
+  function medidas(ancho, alto) {
+    const r = ancho > 0 && alto > 0 ? Math.max(0.4, Math.min(2.5, ancho / alto)) : 1;
+    return { w: Math.round(Math.sqrt(AREA * r)), h: Math.round(Math.sqrt(AREA / r)) };
+  }
+  /* Medidas recibidas de otro aparato o guardadas; si no valen, un papel cuadrado. */
+  function limpiarMedidas(m) {
+    const vale = v => Number.isInteger(v) && v >= LADO_MIN && v <= LADO_MAX;
+    return m && vale(m.w) && vale(m.h) && m.w * m.h <= AREA * 1.1 ? { w: m.w, h: m.h } : medidas(1, 1);
+  }
+
   /* Coordenadas recibidas de otro aparato → enteros dentro del papel (o un poco fuera), por parejas. */
-  function limpiarPuntos(p) {
+  function limpiarPuntos(p, { w, h }) {
     if (!Array.isArray(p)) return [];
     const r = [];
     for (let i = 0; i + 1 < p.length && r.length < MAX_PUNTOS; i += 2) {
       if (!entero(p[i]) || !entero(p[i + 1])) continue;
-      r.push(entre(p[i], -FUERA, ANCHO + FUERA), entre(p[i + 1], -FUERA, ALTO + FUERA));
+      r.push(entre(p[i], -FUERA, w + FUERA), entre(p[i + 1], -FUERA, h + FUERA));
     }
     return r;
   }
   /* Un paso recibido de otro aparato o guardado, o null si no vale. */
-  function limpiar(o) {
+  function limpiar(o, med) {
     if (!o || !indice(o.c, COLORES)) return null;
-    if (o.t === 'r') return entero(o.x) && entero(o.y) ? { t: 'r', c: o.c, x: entre(o.x, 0, ANCHO - 1), y: entre(o.y, 0, ALTO - 1) } : null;
+    if (o.t === 'r') return entero(o.x) && entero(o.y) ? { t: 'r', c: o.c, x: entre(o.x, 0, med.w - 1), y: entre(o.y, 0, med.h - 1) } : null;
     if (o.t !== 'l' || !indice(o.g, GROSORES)) return null;
-    const p = limpiarPuntos(o.p);
+    const p = limpiarPuntos(o.p, med);
     return p.length ? { t: 'l', c: o.c, g: o.g, p } : null;
   }
-  const limpiarTodo = v => (Array.isArray(v) ? v.slice(0, MAX_PASOS).map(limpiar).filter(Boolean) : []);
+  const limpiarTodo = (v, med) => (Array.isArray(v) ? v.slice(0, MAX_PASOS).map(o => limpiar(o, med)).filter(Boolean) : []);
 
   /* ¿Está (x, y) bastante lejos del último punto de p como para apuntarlo? */
   function lejos(p, x, y) {
@@ -133,8 +146,8 @@ const Lienzo = (() => {
   }
   function pintarPaso(ctx, o) {
     if (o.t === 'r') {
-      const im = ctx.getImageData(0, 0, ANCHO, ALTO);
-      if (rellenar(im.data, ANCHO, ALTO, o.x, o.y, rgb(COLORES[o.c].hex))) ctx.putImageData(im, 0, 0);
+      const { width, height } = ctx.canvas, im = ctx.getImageData(0, 0, width, height);
+      if (rellenar(im.data, width, height, o.x, o.y, rgb(COLORES[o.c].hex))) ctx.putImageData(im, 0, 0);
       return;
     }
     estilo(ctx, o);
@@ -142,7 +155,7 @@ const Lienzo = (() => {
     for (let k = 1; k < o.p.length / 2; k++) tramo(ctx, o.p, k);
     remate(ctx, o.p);
   }
-  function papel(ctx) { ctx.fillStyle = COLORES[BLANCO].hex; ctx.fillRect(0, 0, ANCHO, ALTO); }
+  function papel(ctx) { ctx.fillStyle = COLORES[BLANCO].hex; ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height); }
 
   /*
    * Un dibujo sobre un <canvas>. `pasos` es la lista; `vivo`, el trazo que se está haciendo.
@@ -150,14 +163,15 @@ const Lienzo = (() => {
    * que se deshace) y solo se repinta lo que va después: los rellenos cuestan.
    */
   function dibujo(canvas) {
-    canvas.width = ANCHO; canvas.height = ALTO;
+    let med = medidas(1, 1);
+    canvas.width = med.w; canvas.height = med.h;
     const ctx = canvas.getContext('2d');
     const MARGEN = 8;
     let pasos = [], vivo = null, copia = null; // copia = { canvas, ctx, n }
     papel(ctx);
 
     function copiar(hasta) {
-      if (!copia) { const c = document.createElement('canvas'); c.width = ANCHO; c.height = ALTO; copia = { canvas: c, ctx: c.getContext('2d'), n: 0 }; papel(copia.ctx); }
+      if (!copia) { const c = document.createElement('canvas'); c.width = med.w; c.height = med.h; copia = { canvas: c, ctx: c.getContext('2d'), n: 0 }; papel(copia.ctx); }
       if (copia.n > hasta) { papel(copia.ctx); copia.n = 0; }
       while (copia.n < hasta) pintarPaso(copia.ctx, pasos[copia.n++]);
     }
@@ -169,6 +183,7 @@ const Lienzo = (() => {
     }
     return {
       canvas,
+      medidas: () => med,
       pasos: () => pasos,
       vivo: () => vivo,
       anadir(o) { pasos.push(o); pintarPaso(ctx, o); },
@@ -191,7 +206,13 @@ const Lienzo = (() => {
         vivo = null; pasos.length = Math.min(n, pasos.length);
         repintar();
       },
-      poner(lista) { pasos = lista.slice(); vivo = null; copia = null; papel(ctx); pasos.forEach(o => pintarPaso(ctx, o)); },
+      /* Otro dibujo entero, en un papel de las medidas m (o como el que hay). */
+      poner(lista, m = med) {
+        med = m; canvas.width = med.w; canvas.height = med.h;
+        pasos = lista.slice(); vivo = null; copia = null;
+        papel(ctx);
+        pasos.forEach(o => pintarPaso(ctx, o));
+      },
     };
   }
 
@@ -203,8 +224,8 @@ const Lienzo = (() => {
   function dedo(canvas, { alEmpezar, alSeguir, alAcabar }) {
     let id = null, caja = null;
     const xy = e => [
-      entre((e.clientX - caja.left) * ANCHO / caja.width, -FUERA, ANCHO + FUERA),
-      entre((e.clientY - caja.top) * ALTO / caja.height, -FUERA, ALTO + FUERA),
+      entre((e.clientX - caja.left) * canvas.width / caja.width, -FUERA, canvas.width + FUERA),
+      entre((e.clientY - caja.top) * canvas.height / caja.height, -FUERA, canvas.height + FUERA),
     ];
     canvas.addEventListener('pointerdown', e => {
       if (id !== null || e.button > 0) return;
@@ -227,7 +248,7 @@ const Lienzo = (() => {
     ['touchstart', 'touchmove'].forEach(t => canvas.addEventListener(t, e => e.preventDefault(), { passive: false }));
   }
 
-  return { ANCHO, ALTO, COLORES, BLANCO, GROSORES, SEPARACION, limpiar, limpiarPuntos, limpiarTodo, lejos, rellenar, pintarPaso, dibujo, dedo };
+  return { COLORES, BLANCO, GROSORES, SEPARACION, medidas, limpiarMedidas, limpiar, limpiarPuntos, limpiarTodo, lejos, rellenar, pintarPaso, dibujo, dedo };
 })();
 
 if (typeof module !== 'undefined') module.exports = Lienzo;
