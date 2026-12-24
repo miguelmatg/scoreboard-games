@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.18.0](https://github.com/miguelmatg/scoreboard-games/compare/scoreboard-games-v1.17.0...scoreboard-games-v1.18.0) (2026-12-24)
+
+
+### Novedades
+
+* **garabatos:** prueba del lienzo, se dibuja en el móvil y se ve en la tele ([ddeb977](https://github.com/miguelmatg/scoreboard-games/commit/ddeb97709df35b14363fb886ebf9bd7aebaa5030))
+
 ## [1.17.0](https://github.com/miguelmatg/scoreboard-games/compare/scoreboard-games-v1.16.1...scoreboard-games-v1.17.0) (2026-12-23)
 
 
