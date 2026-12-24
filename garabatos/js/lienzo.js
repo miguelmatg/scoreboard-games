@@ -220,13 +220,17 @@ const Lienzo = (() => {
    * El dedo (o el ratón o el lápiz) sobre el papel. Solo cuenta el primero que toca: la palma o un
    * segundo dedo no pintan. Avisa con coordenadas del papel:
    *   alEmpezar(x, y) · alSeguir([x, y, …]) · alAcabar()
+   * punta(x, y, caja): dónde pinta el dedo, si no es justo debajo (en coordenadas de la ventana).
    */
-  function dedo(canvas, { alEmpezar, alSeguir, alAcabar }) {
+  function dedo(canvas, { alEmpezar, alSeguir, alAcabar, punta = (x, y) => [x, y] }) {
     let id = null, caja = null;
-    const xy = e => [
-      entre((e.clientX - caja.left) * canvas.width / caja.width, -FUERA, canvas.width + FUERA),
-      entre((e.clientY - caja.top) * canvas.height / caja.height, -FUERA, canvas.height + FUERA),
-    ];
+    const xy = e => {
+      const [x, y] = punta(e.clientX, e.clientY, caja);
+      return [
+        entre((x - caja.left) * canvas.width / caja.width, -FUERA, canvas.width + FUERA),
+        entre((y - caja.top) * canvas.height / caja.height, -FUERA, canvas.height + FUERA),
+      ];
+    };
     canvas.addEventListener('pointerdown', e => {
       if (id !== null || e.button > 0) return;
       e.preventDefault();
@@ -248,7 +252,16 @@ const Lienzo = (() => {
     ['touchstart', 'touchmove'].forEach(t => canvas.addEventListener(t, e => e.preventDefault(), { passive: false }));
   }
 
-  return { COLORES, BLANCO, GROSORES, SEPARACION, medidas, limpiarMedidas, limpiar, limpiarPuntos, limpiarTodo, lejos, rellenar, pintarPaso, dibujo, dedo };
+  /*
+   * Con la punta separada, el trazo sale `sep` por encima del dedo para poder verlo. Cerca del
+   * borde de abajo la separación se va cerrando, para que se llegue a todo el papel.
+   */
+  const SEPARADA = 60;
+  function puntaSeparada(y, abajo, sep = SEPARADA) {
+    return y - sep * Math.max(0, Math.min(1, (abajo - y) / (2 * sep)));
+  }
+
+  return { COLORES, BLANCO, GROSORES, SEPARACION, medidas, limpiarMedidas, limpiar, limpiarPuntos, limpiarTodo, lejos, rellenar, pintarPaso, dibujo, dedo, puntaSeparada };
 })();
 
 if (typeof module !== 'undefined') module.exports = Lienzo;
