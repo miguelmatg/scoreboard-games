@@ -3,12 +3,24 @@ const assert = require('node:assert');
 const L = require('../garabatos/js/lienzo.js');
 const Envio = require('../garabatos/js/envio.js');
 
+const MED = { w: 1050, h: 900 };
+
 test('limpiar deja pasar lo bueno, recorta lo que se sale y descarta lo que no vale', () => {
-  assert.deepEqual(L.limpiar({ t: 'l', c: 2, g: 1, p: [10.4, 20.6, 5000, -5000], x: 1 }), { t: 'l', c: 2, g: 1, p: [10, 21, L.ANCHO + 100, -100] });
-  assert.deepEqual(L.limpiar({ t: 'r', c: 0, x: -5, y: 9999 }), { t: 'r', c: 0, x: 0, y: L.ALTO - 1 });
-  for (const mal of [null, {}, { t: 'l', c: 99, g: 1, p: [1, 1] }, { t: 'l', c: 0, g: 9, p: [1, 1] }, { t: 'l', c: 0, g: 0, p: [] }, { t: 'l', c: 0, g: 0, p: ['a', 1] }, { t: 'r', c: 0, x: NaN, y: 1 }]) assert.equal(L.limpiar(mal), null);
-  assert.equal(L.limpiarTodo([{ t: 'r', c: 0, x: 1, y: 1 }, null]).length, 1);
-  assert.deepEqual(L.limpiarTodo('x'), []);
+  assert.deepEqual(L.limpiar({ t: 'l', c: 2, g: 1, p: [10.4, 20.6, 5000, -5000], x: 1 }, MED), { t: 'l', c: 2, g: 1, p: [10, 21, 1150, -100] });
+  assert.deepEqual(L.limpiar({ t: 'r', c: 0, x: -5, y: 9999 }, MED), { t: 'r', c: 0, x: 0, y: 899 });
+  for (const mal of [null, {}, { t: 'l', c: 99, g: 1, p: [1, 1] }, { t: 'l', c: 0, g: 9, p: [1, 1] }, { t: 'l', c: 0, g: 0, p: [] }, { t: 'l', c: 0, g: 0, p: ['a', 1] }, { t: 'r', c: 0, x: NaN, y: 1 }]) assert.equal(L.limpiar(mal, MED), null);
+  assert.equal(L.limpiarTodo([{ t: 'r', c: 0, x: 1, y: 1 }, null], MED).length, 1);
+  assert.deepEqual(L.limpiarTodo('x', MED), []);
+});
+
+test('el papel toma la forma de la pantalla con los mismos píxeles, y las medidas raras no valen', () => {
+  for (const [w, h] of [[390, 664], [844, 390], [768, 1024], [100, 5000]]) {
+    const m = L.medidas(w, h);
+    assert.ok(Math.abs(m.w * m.h - 1e6) < 2000);
+    assert.deepEqual(L.limpiarMedidas(m), m);
+  }
+  assert.ok(Math.abs(L.medidas(390, 664).w / L.medidas(390, 664).h - 390 / 664) < 0.01);
+  for (const mal of [null, {}, { w: 1e5, h: 10 }, { w: 2000, h: 2000 }, { w: '700', h: 700 }]) assert.deepEqual(L.limpiarMedidas(mal), L.medidas(1, 1));
 });
 
 test('rellenar se para en los trazos y no sale por las diagonales', () => {
@@ -26,11 +38,11 @@ test('rellenar se para en los trazos y no sale por las diagonales', () => {
 
 /* Dibujo de mentira: guarda los pasos como el de verdad, sin canvas. */
 function falso() {
-  let pasos = [], vivo = null;
+  let pasos = [], vivo = null, med = MED;
   return {
-    pasos: () => pasos, vivo: () => vivo,
+    medidas: () => med, pasos: () => pasos, vivo: () => vivo,
     anadir(o) { pasos.push(o); }, empezar(o) { vivo = { ...o, p: o.p.slice() }; }, seguir(p) { vivo.p.push(...p); },
-    terminar() { pasos.push(vivo); vivo = null; }, cortar(n) { vivo = null; pasos.length = n; }, poner(l) { pasos = l.slice(); vivo = null; },
+    terminar() { pasos.push(vivo); vivo = null; }, cortar(n) { vivo = null; pasos.length = n; }, poner(l, m = med) { med = m; pasos = l.slice(); vivo = null; },
   };
 }
 const vaciar = r => { let n = 0; while (r.fotograma()) assert.ok(++n < 1000); return n; };
@@ -38,7 +50,7 @@ const vaciar = r => { let n = 0; while (r.fotograma()) assert.ok(++n < 1000); re
 test('el receptor acaba con el mismo dibujo y reparte los puntos en varios fotogramas', () => {
   const d = falso(), r = Envio.receptor(d);
   const p = Array.from({ length: 80 }, (_, i) => i * 3);
-  assert.ok(r.recibir({ t: 'entero', pasos: [{ t: 'r', c: 3, x: 5, y: 5 }] }));
+  assert.ok(r.recibir({ t: 'entero', med: MED, pasos: [{ t: 'r', c: 3, x: 5, y: 5 }] }));
   assert.ok(r.recibir({ t: 'trazo', i: 1, c: 0, g: 1, p: [1, 1] }));
   assert.ok(r.recibir({ t: 'sigue', i: 1, p }));
   assert.ok(r.recibir({ t: 'fin', i: 1 }));
@@ -55,7 +67,7 @@ test('si se ha perdido algo, el receptor lo dice; con el entero se pone al día'
   assert.equal(r.recibir({ t: 'sigue', i: 0, p: [1, 1] }), false);
   assert.equal(r.recibir({ t: 'trazo', i: 4, c: 0, g: 1, p: [1, 1] }), false);
   assert.equal(r.recibir({ t: 'quita', n: 3 }), false);
-  assert.ok(r.recibir({ t: 'entero', pasos: [], vivo: { t: 'l', c: 0, g: 1, p: [1, 1, 5, 5] } }));
+  assert.ok(r.recibir({ t: 'entero', med: MED, pasos: [], vivo: { t: 'l', c: 0, g: 1, p: [1, 1, 5, 5] } }));
   assert.ok(r.recibir({ t: 'sigue', i: 0, p: [9, 9] }));
   assert.ok(r.recibir({ t: 'fin', i: 0 }));
   vaciar(r);

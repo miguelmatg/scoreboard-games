@@ -1,7 +1,6 @@
 /*
- * Garabatos, prueba del lienzo: se dibuja en el móvil y se ve en la tele según se hace.
- * Aún no es el juego (no sale en la home): sirve para comprobar que se dibuja a gusto con los
- * móviles de casa y que la tele lo enseña sin tirones. Cada pestaña es una de estas:
+ * Garabatos: se dibuja en el móvil, con el papel a pantalla completa, y se ve en la tele según
+ * se hace. Aún no tiene los modos de juego. Cada pestaña es una de estas:
  *   pantalla  la tele: enseña el QR y, cuando entra gente, el papel de cada uno
  *   movil     quien dibuja
  *   inicio    aún no se ha elegido
@@ -11,7 +10,7 @@
  *
  * Guardado local:
  *   garabatos-pantalla     { codigo }
- *   garabatos-movil        { codigo, activo, nombre, pasos }
+ *   garabatos-movil        { codigo, activo, nombre, med, pasos }
  *   garabatos-dispositivo  id fijo del móvil
  * Mensajes: los de envio.js, y además
  *   móvil → pantalla  repetir (que la tele vuelva a enseñar cómo se hizo) · pong { h }
@@ -53,6 +52,12 @@ function entrar(codigo) {
 const limpiarNombre = v => String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, 16);
 const conexion = t => { $('conex').textContent = t; $('conex').classList.toggle('hide', !t); };
 
+/* Estira un papel hasta llenar un hueco de W × H sin deformarlo. */
+function encajar(canvas, { w, h }, W, H) {
+  const k = Math.min(W / w, H / h);
+  canvas.style.width = `${w * k}px`; canvas.style.height = `${h * k}px`;
+}
+
 /* La pantalla no se apaga mientras se juega, si el navegador lo permite. */
 let candado = null;
 async function luz() {
@@ -93,15 +98,21 @@ function pantalla() {
     const n = fichas.size;
     $('vacia').classList.toggle('hide', n > 0);
     if (!n) return;
-    // Cuántas columnas dejan los papeles más grandes.
+    // El alto de papel más grande con el que caben todos, en filas: cada uno tiene su forma.
     const W = mesa.clientWidth, H = mesa.clientHeight, HUECO = 18, PIE = 44;
-    let mejor = { w: 0, cols: 1 };
-    for (let cols = 1; cols <= n; cols++) {
-      const filas = Math.ceil(n / cols);
-      const w = Math.min((W - HUECO * (cols - 1)) / cols, ((H - HUECO * (filas - 1)) / filas - PIE) * L.ANCHO / L.ALTO);
-      if (w > mejor.w) mejor = { w, cols };
-    }
-    mesa.style.gridTemplateColumns = `repeat(${mejor.cols}, ${Math.floor(mejor.w)}px)`;
+    const formas = [...fichas.values()].map(f => { const { w, h } = f.dibujo.medidas(); return w / h; });
+    const caben = alto => {
+      let filas = 1, x = 0;
+      for (const r of formas) {
+        const w = Math.ceil(r * alto);
+        if (w > W) return false;
+        if (x && x + HUECO + w > W) { filas++; x = w; } else x += (x ? HUECO : 0) + w;
+      }
+      return filas * (alto + PIE) + (filas - 1) * HUECO <= H;
+    };
+    let alto = Math.max(60, H - PIE);
+    while (alto > 60 && !caben(alto)) alto -= 4;
+    fichas.forEach(f => { const { w, h } = f.dibujo.medidas(); f.caja.style.width = `${Math.floor(alto * w / h)}px`; });
   }
   addEventListener('resize', colocar);
 
@@ -154,7 +165,9 @@ function pantalla() {
       if (m.t === 'repetir') {
         const pasos = f.dibujo.pasos().slice();
         if (!pasos.length) return;
-        grande.poner([]);
+        const med = f.dibujo.medidas();
+        grande.poner([], med);
+        encajar(grande.canvas, med, innerWidth * 0.95, innerHeight * 0.84);
         $('repeN').textContent = `Así lo ha dibujado ${f.nombre}`;
         repe.classList.remove('hide');
         desde = 0; avanza = Envio.repeticion(grande, pasos, 7000);
@@ -162,6 +175,7 @@ function pantalla() {
         return;
       }
       if (!f.rec.recibir(m)) sala.enviar(c.id, { t: 'pide' });
+      if (m.t === 'entero') colocar();
       girarYa();
     },
     alSalir: c => {
@@ -175,9 +189,8 @@ function pantalla() {
   });
   setInterval(() => {
     sala.aTodos({ t: 'ping', h: Date.now() });
-    if (saltos.length > 20) $('tvInfo').textContent = `Prueba del lienzo · ${Math.round(1000 * saltos.length / saltos.reduce((a, b) => a + b, 0))} imágenes por segundo`;
+    if (saltos.length > 20) $('tvInfo').textContent = `${Math.round(1000 * saltos.length / saltos.reduce((a, b) => a + b, 0))} imágenes por segundo`;
   }, 2000);
-  $('tvInfo').textContent = 'Prueba del lienzo';
 }
 
 /* ======================================================================
@@ -187,38 +200,52 @@ const ICO = {
   goma: '<path d="M7 20h13M4.6 13.4l8.8-8.8a2 2 0 0 1 2.8 0l3.2 3.2a2 2 0 0 1 0 2.8L10.8 19H8l-3.4-3.4a1.6 1.6 0 0 1 0-2.2zM9 9l6 6"/>',
   bote: '<path d="M11 4l8 8-7 7a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8zM8 7L5.5 4.5M4 12.5h14.5"/><path d="M21 15.5c1 1.5 1.5 2.3 1.5 3a1.5 1.5 0 0 1-3 0c0-.7.5-1.5 1.5-3z" fill="currentColor"/>',
   atras: '<path d="M8 5L4 9l4 4M4 9h10a5 5 0 0 1 0 10H9"/>',
+  pincel: '<path d="M20.5 3.5c-4 1.5-8.5 5.5-11 9.5l2.5 2.5c4-2.5 7-8 8.5-12zM9 13.5c-2.5 0-4 1.5-4 3.5 0 1.5-1 2.5-2 3 4 1 8.5 0 8.5-4z"/>',
   menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',
 };
 const ico = k => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICO[k]}</svg>`;
 
 function movil() {
-  if (!M.nombre) { pedirNombre(); return; }
   document.body.classList.add('dibujando');
-  $('app').innerHTML = `<div class="dib">
-  <header class="dib-cab"><p><small>${esc(M.nombre)}, dibuja</small><b>Lo que quieras</b></p><button class="ctl" id="menuBtn" aria-label="Menú" aria-haspopup="dialog">${ico('menu')}</button></header>
+  $('app').innerHTML = `<div class="dib" id="dib">
   <canvas id="papel" aria-label="Papel para dibujar"></canvas>
-  <div class="util">
+  <button class="ctl flota arriba" id="menuBtn" aria-label="Menú" aria-haspopup="dialog">${ico('menu')}</button>
+  <button class="ctl flota atras" id="atras" aria-label="Deshacer">${ico('atras')}</button>
+  <button class="flota pincel" id="pincel" aria-label="Colores y herramientas" aria-expanded="false" aria-controls="util"></button>
+  <div class="util hide" id="util">
    <div class="colores" role="group" aria-label="Color">${L.COLORES.map((c, i) => `<button data-c="${i}" style="--c:${c.hex}" aria-label="${c.nombre}"></button>`).join('')}</div>
    <div class="tools" role="group" aria-label="Herramientas">
     ${['fino', 'medio', 'gordo'].map((n, i) => `<button class="ctl" data-g="${i}" aria-label="Trazo ${n}"><i style="--g:${[7, 13, 22][i]}px"></i></button>`).join('')}
-    <button class="ctl" data-h="goma" aria-label="Goma">${ico('goma')}</button><button class="ctl" data-h="bote" aria-label="Rellenar">${ico('bote')}</button><button class="ctl" id="atras" aria-label="Deshacer">${ico('atras')}</button>
+    <button class="ctl" data-h="goma" aria-label="Goma">${ico('goma')}</button><button class="ctl" data-h="bote" aria-label="Rellenar">${ico('bote')}</button>
    </div>
    <div class="pie"><button class="sec" id="nuevo">Papel nuevo</button><button class="pri" id="repetir">Repetir en la tele</button></div>
   </div>
  </div>`;
-  const D = L.dibujo($('papel'));
-  D.poner(L.limpiarTodo(M.pasos));
+  const D = L.dibujo($('papel')), caja = $('dib');
+  const deLaPantalla = () => L.medidas(caja.clientWidth, caja.clientHeight);
+  const ajustar = () => encajar(D.canvas, D.medidas(), caja.clientWidth, caja.clientHeight);
+  if (M.med && M.pasos.length) { const med = L.limpiarMedidas(M.med); D.poner(L.limpiarTodo(M.pasos, med), med); }
+  else D.poner([], deLaPantalla());
+  ajustar();
   let color = 0, grosor = 1, util = 'pincel', pendientes = [], envio = null;
 
   const enl = Sala.invitado({
     destino: idSala(M.codigo), id: DISP, hola: () => ({ nombre: M.nombre }),
     alEstado: e => conexion({ conectando: 'Conectando con la tele…', 'sin-anfitrion': 'No encuentro la tele. Puedes dibujar mientras sigo buscándola.', fuera: 'Garabatos se ha abierto en otra pestaña' }[e] || ''),
     alMensaje: m => {
-      if (m?.t === 'pide') { pendientes = []; enl.enviar({ t: 'entero', pasos: D.pasos(), vivo: D.vivo() }); }
+      if (m?.t === 'pide') { pendientes = []; mandarTodo(); }
       else if (m?.t === 'ping') enl.enviar({ t: 'pong', h: m.h });
     },
   });
-  const guardar = () => { M.pasos = D.pasos(); MSTORE.save(M); botones(); };
+  function mandarTodo() { enl.enviar({ t: 'entero', med: D.medidas(), pasos: D.pasos(), vivo: D.vivo() }); }
+  /* Al girar el móvil o entrar en pantalla completa, un papel en blanco toma la forma nueva; uno
+     ya empezado se queda como es y se ve entero. */
+  addEventListener('resize', () => {
+    if (!D.pasos().length && !D.vivo()) { D.poner([], deLaPantalla()); mandarTodo(); }
+    ajustar();
+  });
+  function opciones(si) { $('util').classList.toggle('hide', !si); $('pincel').setAttribute('aria-expanded', si); }
+  const guardar = () => { M.med = D.medidas(); M.pasos = D.pasos(); MSTORE.save(M); botones(); };
   function soltar() {
     clearTimeout(envio); envio = null;
     if (pendientes.length) enl.enviar({ t: 'sigue', i: D.pasos().length, p: pendientes });
@@ -228,18 +255,24 @@ function movil() {
     document.querySelectorAll('[data-c]').forEach(b => b.setAttribute('aria-pressed', util !== 'goma' && +b.dataset.c === color));
     document.querySelectorAll('[data-g]').forEach(b => b.setAttribute('aria-pressed', util !== 'bote' && +b.dataset.g === grosor));
     document.querySelectorAll('[data-h]').forEach(b => b.setAttribute('aria-pressed', b.dataset.h === util));
+    const pb = $('pincel');
+    pb.innerHTML = ico(util);
+    pb.style.setProperty('--c', util === 'goma' ? '#fff' : L.COLORES[color].hex);
+    pb.classList.toggle('claro', util === 'goma' || [1, 4, 7, 9, 11].includes(color));
     $('atras').disabled = $('nuevo').disabled = $('repetir').disabled = !D.pasos().length;
   }
   L.dedo($('papel'), {
     alEmpezar(x, y) {
+      opciones(false);
       const i = D.pasos().length;
       if (util === 'bote') {
-        const o = L.limpiar({ t: 'r', c: color, x, y });
+        const o = L.limpiar({ t: 'r', c: color, x, y }, D.medidas());
         D.anadir(o); enl.enviar({ ...o, t: 'relleno', i });
         guardar();
         return;
       }
       const o = { t: 'l', c: util === 'goma' ? L.BLANCO : color, g: grosor, p: [x, y] };
+      caja.classList.add('trazando');
       D.empezar(o); enl.enviar({ ...o, t: 'trazo', i });
     },
     alSeguir(xy) {
@@ -249,6 +282,7 @@ function movil() {
       if (pendientes.length && !envio) envio = setTimeout(soltar, 50);
     },
     alAcabar() {
+      caja.classList.remove('trazando');
       if (!D.vivo()) return;
       soltar();
       enl.enviar({ t: 'fin', i: D.pasos().length });
@@ -259,28 +293,31 @@ function movil() {
   $('app').addEventListener('click', e => {
     const b = e.target.closest('button');
     if (!b || D.vivo()) return;
-    if (b.dataset.c) { color = +b.dataset.c; if (util === 'goma') util = 'pincel'; }
+    if (b.dataset.c) { color = +b.dataset.c; if (util === 'goma') util = 'pincel'; opciones(false); }
     else if (b.dataset.g) { grosor = +b.dataset.g; if (util === 'bote') util = 'pincel'; }
-    else if (b.dataset.h) util = util === b.dataset.h ? 'pincel' : b.dataset.h;
+    else if (b.dataset.h) { util = util === b.dataset.h ? 'pincel' : b.dataset.h; opciones(false); }
+    else if (b.id === 'pincel') { opciones($('util').classList.contains('hide')); return; }
     else if (b.id === 'atras') { const n = D.pasos().length - 1; D.cortar(n); enl.enviar({ t: 'quita', n }); guardar(); return; }
-    else if (b.id === 'repetir') { enl.enviar({ t: 'repetir' }); toast(enl.conectado() ? 'Mirad la tele' : 'Aún no hay conexión con la tele'); return; }
+    else if (b.id === 'repetir') { opciones(false); enl.enviar({ t: 'repetir' }); toast(enl.conectado() ? 'Mirad la tele' : 'Aún no hay conexión con la tele'); return; }
     else if (b.id === 'nuevo') {
       if (!b.dataset.seguro) { b.dataset.seguro = 1; b.textContent = '¿Borrar todo?'; setTimeout(() => { delete b.dataset.seguro; b.textContent = 'Papel nuevo'; }, 3000); return; }
       delete b.dataset.seguro; b.textContent = 'Papel nuevo';
-      D.poner([]); enl.enviar({ t: 'entero', pasos: [] }); guardar();
+      D.poner([], deLaPantalla()); ajustar(); mandarTodo(); guardar(); opciones(false);
       return;
     } else if (b.id === 'menuBtn') { $('menu').showModal(); return; }
     botones();
   });
   botones();
 }
+/* Se pregunta siempre al entrar, aunque ya se sepa: ese toque deja poner la pantalla completa. */
 function pedirNombre() {
-  $('app').innerHTML = `<form class="inicio" id="quien"><h1>¿Quién eres?</h1><label>Nombre<input id="nm" maxlength="16" autocomplete="nickname" required></label><button class="pri">Entrar</button></form>`;
+  $('app').innerHTML = `<form class="inicio" id="quien"><h1>¿Quién eres?</h1><label>Nombre<input id="nm" maxlength="16" autocomplete="nickname" required value="${esc(M.nombre)}"></label><button class="pri">A dibujar</button></form>`;
   $('quien').addEventListener('submit', e => {
     e.preventDefault();
     M.nombre = limpiarNombre($('nm').value);
     if (!M.nombre) return;
     MSTORE.save(M);
+    try { sessionStorage.setItem('garabatos-dentro', M.codigo); } catch (x) { /* sin almacenamiento */ }
     SB.pantallaCompleta?.pedir();
     movil();
   });
@@ -293,7 +330,7 @@ function inicio() {
   $('app').innerHTML = `<div class="inicio">
   <a class="volver" href="../" data-exit>‹ Juegos</a>
   <h1>Garabatos</h1>
-  <p>Esto es una prueba del lienzo: se dibuja en el móvil y se ve en la tele según se hace.</p>
+  <p>Cada uno dibuja en su móvil y se ve en la tele según se hace. Los modos de juego, Teléfono roto y Clásico, están en camino.</p>
   <button class="pri" id="soyTele">Esta es la tele</button>
   <form id="cod"><label>Dibujar con este móvil<input id="codSala" autocomplete="off" autocapitalize="characters" maxlength="7" placeholder="Código de la tele"></label><button class="sec">Entrar</button></form>
   <button class="sec" id="escanear">Escanear el QR de la tele</button>
@@ -307,5 +344,9 @@ $('menu').addEventListener('click', e => {
   else if (e.target.closest('#dejar')) { M.activo = false; MSTORE.save(M); irA('inicio'); }
 });
 
-if (MODO === 'pantalla') pantalla(); else if (MODO === 'movil') movil(); else inicio();
+if (MODO === 'pantalla') pantalla(); else if (MODO === 'movil') {
+  let dentro = null;
+  try { dentro = sessionStorage.getItem('garabatos-dentro'); } catch (e) { /* sin almacenamiento */ }
+  if (M.nombre && dentro === M.codigo) movil(); else pedirNombre(); // al recargar no se vuelve a preguntar
+} else inicio();
 }

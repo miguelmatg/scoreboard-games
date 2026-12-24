@@ -23,34 +23,34 @@ canvas{display:block;background:var(--papel)}
 .inicio input::placeholder{color:#7c6470;font-weight:600;font-size:18px}
 .volver{color:var(--ink);text-decoration:none;font-size:18px;justify-self:start;padding:10px 0}
 
-/* Móvil: quien dibuja. La página no se mueve; el papel se encoge si la pantalla es baja. */
-.dibujando{position:fixed;top:0;right:0;bottom:0;left:0;overflow:hidden;min-height:0;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
-.dib{height:100%;padding:calc(10px + env(safe-area-inset-top)) 12px calc(10px + env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:12px}
-.dib-cab{width:100%;display:flex;align-items:center;justify-content:space-between}
-.dib-cab p{margin:0;display:grid;line-height:1.1}
-.dib-cab small{font-size:16px}
-.dib-cab b{font-size:24px;font-weight:800}
+/* Móvil: quien dibuja. El papel ocupa toda la pantalla y los botones flotan encima; mientras se
+   traza se apartan, para que no tapen el dibujo. La página no se mueve. */
+.dibujando,.dib{position:fixed;top:0;right:0;bottom:0;left:0;overflow:hidden}
+.dibujando{min-height:0;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.dib{display:grid;place-items:center}
+#papel{touch-action:none;cursor:crosshair}
 .ctl{display:grid;place-items:center;padding:0;border-radius:12px}
-.ctl svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
-.dib-cab .ctl{width:46px;height:46px}
-#papel{touch-action:none;cursor:crosshair;border-radius:14px;width:100%;width:min(100%,calc((100vh - 330px)*1.1667));width:min(100%,calc((100dvh - 330px)*1.1667))}
-.util{width:100%;max-width:460px;flex:1;display:flex;flex-direction:column;gap:12px}
-.colores,.tools{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
-.colores button{min-height:42px;padding:0;background:none;display:grid;place-items:center;border-radius:50%}
+.ctl svg,.pincel svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.flota{position:absolute;width:52px;height:52px;border-radius:50%;box-shadow:0 2px 10px rgb(50 19 32/.35);transition:opacity .15s}
+.arriba{top:calc(10px + env(safe-area-inset-top));right:calc(10px + env(safe-area-inset-right))}
+.atras{bottom:calc(18px + env(safe-area-inset-bottom));right:calc(88px + env(safe-area-inset-right))}
+.atras:disabled{opacity:0}
+.pincel{bottom:calc(12px + env(safe-area-inset-bottom));right:calc(12px + env(safe-area-inset-right));width:64px;height:64px;padding:0;display:grid;place-items:center;background:var(--c);color:#fff;border:4px solid var(--bg)}
+.pincel.claro{color:var(--tinta)}
+.pincel svg{width:32px;height:32px}
+.trazando .flota{opacity:0;pointer-events:none}
+.util{position:absolute;right:calc(12px + env(safe-area-inset-right));bottom:calc(88px + env(safe-area-inset-bottom));width:min(360px,calc(100vw - 24px));padding:14px;border-radius:20px;background:var(--bg);box-shadow:0 6px 24px rgb(50 19 32/.45);display:grid;gap:12px;animation:rise .18s var(--ease-out)}
+.colores{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+.tools{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.colores button{min-height:44px;padding:0;background:none;display:grid;place-items:center;border-radius:50%}
 .colores button::before{content:"";width:38px;height:38px;border-radius:50%;background:var(--c);border:3px solid #fff}
-.colores button[aria-pressed=true]::before{outline:3px solid var(--ink);outline-offset:2px;box-shadow:0 0 0 2px var(--bg)}
+.colores button[aria-pressed=true]::before{outline:3px solid var(--ink);outline-offset:2px}
 .tools .ctl{height:48px}
 .tools i{width:var(--g);height:var(--g);border-radius:50%;background:currentColor}
 .ctl[aria-pressed=true]{background:var(--elegido);color:var(--on-elegido)}
-.pie{margin-top:auto;display:grid;grid-template-columns:1fr 1.35fr;gap:10px}
-.pie button{font-size:18px;padding:0 8px;line-height:1.05}
-@media (orientation:landscape) and (max-height:560px){
- .dib{display:grid;grid-template-columns:auto minmax(270px,1fr);grid-template-rows:auto 1fr;gap:10px 16px;padding-left:calc(14px + env(safe-area-inset-left));padding-right:calc(14px + env(safe-area-inset-right));align-items:start}
- #papel{grid-row:1/3;width:auto;height:calc(100vh - 20px);height:calc(100dvh - 20px - env(safe-area-inset-bottom));max-width:58vw;object-fit:contain}
- .dib-cab{grid-column:2}
- .util{grid-column:2;height:100%;max-width:none}
-}
-@media (max-height:380px){.colores button{min-height:36px}.colores button::before{width:32px;height:32px}.pie button{min-height:46px}.tools .ctl{height:42px;min-height:42px}.dib-cab small{display:none}}
+.pie{display:grid;grid-template-columns:1fr 1.35fr;gap:10px}
+.pie button{font-size:18px;padding:0 8px;line-height:1.05;min-height:52px}
+@media (orientation:landscape) and (max-height:430px){.util{right:calc(88px + env(safe-area-inset-right));bottom:calc(12px + env(safe-area-inset-bottom))}}
 
 /* Tele */
 .tv{position:fixed;top:0;right:0;bottom:0;left:0;padding:2.6vh 2.4vw;display:flex;flex-direction:column;background:url(../img/fondo.svg) 0 0/420px}
@@ -62,7 +62,7 @@ canvas{display:block;background:var(--papel)}
 .entra svg{display:block;width:100%;height:auto}
 .entra p{margin:1.4vh 0 0}
 .entra b{font-size:5.4vh;font-weight:800;letter-spacing:.04em;line-height:1.1}
-.mesa{flex:1;min-height:0;display:grid;gap:18px;align-content:center;justify-content:center}
+.mesa{flex:1;min-height:0;display:flex;flex-wrap:wrap;gap:18px;align-content:center;align-items:center;justify-content:center}
 .mesa-v{font-size:4.6vh;font-weight:800;max-width:18em;text-align:center;text-wrap:balance;margin:0}
 .ficha{overflow:hidden}
 .ficha p{margin:0;height:44px;padding:0 16px;display:flex;align-items:center;justify-content:space-between;font-size:24px}
@@ -72,7 +72,7 @@ canvas{display:block;background:var(--papel)}
 .ficha.off canvas{opacity:.45}
 .repe{position:fixed;top:0;right:0;bottom:0;left:0;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2vh;z-index:20}
 .repe p{margin:0;font-size:5vh;font-weight:800;line-height:1.1}
-.repe canvas{height:84vh;border-radius:14px}
+.repe canvas{border-radius:14px}
 
 /* Menú */
 .hoja{border:0;border-radius:var(--radius-lg);padding:22px 20px;background:var(--card);color:var(--ink);width:min(92vw,380px)}
