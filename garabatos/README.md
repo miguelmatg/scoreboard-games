@@ -1,13 +1,14 @@
 # Garabatos
 
-Juego de dibujar en familia. De momento tiene el modo **Clásico** y el **Dibujo libre**; falta el Teléfono roto.
+Juego de dibujar en familia. Tiene dos modos, **Clásico** y **Teléfono roto**, y el **Dibujo libre**.
 
 ## Cómo se juega
 
 1. En la tele, **Esta es la tele**: sale un QR y un código. Sin tele, un móvil toca **Crear partida sin tele** y enseña él el QR.
 2. Cada uno entra con su móvil y pone su nombre. Lo mejor es un móvil por persona, pero caben dos. El primero en entrar es el **máster** y lleva la partida desde su móvil: modo, frases (fáciles, normales o locas), tiempo por dibujo (30, 60, 90 segundos o sin límite) y rondas (de 1 a 5). También puede dar **Ayuda** a los peques: el móvil les lee la frase en voz alta y tienen el doble de tiempo.
 3. **Clásico** (de 2 a 12 jugadores): sale la misma frase para todos y la dibujáis a la vez. Si dos comparten móvil, primero uno y luego el otro, con el tiempo completo cada uno. Después la tele traza los dibujos de uno en uno, sin decir de quién son, y cada jugador les pone una nota del 1 al 5, menos al suyo. Se descubren los autores con su nota media, que se suma a la clasificación.
-4. **Dibujo libre**: cada uno dibuja lo que quiere y se ve en la tele según lo hace.
+4. **Teléfono roto** (de 3 a 12 jugadores): una sola frase y una persona cada vez. El primero la dibuja; el segundo ve solo ese dibujo y adivina, escribiendo o hablando; el tercero dibuja lo que ha entendido el segundo, y así hasta el último. Mientras, la tele y los demás móviles solo dicen a quién le toca. Al final se ve la cadena paso a paso, con los dibujos trazándose solos, y en qué ha acabado la frase. No hay puntos y cada ronda empieza otro. Quien no hace nada en su tiempo se salta y el siguiente recibe lo mismo. Para adivinar hay 30 segundos.
+5. **Dibujo libre**: cada uno dibuja lo que quiere y se ve en la tele según lo hace.
 
 ### Dibujar
 
@@ -21,6 +22,7 @@ El trazo va siempre un poco suavizado, para que no se note el temblor.
 
 ### Si algo falla
 
+- La voz la entiende el propio navegador (según cuál, el audio puede pasar por Google o Apple). Donde no se puede, se escribe o se dicta con el micrófono del teclado.
 - El dibujo a medias se guarda en el móvil: si se bloquea o se recarga, sigue donde estaba.
 - Al acabarse el tiempo se entrega lo que haya. Si un móvil se va, se le espera un minuto; al votar, unos segundos.
 - Quien llega tarde mira y entra en la ronda siguiente. Si se recarga la tele, la partida sigue.

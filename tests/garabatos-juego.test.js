@@ -150,3 +150,87 @@ test('ajustes: solo valores de la lista y solo en la sala; empate en la clasific
   const Q = J.nueva(); J.unir(Q, 'A', [{ nombre: 'Sola' }]);
   assert.equal(J.empezar(Q, 0), false);
 });
+
+/* ---------- Teléfono roto ---------- */
+const toca = P => { const id = P.ronda.orden[P.ronda.i], j = P.jugadores.find(x => x.id === id); return { id, disp: j.disp }; };
+function jugarTurno(P, m, ahora = 0) { const { id, disp } = toca(P); assert.ok(J.listo(P, disp, ahora)); assert.ok(J.entregar(P, disp, id, m, ahora)); return id; }
+
+test('teléfono roto: dibujar, adivinar, dibujar… y nadie más ve nada', () => {
+  const P = mesa({ modo: 'telefono', rondas: 2 });
+  assert.ok(J.empezar(P, 0, azar));
+  assert.equal(P.fase, 'cadena');
+  const frase = P.ronda.frase, orden = P.ronda.orden.slice(), uno = toca(P);
+  assert.equal(J.vista(P, uno.disp, 0).frase, undefined); // hasta que toca «Empezar»
+  assert.equal(J.listo(P, P.jugadores.find(j => j.disp !== uno.disp).disp, 0), false);
+  J.listo(P, uno.disp, 0);
+  assert.equal(J.vista(P, uno.disp, 0).frase, frase);
+  assert.equal(J.vista(P, uno.disp, 0).turno.quedan, 60000);
+  for (const d of [null, 'A', 'B', 'C'].filter(d => d !== uno.disp)) { assert.ok(!JSON.stringify(J.vista(P, d, 0)).includes(frase)); assert.equal(J.dibujos(P, d), null); }
+  assert.ok(J.entregar(P, uno.disp, uno.id, D, 1000));
+  const dos = toca(P);
+  assert.equal(J.dibujos(P, dos.disp), null);
+  J.listo(P, dos.disp, 2000);
+  let v = J.vista(P, dos.disp, 2000);
+  assert.equal(v.turno.estado, 'adivinando');
+  assert.equal(v.turno.quedan, 30000);
+  assert.ok(!JSON.stringify(v).includes(frase));
+  assert.deepEqual(J.dibujos(P, dos.disp).lista[0].pasos, D.pasos);
+  J.entregar(P, dos.disp, dos.id, { texto: '  un   PATO ' }, 3000);
+  const tres = toca(P); J.listo(P, tres.disp, 3000);
+  assert.equal(J.vista(P, tres.disp, 3000).frase, 'un PATO');
+  J.entregar(P, tres.disp, tres.id, D, 4000);
+  jugarTurno(P, { texto: frase.toUpperCase() + '!' }, 5000);
+  assert.equal(P.fase, 'final');
+  v = J.vista(P, null, 5000);
+  assert.deepEqual([v.ver, v.cadena.length, v.frase, v.todo], [0, 0, frase, false]);
+  for (let t = 5000; t < 40000; t += 1000) J.avanzar(P, t, aqui);
+  v = J.vista(P, null, 40000);
+  assert.deepEqual([v.todo, v.entera, v.cadena.map(x => x.t).join('')], [true, true, 'dfdf']);
+  assert.equal(J.dibujos(P).lista.length, 2);
+  assert.ok(J.siguiente(P, 40000, azar));
+  assert.equal(P.ronda.orden[0], orden[1]); // empieza otro
+  assert.equal(P.ronda.orden[3], orden[0]);
+});
+
+test('teléfono roto: en blanco o ausente se salta y el siguiente recibe lo mismo', () => {
+  const P = mesa({ modo: 'telefono', rondas: 1, tiempo: 30 });
+  J.empezar(P, 0, azar);
+  const frase = P.ronda.frase;
+  jugarTurno(P, VACIO); // en blanco
+  const dos = toca(P); J.listo(P, dos.disp, 0);
+  assert.equal(J.vista(P, dos.disp, 0).frase, frase);
+  J.entregar(P, dos.disp, dos.id, D, 0);
+  J.avanzar(P, 1000, () => 61000); // el tercero no está
+  assert.equal(P.ronda.saltados.length, 2);
+  const cuatro = toca(P);
+  assert.equal(J.vista(P, cuatro.disp, 1000).turno.t, 'f');
+  J.avanzar(P, 31001, aqui); // no toca «Empezar»: empieza solo
+  assert.equal(P.ronda.estado, 'jugando');
+  J.avanzar(P, 31001 + 30000 + J.T.margen + 1, aqui);
+  assert.equal(P.fase, 'final');
+  while (!J.vista(P, null, 0).todo) J.siguiente(P, 0);
+  assert.equal(J.vista(P, null, 0).entera, false);
+  J.siguiente(P, 0);
+  assert.equal(P.fase, 'sala');
+});
+
+test('teléfono roto: mínimo tres, saltar turno y quitar a quien le toca', () => {
+  const P = J.nueva();
+  J.unir(P, 'A', [{ nombre: 'Ana' }]); J.unir(P, 'B', [{ nombre: 'Eva' }]);
+  J.ajustar(P, 'modo', 'telefono');
+  assert.equal(J.empezar(P, 0, azar), false);
+  J.unir(P, 'C', [{ nombre: 'Pau' }]); J.unir(P, 'E', [{ nombre: 'Leo' }]);
+  J.empezar(P, 0, azar);
+  J.quitar(P, toca(P).disp, 0);
+  assert.equal(P.ronda.i, 1);
+  J.cerrar(P, 0); // sin empezar: se salta ya
+  assert.equal(P.ronda.i, 2);
+  J.listo(P, toca(P).disp, 0);
+  J.cerrar(P, 1);
+  assert.equal(P.ronda.i, 2); // se espera lo que tenga
+  J.avanzar(P, J.T.margen + 2, () => 5000);
+  assert.equal(P.ronda.i, 3);
+  jugarTurno(P, VACIO, 9000);
+  assert.equal(P.fase, 'final');
+  assert.equal(J.vista(P, null, 0).todo, true); // nadie ha hecho nada
+});
