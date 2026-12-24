@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.20.0](https://github.com/miguelmatg/scoreboard-games/compare/scoreboard-games-v1.19.0...scoreboard-games-v1.20.0) (2026-12-24)
+
+
+### Novedades
+
+* **garabatos:** modo Clásico con sala, notas y ranking, y formas de ver lo que se dibuja con el dedo ([ef8b803](https://github.com/miguelmatg/scoreboard-games/commit/ef8b803dcb7715b72367cef955b8ef28c6c4ae0d))
+
 ## [1.19.0](https://github.com/miguelmatg/scoreboard-games/compare/scoreboard-games-v1.18.0...scoreboard-games-v1.19.0) (2026-12-24)
 
 
