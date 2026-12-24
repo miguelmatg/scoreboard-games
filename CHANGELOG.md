@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.22.0](https://github.com/miguelmatg/scoreboard-games/compare/scoreboard-games-v1.21.0...scoreboard-games-v1.22.0) (2026-12-24)
+
+
+### Novedades
+
+* puntero para dibujar con precisión y ayuda para enfocar el QR ([46ef0a4](https://github.com/miguelmatg/scoreboard-games/commit/46ef0a4b9c4139a0abb6dbdd4c87f2b163b4d9a0))
+
 ## [1.21.0](https://github.com/miguelmatg/scoreboard-games/compare/scoreboard-games-v1.20.1...scoreboard-games-v1.21.0) (2026-12-24)
 
 
