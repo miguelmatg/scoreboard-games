@@ -7,6 +7,9 @@
  * cambiar de una a otra, y recuerda la última con la que se leyó algo; si tiene zum, saca un mando.
  * En los iPhone con varias lentes empieza por la cámara que las junta, que pasa sola a la que enfoca
  * de cerca; la suelta no enfoca a menos de unos 20 cm.
+ * Enfocar tocando la imagen solo se puede en Android: Safari enfoca solo y no deja que una página
+ * lo cambie (sí el zum). Por eso en iPhone se empieza con zum 2: el QR se ve grande desde más
+ * lejos, donde la lente sí enfoca, y se dice a qué distancia ponerse.
  * Necesita assets/css/escaner.css.
  *
  *   Escaner.abrir({ texto, alLeer, jsqr })
@@ -17,6 +20,7 @@
  */
 const Escaner = (() => {
   const CAMARA = 'sb-camara-qr'; // el nombre de la última cámara que leyó un QR
+  const iPhone = /iPhone/.test(navigator.userAgent);
   let jsQR = null;
   const cargarJsQR = src => jsQR || (jsQR = new Promise((ok, mal) => {
     const s = document.createElement('script');
@@ -27,7 +31,7 @@ const Escaner = (() => {
   function abrir({ texto = 'Apunta al QR', alLeer, jsqr = '../assets/vendor/jsQR.js' }) {
     const caja = document.createElement('dialog');
     caja.className = 'escaner';
-    caja.innerHTML = `<div class="escaner-v"><video playsinline muted autoplay></video><i></i></div><p class="escaner-t" role="status"></p>
+    caja.innerHTML = `<div class="escaner-v"><video playsinline muted autoplay></video><i></i></div><p class="escaner-t" role="status"></p><p class="escaner-c hide"></p>
 <label class="escaner-z hide">Zum<input type="range"></label>
 <div class="escaner-b"><button class="sec hide" type="button" data-otra>Cambiar de cámara</button><button class="sec" type="button" data-cerrar>Cerrar</button></div>`;
     document.body.append(caja);
@@ -95,11 +99,22 @@ const Escaner = (() => {
     async function preparar() {
       const p = pista(), puede = p?.getCapabilities?.() || {};
       if (puede.focusMode?.includes?.('continuous')) await p.applyConstraints({ advanced: [{ focusMode: 'continuous' }] }).catch(() => {});
+      const cerca = puede.focusDistance?.min, pista2 = caja.querySelector('.escaner-c'), tocar = !!puede.focusMode?.includes?.('single-shot');
+      const lejos = iPhone && cerca >= 0.08 ? Math.ceil(cerca * 20 + 0.5) * 5 : 0; // en cm, con algo de margen
+      pista2.textContent = tocar ? 'Toca la imagen para enfocar' : lejos ? `Enfoca solo a partir de unos ${lejos} cm. Si sale borroso, aléjate y acerca con el zum.` : iPhone ? 'Si sale borroso, aléjate un poco y acerca con el zum.' : '';
+      pista2.classList.toggle('hide', !pista2.textContent);
+      video.onclick = !tocar ? null : async e => {
+        // De la pantalla a la imagen, que va recortada (object-fit: cover).
+        const r = video.getBoundingClientRect(), k = Math.max(r.width / video.videoWidth, r.height / video.videoHeight);
+        const x = 0.5 + (e.clientX - r.left - r.width / 2) / (video.videoWidth * k), y = 0.5 + (e.clientY - r.top - r.height / 2) / (video.videoHeight * k);
+        await p.applyConstraints({ advanced: [{ ...(puede.pointsOfInterest || navigator.mediaDevices.getSupportedConstraints?.().pointsOfInterest ? { pointsOfInterest: [{ x, y }] } : {}), focusMode: 'single-shot' }] }).catch(() => {});
+      };
       const mando = caja.querySelector('.escaner-z'), z = mando.querySelector('input'), hay = puede.zoom && puede.zoom.max > puede.zoom.min;
       mando.classList.toggle('hide', !hay);
       if (!hay) return;
       z.min = puede.zoom.min; z.max = Math.min(puede.zoom.max, puede.zoom.min * 8); z.step = puede.zoom.step || 0.1;
       z.value = p.getSettings?.().zoom ?? puede.zoom.min;
+      if (iPhone && puede.zoom.max >= 2) { z.value = 2; await p.applyConstraints({ advanced: [{ zoom: 2 }] }).catch(() => {}); }
       z.oninput = () => p.applyConstraints({ advanced: [{ zoom: +z.value }] }).catch(() => {});
     }
     /* Los nombres de las cámaras solo se saben con el permiso ya dado, y van en el idioma del móvil. */
@@ -121,7 +136,7 @@ const Escaner = (() => {
     (async () => {
       await encender();
       await buscarTraseras().catch(() => {});
-      const suya = traseras.find(d => d.label && d.label === guardada()) || (/iPhone/.test(navigator.userAgent) && (traseras.find(d => /tripl/i.test(d.label)) || traseras.find(d => /(dual|doble).*(wide|angular)/i.test(d.label))));
+      const suya = traseras.find(d => d.label && d.label === guardada()) || (iPhone && (traseras.find(d => /tripl/i.test(d.label)) || traseras.find(d => /(dual|doble).*(wide|angular)/i.test(d.label))));
       if (vivo && suya && suya.label !== pista()?.label) await encender(suya.deviceId).catch(() => encender());
       if (vivo) buscar();
     })().catch(() => { aviso.textContent = 'No puedo usar la cámara. Dale permiso o escribe el código.'; });

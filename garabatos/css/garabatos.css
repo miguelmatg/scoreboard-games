@@ -124,9 +124,16 @@ legend{padding:0 0 5px;font-size:18px}
 .trazando .encargo p,.trazando .encargo .ctl,.trazando .listo{opacity:0;pointer-events:none}
 .punta,.lupa{position:absolute;top:0;left:0;pointer-events:none;border-radius:50%}
 .punta{box-shadow:0 0 0 2px #fff,0 0 0 4px var(--tinta)}
+/* Quieta: dónde acabó el último trazo. Mira: el puntero, que se ve aunque el trazo sea fino. */
+.punta.quieta{opacity:.55}
+.punta.mira::before,.punta.mira::after{content:"";position:absolute;top:50%;left:50%;background:var(--tinta);box-shadow:0 0 0 1.5px #fff;transform:translate(-50%,-50%)}
+.punta.mira::before{width:40px;height:2px;clip-path:polygon(-9px -9px,10px -9px,10px 11px,30px 11px,30px -9px,49px -9px,49px 11px,-9px 11px)}
+.punta.mira::after{width:2px;height:40px;clip-path:polygon(-9px -9px,11px -9px,11px 10px,-9px 10px,-9px 30px,11px 30px,11px 49px,-9px 49px,-9px 30px,-9px 10px)}
+.pintar{position:absolute;left:calc(12px + env(safe-area-inset-left));bottom:calc(92px + env(safe-area-inset-bottom));width:92px;height:92px;padding:0;border-radius:50%;background:var(--bg);color:var(--ink);border:4px solid var(--accent);font-size:19px;touch-action:none;-webkit-touch-callout:none;box-shadow:0 2px 10px rgb(50 19 32/.35)}
+.pintar[aria-pressed=true]{background:var(--accent);color:var(--on-accent);opacity:.6}
 .lupa{width:124px;height:124px;box-shadow:0 0 0 4px var(--bg),0 4px 14px rgb(50 19 32/.5)}
 .modo-dedo legend{font-size:15px;padding-bottom:3px}
-.modo-dedo button{min-height:44px;font-size:16px}
+.modo-dedo button{min-height:44px;font-size:15px;padding:0}
 .pie.uno{grid-template-columns:1fr}
 .trazando .flota{opacity:0;pointer-events:none}
 .util{position:absolute;right:calc(12px + env(safe-area-inset-right));bottom:calc(88px + env(safe-area-inset-bottom));width:min(360px,calc(100vw - 24px));padding:14px;border-radius:20px;background:var(--bg);box-shadow:0 6px 24px rgb(50 19 32/.45);display:grid;gap:12px;animation:rise .18s var(--ease-out)}

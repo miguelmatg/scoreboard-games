@@ -9,4 +9,5 @@
 .escaner-b button{flex:1}
 .escaner video{width:100%;height:100%;object-fit:cover;border-radius:14px;background:#111;min-height:0}
 .escaner-t{margin:0;text-align:center;font-weight:700;font-size:17px}
+.escaner-c{margin:-6px 0 0;text-align:center;font-size:15px;opacity:.85}
 .escaner .sec{color:#fff;border-color:#fff;min-height:52px}
