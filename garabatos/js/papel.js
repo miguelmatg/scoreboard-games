@@ -15,7 +15,11 @@
  *
  * Cómo se dibuja con el dedo (se elige en el panel del pincel y lo recuerda el móvil):
  *   directo    pinta justo debajo del dedo
- *   separado   pinta un poco por encima, con una marca en la punta, para ver lo que se hace
+ *   separado   pinta un poco por encima, con una marca en la punta, para ver lo que se hace. Al
+ *              levantar el dedo queda marcado dónde acabó el trazo, y tocando cerca se sigue desde ahí
+ *   puntero    el dedo mueve un puntero, desde cualquier sitio y sin pintar; pinta mientras se
+ *              aprieta el botón «Pintar» con otro dedo. Un toque corto lo deja puesto hasta el siguiente.
+ *              (Las pantallas no miden la fuerza del dedo, así que no se puede pintar apretando más)
  *   lupa       pinta debajo del dedo y lo enseña ampliado en un círculo al lado
  *
  *   p.entero()    el dibujo completo, como mensaje de envio.js
@@ -40,8 +44,9 @@ const Papel = (() => {
     const k = Math.min(W / w, H / h);
     canvas.style.width = `${w * k}px`; canvas.style.height = `${h * k}px`;
   }
-  const DEDO = SB.store('garabatos-dedo'), DEDOS = { directo: 'Directo', separado: 'Separado', lupa: 'Lupa' };
+  const DEDO = SB.store('garabatos-dedo'), DEDOS = { directo: 'Directo', separado: 'Separado', puntero: 'Puntero', lupa: 'Lupa' };
   const LUPA = 124, AUMENTO = 1.8; // diámetro en px y cuánto amplía
+  const CERCA = 20, TOQUE = 250;   // px para seguir el último trazo; ms de un toque corto en «Pintar»
   const PULSO = 0.5;               // cuánto sigue el trazo al dedo en cada punto: menos es más suave
 
   /* Botones que piden un segundo toque: borran o entregan, y no hay vuelta atrás. */
@@ -58,6 +63,7 @@ const Papel = (() => {
   <canvas aria-label="Papel para dibujar"></canvas>
   ${frase ? `<div class="encargo flota-t"><span class="reloj num hide" role="timer"></span><p><small>${esc(quien)}, dibuja</small><b>${esc(frase)}</b></p>${leer ? `<button class="ctl" data-p="leer" aria-label="Escuchar la frase">${ico('voz')}</button>` : ''}</div>` : ''}
   <i class="punta hide" aria-hidden="true"></i><canvas class="lupa hide" aria-hidden="true"></canvas>
+  <button class="pintar hide" data-p="pintar" aria-pressed="false">Pintar</button>
   <button class="ctl flota arriba" data-p="menu" aria-label="Menú" aria-haspopup="dialog">${ico('menu')}</button>
   ${alAcabar ? '<button class="pri flota-t listo" data-p="listo">Listo</button>' : ''}
   <button class="ctl flota atras" data-p="atras" aria-label="Deshacer">${ico('atras')}</button>
@@ -81,7 +87,9 @@ const Papel = (() => {
     ajustar();
     let color = 0, grosor = 1, util = 'pincel', pendientes = [], envio = null, acabado = false;
     let dedo = DEDO.load(), sx = 0, sy = 0, ux = 0, uy = 0; // s: el trazo suavizado; u: último punto del dedo
-    if (!DEDOS[dedo]) dedo = 'directo';
+    let ox = 0, oy = 0;           // separado: lo que se corrige este trazo para seguir el anterior
+    let px = null, py = 0, rx = 0, ry = 0, apretado = 0, fijo = false; // puntero: dónde está, el dedo que lo mueve y el botón
+    if (!DEDOS[dedo]) dedo = 'separado';
 
     const dibujo = () => ({ med: D.medidas(), pasos: D.pasos() });
     const entero = () => { pendientes = []; return { t: 'entero', ...dibujo(), vivo: D.vivo() }; };
@@ -90,6 +98,7 @@ const Papel = (() => {
     function girar() {
       if (!D.pasos().length && !D.vivo()) { D.poner([], deLaPantalla()); alPaso(entero()); }
       ajustar();
+      pedirGuia();
     }
     addEventListener('resize', girar);
 
@@ -103,20 +112,36 @@ const Papel = (() => {
     /* La marca de la punta o la lupa, junto al punto (x, y) del papel. */
     const punta = uno('.punta'), lupa = uno('.lupa'), densidad = Math.min(3, devicePixelRatio || 1);
     lupa.width = lupa.height = LUPA * densidad;
+    function marca(x, y, k) {
+      const g = Math.max(8, L.GROSORES[grosor] * k);
+      punta.style.width = punta.style.height = `${g}px`;
+      punta.style.transform = `translate(${D.canvas.offsetLeft + x * k - g / 2}px,${D.canvas.offsetTop + y * k - g / 2}px)`;
+    }
+    /* El puntero empieza en el centro y no sale del papel. */
+    function situar() {
+      const { w, h } = D.medidas();
+      if (px === null) { px = w / 2; py = h / 2; }
+      px = Math.max(0, Math.min(w, px)); py = Math.max(0, Math.min(h, py));
+    }
+    /* Dónde acabó el último trazo; un punto o un relleno no se siguen. */
+    function ultimo() {
+      const o = D.pasos()[D.pasos().length - 1];
+      return o?.t === 'l' && o.p.length > 6 ? o.p.slice(-2) : null;
+    }
     let pedida = 0;
     function guia() {
       pedida = 0;
       const si = dib.classList.contains('trazando'), c = D.canvas, k = c.clientWidth / c.width;
-      punta.classList.toggle('hide', !si || dedo !== 'separado');
+      const fin = !si && dedo === 'separado' ? ultimo() : null;
+      punta.classList.toggle('hide', dedo === 'puntero' ? false : dedo !== 'separado' || !(si || fin));
+      punta.classList.toggle('mira', dedo === 'puntero');
+      punta.classList.toggle('quieta', !!fin);
+      if (dedo === 'puntero') { situar(); marca(px, py, k); return; }
+      if (fin) { marca(fin[0], fin[1], k); return; }
       lupa.classList.toggle('hide', !si || dedo !== 'lupa');
       if (!si || dedo === 'directo') return;
+      if (dedo === 'separado') { marca(sx, sy, k); return; }
       const x = c.offsetLeft + sx * k, y = c.offsetTop + sy * k;
-      if (dedo === 'separado') {
-        const g = Math.max(8, L.GROSORES[grosor] * k);
-        punta.style.width = punta.style.height = `${g}px`;
-        punta.style.transform = `translate(${x - g / 2}px,${y - g / 2}px)`;
-        return;
-      }
       // Encima del dedo; si no cabe, al lado contrario del borde más cercano.
       const arriba = y > LUPA + 70, lado = x < dib.clientWidth / 2 ? 1 : -1;
       const lx = arriba ? Math.max(6, Math.min(dib.clientWidth - LUPA - 6, x - LUPA / 2)) : x + lado * (LUPA / 2 + 60) - LUPA / 2;
@@ -130,15 +155,71 @@ const Papel = (() => {
     const pedirGuia = () => { if (!pedida) pedida = requestAnimationFrame(guia); };
     function terminarTrazo() {
       dib.classList.remove('trazando');
+      fijo = false; botonPintar();
       pedirGuia();
       if (!D.vivo()) return;
       // El trazo suavizado va un poco por detrás: que llegue a donde se ha levantado el dedo.
+      ux = Math.round(ux); uy = Math.round(uy);
       if (L.lejos(D.vivo().p, ux, uy)) { D.seguir([ux, uy]); pendientes.push(ux, uy); }
       soltar();
       alPaso({ t: 'fin', i: D.pasos().length });
       D.terminar();
       guardar();
     }
+    function empezarTrazo(x, y) {
+      opciones(false);
+      const i = D.pasos().length;
+      if (util === 'bote') {
+        const o = L.limpiar({ t: 'r', c: color, x, y }, D.medidas());
+        D.anadir(o); alPaso({ ...o, t: 'relleno', i });
+        guardar();
+        return;
+      }
+      const o = { t: 'l', c: util === 'goma' ? L.BLANCO : color, g: grosor, p: [x, y] };
+      dib.classList.add('trazando');
+      sx = ux = x; sy = uy = y;
+      D.empezar(o); alPaso({ ...o, t: 'trazo', i });
+      pedirGuia();
+    }
+    function seguirTrazo(x0, y0) {
+      ux = x0; uy = y0;
+      sx += (ux - sx) * PULSO; sy += (uy - sy) * PULSO;
+      const x = Math.round(sx), y = Math.round(sy);
+      if (L.lejos(D.vivo().p, x, y)) { D.seguir([x, y]); pendientes.push(x, y); }
+    }
+    const pintar = uno('.pintar');
+    function botonPintar() {
+      const si = !!D.vivo();
+      pintar.setAttribute('aria-pressed', si);
+      pintar.textContent = si && fijo ? 'Parar' : util === 'bote' ? 'Rellenar' : util === 'goma' ? 'Borrar' : 'Pintar';
+    }
+    pintar.addEventListener('pointerdown', e => {
+      if (e.button > 0 || acabado) return;
+      e.preventDefault();
+      if (D.vivo()) { if (fijo) terminarTrazo(); return; }
+      try { pintar.setPointerCapture(e.pointerId); } catch (x) { /* ya se ha soltado */ }
+      situar();
+      apretado = Date.now();
+      empezarTrazo(Math.round(px), Math.round(py));
+      botonPintar();
+    });
+    const soltarPintar = e => {
+      if (!apretado) return;
+      const corto = e.type === 'pointerup' && Date.now() - apretado < TOQUE;
+      apretado = 0;
+      if (!D.vivo()) return;
+      if (corto) { fijo = true; botonPintar(); } else terminarTrazo();
+    };
+    ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(t => pintar.addEventListener(t, soltarPintar));
+    pintar.addEventListener('touchstart', e => { if (e.cancelable) e.preventDefault(); }, { passive: false });
+    pintar.addEventListener('contextmenu', e => e.preventDefault());
+    // Con el teclado, cada pulsación hace de toque corto.
+    pintar.addEventListener('keydown', e => {
+      if (e.repeat || acabado || (e.key !== ' ' && e.key !== 'Enter')) return;
+      e.preventDefault();
+      if (D.vivo()) { terminarTrazo(); return; }
+      situar(); empezarTrazo(Math.round(px), Math.round(py)); fijo = !!D.vivo(); botonPintar();
+    });
     function acabar() {
       if (acabado || !alAcabar) return;
       terminarTrazo();
@@ -150,6 +231,9 @@ const Papel = (() => {
       todos('[data-g]').forEach(b => b.setAttribute('aria-pressed', util !== 'bote' && +b.dataset.g === grosor));
       todos('[data-h]').forEach(b => b.setAttribute('aria-pressed', b.dataset.h === util));
       todos('[data-d]').forEach(b => b.setAttribute('aria-pressed', b.dataset.d === dedo));
+      pintar.classList.toggle('hide', dedo !== 'puntero');
+      botonPintar();
+      pedirGuia();
       const pb = uno('.pincel');
       pb.innerHTML = ico(util);
       pb.style.setProperty('--c', util === 'goma' ? '#fff' : L.COLORES[color].hex);
@@ -157,36 +241,28 @@ const Papel = (() => {
       ['atras', 'nuevo', 'repetir', 'listo'].forEach(p => { const b = uno(`[data-p="${p}"]`); if (b) b.disabled = !D.pasos().length; });
     }
     L.dedo(D.canvas, {
-      punta: (x, y, caja) => [x, dedo === 'separado' && util !== 'bote' ? L.puntaSeparada(y, caja.bottom) : y],
+      // El ratón y el lápiz no tapan lo que pintan: sin separar.
+      punta: (x, y, caja, tipo) => [x, dedo === 'separado' && util !== 'bote' && tipo === 'touch' ? L.puntaSeparada(y, caja.bottom) : y],
       alEmpezar(x, y) {
         if (acabado) return;
-        opciones(false);
-        const i = D.pasos().length;
-        if (util === 'bote') {
-          const o = L.limpiar({ t: 'r', c: color, x, y }, D.medidas());
-          D.anadir(o); alPaso({ ...o, t: 'relleno', i });
-          guardar();
-          return;
-        }
-        const o = { t: 'l', c: util === 'goma' ? L.BLANCO : color, g: grosor, p: [x, y] };
-        dib.classList.add('trazando');
-        sx = ux = x; sy = uy = y;
-        D.empezar(o); alPaso({ ...o, t: 'trazo', i });
-        pedirGuia();
+        if (dedo === 'puntero') { opciones(false); situar(); rx = x; ry = y; return; }
+        const fin = dedo === 'separado' && util !== 'bote' ? ultimo() : null, k = D.canvas.clientWidth / D.canvas.width;
+        const sigue = fin && Math.hypot(fin[0] - x, fin[1] - y) * k <= CERCA;
+        ox = sigue ? fin[0] - x : 0; oy = sigue ? fin[1] - y : 0;
+        empezarTrazo(x + ox, y + oy);
       },
       alSeguir(xy) {
-        const v = D.vivo();
-        if (!v) return;
+        if (dedo !== 'puntero' && !D.vivo()) return;
         for (let k = 0; k < xy.length; k += 2) {
-          ux = xy[k]; uy = xy[k + 1];
-          sx += (ux - sx) * PULSO; sy += (uy - sy) * PULSO;
-          const x = Math.round(sx), y = Math.round(sy);
-          if (L.lejos(v.p, x, y)) { D.seguir([x, y]); pendientes.push(x, y); }
+          if (dedo !== 'puntero') { seguirTrazo(xy[k] + ox, xy[k + 1] + oy); continue; }
+          px += xy[k] - rx; py += xy[k + 1] - ry; rx = xy[k]; ry = xy[k + 1];
+          situar();
+          if (D.vivo()) seguirTrazo(px, py);
         }
         pedirGuia();
         if (pendientes.length && !envio) envio = setTimeout(soltar, 50);
       },
-      alAcabar: terminarTrazo,
+      alAcabar: () => { if (dedo !== 'puntero') terminarTrazo(); }, // el puntero se queda donde está
     });
     dib.addEventListener('click', e => {
       const b = e.target.closest('button');

@@ -220,12 +220,13 @@ const Lienzo = (() => {
    * El dedo (o el ratón o el lápiz) sobre el papel. Solo cuenta el primero que toca: la palma o un
    * segundo dedo no pintan. Avisa con coordenadas del papel:
    *   alEmpezar(x, y) · alSeguir([x, y, …]) · alAcabar()
-   * punta(x, y, caja): dónde pinta el dedo, si no es justo debajo (en coordenadas de la ventana).
+   * punta(x, y, caja, tipo): dónde pinta, si no es justo debajo (en coordenadas de la ventana);
+   * tipo: 'touch', 'pen' o 'mouse'.
    */
   function dedo(canvas, { alEmpezar, alSeguir, alAcabar, punta = (x, y) => [x, y] }) {
     let id = null, caja = null;
     const xy = e => {
-      const [x, y] = punta(e.clientX, e.clientY, caja);
+      const [x, y] = punta(e.clientX, e.clientY, caja, e.pointerType);
       return [
         entre((x - caja.left) * canvas.width / caja.width, -FUERA, canvas.width + FUERA),
         entre((y - caja.top) * canvas.height / caja.height, -FUERA, canvas.height + FUERA),

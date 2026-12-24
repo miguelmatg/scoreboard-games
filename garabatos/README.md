@@ -14,8 +14,9 @@ Juego de dibujar en familia. Tiene dos modos, **Clásico** y **Teléfono roto**,
 
 El papel ocupa toda la pantalla. El botón del pincel abre 12 colores, 3 grosores, goma, bote de pintura y cómo pinta el dedo, que lo recuerda cada móvil:
 
-- **Directo:** justo debajo del dedo.
-- **Separado:** un poco por encima, con una marca en la punta, para ver lo que se hace. Abajo del todo la separación se cierra, para llegar a todo el papel.
+- **Separado** (el de fábrica): un poco por encima, con una marca en la punta, para ver lo que se hace. Abajo del todo la separación se cierra, para llegar a todo el papel. Al levantar el dedo queda marcado dónde acabó el trazo y, si se toca cerca, sigue desde ahí.
+- **Puntero:** el dedo mueve un puntero sin pintar, desde cualquier parte de la pantalla, y pinta mientras se aprieta el botón **Pintar** con el otro pulgar. Con un toque corto se queda pintando hasta el siguiente, para usarlo con una mano. El puntero se queda donde se dejó.
+- **Directo:** justo debajo del dedo. Con ratón o lápiz siempre es así, menos con el puntero.
 - **Lupa:** debajo del dedo, y un círculo enseña ampliado lo que tapa.
 
 El trazo va siempre un poco suavizado, para que no se note el temblor.
