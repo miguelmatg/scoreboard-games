@@ -234,3 +234,19 @@ test('teléfono roto: mínimo tres, saltar turno y quitar a quien le toca', () =
   assert.equal(P.fase, 'final');
   assert.equal(J.vista(P, null, 0).todo, true); // nadie ha hecho nada
 });
+
+test('vaciar: fuera todos en cualquier fase, y se puede volver a empezar con otros', () => {
+  for (const modo of ['clasico', 'telefono', 'libre']) {
+    const P = mesa({ modo, rondas: 2 });
+    J.empezar(P, 0, azar);
+    assert.notEqual(P.fase, 'sala');
+    J.vaciar(P);
+    assert.deepEqual([P.fase, P.jugadores, P.master, P.ronda], ['sala', [], null, null]);
+    assert.equal(P.ajustes.modo, modo);
+    assert.equal(J.vista(P, null, 0).jugadores.length, 0);
+    J.unir(P, 'Z', [{ nombre: 'Noa' }, { nombre: 'Iván' }]);
+    J.unir(P, 'A', [{ nombre: 'Ana' }]);
+    assert.equal(P.master, 'Z');
+    assert.ok(J.empezar(P, 0, azar));
+  }
+});

@@ -88,6 +88,11 @@ const Juego = (() => {
     else if (P.fase === 'cadena' && r.orden[r.i] && !jugador(P, r.orden[r.i])) otroTurno(P, ahora);
     return true;
   }
+  /* Fuera todos y a la sala. Se quedan los ajustes y las frases que ya han salido. */
+  function vaciar(P) {
+    P.jugadores = []; P.master = null;
+    aLaSala(P);
+  }
   function hacerMaster(P, disp) {
     if (!de(P, disp).length || P.master === disp) return false;
     P.master = disp;
@@ -361,7 +366,7 @@ const Juego = (() => {
     return null;
   }
 
-  return { OPCIONES, MAX_JUGADORES, T, minimo, nueva, limpiarNombre, limpiarTexto, unir, quitar, hacerMaster, ayudar, ajustar, empezar, listo, entregar, faltan, puntuar, avanzar, cerrar, siguiente, aLaSala, clasificacion, vista, dibujos };
+  return { OPCIONES, MAX_JUGADORES, T, minimo, nueva, limpiarNombre, limpiarTexto, unir, quitar, vaciar, hacerMaster, ayudar, ajustar, empezar, listo, entregar, faltan, puntuar, avanzar, cerrar, siguiente, aLaSala, clasificacion, vista, dibujos };
 })();
 
 if (typeof module !== 'undefined') module.exports = Juego;

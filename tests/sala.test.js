@@ -215,3 +215,31 @@ test('invitado que entra antes de que se abra la sala: al conectar no se vuelve 
   assert.equal(holas, 1);
   inv.cerrar(); anf.cerrar();
 });
+
+test('despedir: salen todos, nadie vuelve solo y la pantalla de ayuda pasa a la sala nueva', async () => {
+  const r = red(), estados = [], salidas = [], pan = [];
+  const abrir = (id, holas) => { const h = Sala.anfitrion({ id, transporte: r.transporte, tiempos: T, alHola: c => holas.push(c.id), alSalir: c => salidas.push(c.id) }); h.conectarA('ayuda-Z'); return h; };
+  const antes = [], despues = [];
+  const tele = Sala.pantalla({ id: 'ayuda-Z', idDispositivo: 'tele', transporte: r.transporte, tiempos: T, alEstado: e => pan.push(e) });
+  const vieja = abrir('sala-1', antes);
+  const inv = Sala.invitado({ destino: 'sala-1', id: 'm1', transporte: r.transporte, tiempos: T, alEstado: (e, motivo) => estados.push(motivo ? `${e}:${motivo}` : e) });
+  await espera(60);
+  assert.deepEqual(antes.sort(), ['m1', 'tele']);
+
+  vieja.despedir();
+  const nueva = abrir('sala-2', despues);
+  await espera(700);
+  assert.equal(estados[estados.length - 1], 'expulsado:todos');
+  assert.deepEqual(vieja.clientes().map(c => c.id), []);
+  assert.equal(r.peers.has('sala-1'), false);
+  assert.deepEqual(salidas, []); // la sala vieja ya no avisa de nada
+  assert.deepEqual(despues, ['tele']);
+  assert.equal(pan.includes('expulsado'), false);
+  assert.equal(pan[pan.length - 1], 'conectado');
+
+  // Quien quiere volver entra en la nueva con el mismo móvil.
+  const otra = Sala.invitado({ destino: 'sala-2', id: 'm1', transporte: r.transporte, tiempos: T });
+  await espera(40);
+  assert.deepEqual(despues, ['tele', 'm1']);
+  [inv, otra, tele, nueva].forEach(x => x.cerrar());
+});
