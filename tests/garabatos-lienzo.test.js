@@ -83,3 +83,10 @@ test('la repetición termina con el dibujo completo y va creciendo', () => {
   assert.equal(avanza(1000), true);
   assert.deepEqual(d.pasos(), pasos);
 });
+
+test('punta separada: por encima del dedo, y se cierra hacia abajo para llegar a todo el papel', () => {
+  assert.equal(L.puntaSeparada(300, 700, 60), 240);
+  assert.equal(L.puntaSeparada(700, 700, 60), 700);
+  let antes = -Infinity;
+  for (let y = 0; y <= 700; y += 5) { const p = L.puntaSeparada(y, 700, 60); assert.ok(p > antes); antes = p; }
+});

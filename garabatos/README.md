@@ -1,18 +1,37 @@
 # Garabatos
 
-Juego de dibujar en familia, en construcción. De momento se dibuja en el móvil y se ve en la tele según se hace; faltan los modos de juego (Teléfono roto y Clásico).
+Juego de dibujar en familia. De momento tiene el modo **Clásico** y el **Dibujo libre**; falta el Teléfono roto.
 
-## Cómo va
+## Cómo se juega
 
-1. En la tele, **Esta es la tele**. Sale un QR y un código.
-2. Cada uno lo escanea con su móvil, pone su nombre y dibuja. El papel ocupa toda la pantalla del móvil, en vertical o en horizontal; el botón del pincel abre los 12 colores, los 3 grosores, la goma y el bote de pintura, y al lado está el de deshacer. Los botones se apartan mientras se traza. El dibujo se guarda en el móvil.
-3. **Repetir en la tele** vuelve a enseñar a pantalla completa cómo se hizo.
+1. En la tele, **Esta es la tele**: sale un QR y un código. Sin tele, un móvil toca **Crear partida sin tele** y enseña él el QR.
+2. Cada uno entra con su móvil y pone su nombre. Lo mejor es un móvil por persona, pero caben dos. El primero en entrar es el **máster** y lleva la partida desde su móvil: modo, frases (fáciles, normales o locas), tiempo por dibujo (30, 60, 90 segundos o sin límite) y rondas (de 1 a 5). También puede dar **Ayuda** a los peques: el móvil les lee la frase en voz alta y tienen el doble de tiempo.
+3. **Clásico** (de 2 a 12 jugadores): sale la misma frase para todos y la dibujáis a la vez. Si dos comparten móvil, primero uno y luego el otro, con el tiempo completo cada uno. Después la tele traza los dibujos de uno en uno, sin decir de quién son, y cada jugador les pone una nota del 1 al 5, menos al suyo. Se descubren los autores con su nota media, que se suma a la clasificación.
+4. **Dibujo libre**: cada uno dibuja lo que quiere y se ve en la tele según lo hace.
 
-Arriba a la derecha, la tele dice cuántas imágenes por segundo pinta mientras se dibuja y, en cada papel, lo que tarda en llegar lo de ese móvil.
+### Dibujar
+
+El papel ocupa toda la pantalla. El botón del pincel abre 12 colores, 3 grosores, goma, bote de pintura y cómo pinta el dedo, que lo recuerda cada móvil:
+
+- **Directo:** justo debajo del dedo.
+- **Separado:** un poco por encima, con una marca en la punta, para ver lo que se hace. Abajo del todo la separación se cierra, para llegar a todo el papel.
+- **Lupa:** debajo del dedo, y un círculo enseña ampliado lo que tapa.
+
+El trazo va siempre un poco suavizado, para que no se note el temblor.
+
+### Si algo falla
+
+- El dibujo a medias se guarda en el móvil: si se bloquea o se recarga, sigue donde estaba.
+- Al acabarse el tiempo se entrega lo que haya. Si un móvil se va, se le espera un minuto; al votar, unos segundos.
+- Quien llega tarde mira y entra en la ronda siguiente. Si se recarga la tele, la partida sigue.
+- Si el máster se va más de un minuto, pasa a otro.
 
 ## Cómo funciona
 
-- `js/lienzo.js`: un dibujo es una lista de trazos y rellenos, no una foto. Pesa poco, se deshace paso a paso y se puede repetir. El papel tiene la forma de la pantalla de quien dibuja y siempre cerca de un millón de píxeles; la tele lo pinta con esas mismas medidas, para que un relleno se pare en los mismos bordes en el móvil y en la tele.
-- `js/envio.js`: manda los pasos mientras se dibuja y los pinta repartidos en varios fotogramas, para que el trazo salga seguido. Si se pierde algo, quien mira pide el dibujo entero.
-- `js/app.js`: la página (tele, móvil e inicio), sobre `assets/js/sala.js`.
-- Tests: `tests/garabatos-lienzo.test.js`.
+- `js/juego.js`: las reglas, sin interfaz. La partida la guarda y la cambia solo quien abre la sala (la tele o un móvil), y a cada móvil le cuenta lo que le toca (`vista`): de quién es cada dibujo no se manda hasta el resultado.
+- `js/frases.js`: la lista de frases.
+- `js/lienzo.js`: un dibujo es una lista de trazos y rellenos, no una foto. Pesa poco, se deshace paso a paso y se puede repetir. El papel tiene la forma de la pantalla de quien dibuja y siempre cerca de un millón de píxeles; los demás lo pintan con esas mismas medidas, para que un relleno se pare en los mismos bordes en todas partes.
+- `js/envio.js`: en el dibujo libre, manda los pasos mientras se dibuja y los pinta repartidos en varios fotogramas. También vuelve a trazar un dibujo entero.
+- `js/papel.js`: el papel del móvil con sus botones.
+- `js/app.js`: tele, móvil e inicio, sobre `assets/js/sala.js`.
+- Tests: `tests/garabatos-lienzo.test.js` y `tests/garabatos-juego.test.js`.

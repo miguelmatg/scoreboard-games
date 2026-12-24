@@ -1,61 +1,122 @@
 /*
- * Garabatos: se dibuja en el móvil, con el papel a pantalla completa, y se ve en la tele según
- * se hace. Aún no tiene los modos de juego. Cada pestaña es una de estas:
- *   pantalla  la tele: enseña el QR y, cuando entra gente, el papel de cada uno
- *   movil     quien dibuja
- *   inicio    aún no se ha elegido
- *
- * Depende de assets/js (core, exit, fullscreen, sala, escaner), assets/vendor (peerjs, qrcode-generator),
- * lienzo.js y envio.js.
+ * Interfaz de Garabatos. Cada pestaña es una de estas:
+ *   pantalla   la tele: abre la sala, lleva la partida y enseña el juego. No se toca.
+ *   anfitrion  un móvil que abre la sala porque no hay tele; además juega
+ *   movil      uno o dos jugadores que entran con el QR o el código
+ *   inicio     aún no se ha elegido
+ * Las reglas están en juego.js; el papel, en papel.js; los dibujos, en lienzo.js y envio.js.
  *
  * Guardado local:
- *   garabatos-pantalla     { codigo }
- *   garabatos-movil        { codigo, activo, nombre, med, pasos }
+ *   garabatos-partida      quien abre la sala: { codigo, P }
+ *   garabatos-movil        { codigo, activo, anfitrion, nombres: [1 o 2], dib: { clave, med, pasos } }
  *   garabatos-dispositivo  id fijo del móvil
- * Mensajes: los de envio.js, y además
- *   móvil → pantalla  repetir (que la tele vuelva a enseñar cómo se hizo) · pong { h }
- *   pantalla → móvil  pide (el dibujo entero) · ping { h }
+ *
+ * Mensajes (dentro de la sala):
+ *   hola { nombres }
+ *   móvil → sala   listo · entrega { clave, j, med, pasos } · notas { g, notas: { id: 1..5 } } · pong { h } · repetir
+ *                  mando { a, k, v } (solo el máster) · en el dibujo libre, los de envio.js
+ *   sala → móvil   estado { v } (Juego.vista) · dibujos { clave, lista } · pide · ping { h }
  */
 {
 const { $, esc, toast } = SB;
 const L = Lienzo;
-const PSTORE = SB.store('garabatos-pantalla'), MSTORE = SB.store('garabatos-movil'), DSTORE = SB.store('garabatos-dispositivo');
+const HSTORE = SB.store('garabatos-partida'), MSTORE = SB.store('garabatos-movil'), DSTORE = SB.store('garabatos-dispositivo');
 const idSala = codigo => 'scoreboard-garabatos-' + codigo;
-const sesion = {
-  leer() { try { return sessionStorage.getItem('garabatos-modo'); } catch (e) { return null; } },
-  poner(v) { try { sessionStorage.setItem('garabatos-modo', v); } catch (e) { /* sin almacenamiento */ } },
+const pestana = {
+  leer(k) { try { return sessionStorage.getItem('garabatos-' + k); } catch (e) { return null; } },
+  poner(k, v) { try { sessionStorage.setItem('garabatos-' + k, v); } catch (e) { /* sin almacenamiento */ } },
 };
 
+/* ---------- Qué es esta pestaña ---------- */
 const base = location.href.split(/[?#]/)[0];
 const salaUrl = Sala.limpiarCodigo(new URLSearchParams(location.search).get('sala'));
 if (salaUrl) history.replaceState(null, '', base);
-const M = { codigo: '', activo: false, nombre: '', pasos: [], ...MSTORE.load() };
-let MODO = sesion.leer();
-if (salaUrl) { M.codigo = salaUrl; M.activo = true; MSTORE.save(M); MODO = 'movil'; }
-else if (!['pantalla', 'movil', 'inicio'].includes(MODO)) MODO = M.activo ? 'movil' : 'inicio';
+const M = { codigo: '', activo: false, anfitrion: false, nombres: [], dib: null, ...MSTORE.load() };
+if (!Array.isArray(M.nombres)) M.nombres = [];
+if (M.nombre) { M.nombres = [M.nombre]; delete M.nombre; delete M.pasos; delete M.med; } // de la primera versión
+let MODO = pestana.leer('modo');
+if (salaUrl && !(M.anfitrion && M.codigo === salaUrl)) { Object.assign(M, { codigo: salaUrl, activo: true, anfitrion: false }); MSTORE.save(M); MODO = 'movil'; }
+else if (!['pantalla', 'anfitrion', 'movil', 'inicio'].includes(MODO)) MODO = !M.activo ? 'inicio' : M.anfitrion ? 'anfitrion' : 'movil';
 if (MODO === 'movil' && !Sala.limpiarCodigo(M.codigo)) MODO = 'inicio';
-sesion.poner(MODO);
+pestana.poner('modo', MODO);
 document.body.classList.add('es-' + MODO);
-SB.exitToMenu({ slug: 'garabatos' });
 
 let DISP = DSTORE.load();
 if (typeof DISP !== 'string' || !DISP) { DISP = 'g' + Sala.nuevoCodigo() + Sala.nuevoCodigo(); DSTORE.save(DISP); }
 
-function irA(modo) { sesion.poner(modo); location.replace(base); }
+function irA(modo) { pestana.poner('modo', modo); location.replace(base); }
 function entrar(codigo) {
   const c = Sala.limpiarCodigo(codigo);
   if (!c) { toast('Ese código no vale: son 6 letras y números'); return false; }
-  M.codigo = c; M.activo = true; MSTORE.save(M);
+  Object.assign(M, { codigo: c, activo: true, anfitrion: false }); MSTORE.save(M);
   irA('movil');
   return true;
 }
-const limpiarNombre = v => String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, 16);
-const conexion = t => { $('conex').textContent = t; $('conex').classList.toggle('hide', !t); };
 
-/* Estira un papel hasta llenar un hueco de W × H sin deformarlo. */
-function encajar(canvas, { w, h }, W, H) {
-  const k = Math.min(W / w, H / h);
-  canvas.style.width = `${w * k}px`; canvas.style.height = `${h * k}px`;
+/* ---------- Piezas comunes ---------- */
+const conexion = t => { $('conex').textContent = t; $('conex').classList.toggle('hide', !t); };
+const plural = (n, a, b) => `${n} ${n === 1 ? a : b}`;
+const nota1 = n => n.toLocaleString('es-ES', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const y = l => (l.length < 2 ? l.join('') : `${l.slice(0, -1).join(', ')} y ${l[l.length - 1]}`);
+const MODOS = { clasico: 'Clásico', libre: 'Dibujo libre' };
+const tiempo = s => (s ? `${s} s` : 'Sin límite');
+const enlace = codigo => `${base}?sala=${codigo}`;
+const qr = texto => { const q = qrcode(0, 'M'); q.addData(texto); q.make(); return q.createSvgTag({ cellSize: 4, margin: 0, scalable: true, alt: 'Código QR para entrar' }); };
+const quien = (v, id) => v.jugadores.find(j => j.id === id)?.nombre || '';
+const poner = (el, html) => { if (el.__html === html) return false; el.innerHTML = html; el.__html = html; return true; };
+
+/* Un solo reloj en pantalla: cuenta hacia FIN (hora de este aparato). */
+let FIN = null;
+function pintarRelojes() {
+  document.querySelectorAll('[data-reloj]').forEach(e => {
+    e.classList.toggle('hide', !FIN);
+    if (!FIN) return;
+    const s = Math.max(0, Math.ceil((FIN - Date.now()) / 1000));
+    e.textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+    e.classList.toggle('poco', s <= 10);
+  });
+}
+const RELOJ = '<span class="reloj num hide" data-reloj role="timer"></span>';
+
+/* Fotos de los dibujos de la ronda: se pintan una vez, a tamaño justo, y se reutilizan (rellenar
+   cuesta, y más en la tele). Los <canvas data-foto="i"> de la página enseñan la foto i. */
+const fotos = { clave: '', lista: [], hechas: new Map(), taller: null };
+function ponerDibujos(m) {
+  const lista = (Array.isArray(m.lista) ? m.lista : []).slice(0, Juego.MAX_JUGADORES).map(d => { const med = L.limpiarMedidas(d?.med); return { ...d, med, pasos: L.limpiarTodo(d?.pasos, med) }; });
+  Object.assign(fotos, { clave: String(m.clave), lista });
+  fotos.hechas.clear();
+}
+function foto(i, desde) {
+  if (fotos.hechas.has(i)) return fotos.hechas.get(i);
+  const d = fotos.lista[i];
+  if (!d) return null;
+  if (!desde) { fotos.taller ||= L.dibujo(document.createElement('canvas')); fotos.taller.poner(d.pasos, d.med); }
+  const c = document.createElement('canvas'), k = Math.min(1, 900 / Math.max(d.med.w, d.med.h));
+  c.width = Math.round(d.med.w * k); c.height = Math.round(d.med.h * k);
+  c.getContext('2d').drawImage(desde || fotos.taller.canvas, 0, 0, c.width, c.height);
+  fotos.hechas.set(i, c);
+  return c;
+}
+function pintarFotos(raiz) {
+  raiz.querySelectorAll('canvas[data-foto]').forEach(c => {
+    const f = foto(+c.dataset.foto);
+    if (!f || c.dataset.hecha) return;
+    c.dataset.hecha = 1;
+    c.width = f.width; c.height = f.height;
+    c.getContext('2d').drawImage(f, 0, 0);
+  });
+}
+
+/* La frase en voz alta, con la voz del aparato. */
+const hayVoz = 'speechSynthesis' in window;
+function leer(frase) {
+  if (!hayVoz) return;
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(frase);
+  u.lang = 'es-ES'; u.rate = 0.9;
+  const voz = speechSynthesis.getVoices().find(v => v.lang === 'es-ES');
+  if (voz) u.voice = voz;
+  speechSynthesis.speak(u);
 }
 
 /* La pantalla no se apaga mientras se juega, si el navegador lo permite. */
@@ -68,285 +129,495 @@ if (MODO !== 'inicio') {
   luz();
   document.addEventListener('visibilitychange', luz);
   addEventListener('pointerdown', luz, { passive: true });
+  setInterval(pintarRelojes, 250);
 }
 
 /* ======================================================================
-   Pantalla: la tele
+   La sala: quien la abre lleva la partida
    ====================================================================== */
-function pantalla() {
-  const codigo = Sala.limpiarCodigo(PSTORE.load()?.codigo) || Sala.nuevoCodigo();
-  PSTORE.save({ codigo });
-  const enlace = `${base}?sala=${codigo}`;
-  const q = qrcode(0, 'M'); q.addData(enlace); q.make();
-  $('app').innerHTML = `<div class="tv">
-  <header class="tv-cab"><h1>Garabatos</h1><p id="tvInfo"></p></header>
-  <div class="tv-cuerpo">
-   <aside class="papel entra">
-    ${q.createSvgTag({ cellSize: 4, margin: 0, scalable: true, alt: 'Código QR para entrar' })}
-    <p>Escanéalo o escribe</p><b>${codigo}</b>
-   </aside>
-   <div class="mesa" id="mesa"><p class="mesa-v" id="vacia">Escanead el código con el móvil y lo que dibujéis saldrá aquí.</p></div>
-  </div>
- </div>
- <div class="repe hide" id="repe"><p id="repeN"></p><canvas></canvas></div>`;
-  const fichas = new Map(); // id del móvil → { caja, dibujo, rec, … }
-  const mesa = $('mesa'), repe = $('repe');
-  const grande = L.dibujo(repe.querySelector('canvas'));
-  let avanza = null, desde = 0; // repetición en marcha
+function abrirSala({ alCambiar, alDibujar = () => {}, alVolver = () => {}, local = null }) {
+  const guardada = HSTORE.load();
+  const P = guardada?.P?.v === 1 ? guardada.P : Juego.nueva();
+  let codigo = Sala.limpiarCodigo(guardada?.codigo) || Sala.nuevoCodigo();
+  const nacio = Date.now(), ausentes = new Map(); // disp → desde cuándo no está
+  let sala = null, fase = P.fase;
 
-  function colocar() {
-    const n = fichas.size;
-    $('vacia').classList.toggle('hide', n > 0);
-    if (!n) return;
-    // El alto de papel más grande con el que caben todos, en filas: cada uno tiene su forma.
-    const W = mesa.clientWidth, H = mesa.clientHeight, HUECO = 18, PIE = 44;
-    const formas = [...fichas.values()].map(f => { const { w, h } = f.dibujo.medidas(); return w / h; });
-    const caben = alto => {
-      let filas = 1, x = 0;
-      for (const r of formas) {
-        const w = Math.ceil(r * alto);
-        if (w > W) return false;
-        if (x && x + HUECO + w > W) { filas++; x = w; } else x += (x ? HUECO : 0) + w;
-      }
-      return filas * (alto + PIE) + (filas - 1) * HUECO <= H;
-    };
-    let alto = Math.max(60, H - PIE);
-    while (alto > 60 && !caben(alto)) alto -= 4;
-    fichas.forEach(f => { const { w, h } = f.dibujo.medidas(); f.caja.style.width = `${Math.floor(alto * w / h)}px`; });
+  const ido = disp => {
+    if (disp === local || sala.clientes().some(c => c.id === disp)) return 0;
+    return Date.now() - (ausentes.get(disp) ?? nacio);
+  };
+  function vista(disp) {
+    const v = Juego.vista(P, disp, Date.now());
+    v.codigo = codigo;
+    v.fuera = [...new Set(P.jugadores.map(j => j.disp))].filter(d => ido(d) > 6000);
+    return v;
   }
-  addEventListener('resize', colocar);
-
-  function ficha(id) {
-    let f = fichas.get(id);
-    if (f) return f;
-    const caja = document.createElement('article');
-    caja.className = 'papel ficha';
-    caja.innerHTML = '<p><b></b><small></small></p><canvas></canvas>';
-    const dibujo = L.dibujo(caja.querySelector('canvas'));
-    f = { caja, dibujo, rec: Envio.receptor(dibujo), borrar: null };
-    fichas.set(id, f);
-    mesa.append(caja);
-    colocar();
-    return f;
+  function enviarA(id, conDibujos) {
+    if (conDibujos) { const d = Juego.dibujos(P); if (d) sala.enviar(id, { t: 'dibujos', ...d }); }
+    sala.enviar(id, { t: 'estado', v: vista(id) });
   }
-
-  /* Un solo bucle de pintado, que se para cuando no hay nada que pintar. De paso mide la fluidez. */
-  let girando = false, antes = 0;
-  const saltos = [];
-  function girar(t) {
-    if (antes) { saltos.push(t - antes); if (saltos.length > 90) saltos.shift(); }
-    antes = t;
-    let queda = false;
-    fichas.forEach(f => { if (f.rec.fotograma()) queda = true; });
-    if (avanza) {
-      queda = true;
-      if (!desde) desde = t;
-      if (avanza(t - desde)) { avanza = null; setTimeout(() => { if (!avanza) repe.classList.add('hide'); }, 2500); }
+  let traje = ''; // los dibujos ya mandados a todos
+  function cambia() {
+    HSTORE.save({ codigo, P });
+    const d = Juego.dibujos(P), nuevos = !!d && d.clave !== traje;
+    traje = d ? d.clave : '';
+    sala.clientes().forEach(c => enviarA(c.id, nuevos));
+    alCambiar(vista(local), nuevos ? d : null, fase !== P.fase);
+    fase = P.fase;
+  }
+  function recibir(disp, m) {
+    if (!m || typeof m !== 'object') return;
+    const ahora = Date.now();
+    let si = false;
+    if (m.t === 'listo') si = Juego.listo(P, disp, ahora);
+    else if (m.t === 'entrega') {
+      const med = L.limpiarMedidas(m.med);
+      si = !!P.ronda && m.clave === `${P.partida}-${P.ronda.n}` && Juego.entregar(P, disp, m.j, { med, pasos: L.limpiarTodo(m.pasos, med) }, ahora);
+    } else if (m.t === 'notas') si = Juego.puntuar(P, disp, m.g, m.notas, ahora);
+    else if (m.t === 'mando') si = disp === P.master && mando(m, ahora);
+    else alDibujar(disp, m, P);
+    if (si) cambia();
+  }
+  function mando({ a, k, v }, ahora) {
+    if (a === 'ajuste') return Juego.ajustar(P, k, v);
+    if (a === 'ayuda') return Juego.ayudar(P, k, v);
+    if (a === 'master') return Juego.hacerMaster(P, k);
+    if (a === 'quitar') { if (k === P.master || !Juego.quitar(P, k, ahora)) return false; sala.expulsar(k); return true; }
+    if (a === 'empezar') {
+      [...new Set(P.jugadores.map(j => j.disp))].filter(d => ido(d) > 10000).forEach(d => Juego.quitar(P, d, ahora)); // los que ya no están
+      return Juego.empezar(P, ahora) || true;
     }
-    if (queda) requestAnimationFrame(girar); else { girando = false; antes = 0; }
+    if (a === 'cerrar') return Juego.cerrar(P, ahora);
+    if (a === 'siguiente') return Juego.siguiente(P, ahora);
+    if (a === 'sala') return Juego.aLaSala(P);
+    return false;
   }
-  function girarYa() { if (!girando) { girando = true; requestAnimationFrame(girar); } }
-
-  const sala = Sala.anfitrion({
-    id: idSala(codigo),
-    alHola: (c, h) => {
-      const f = ficha(c.id);
-      clearTimeout(f.borrar);
-      f.caja.classList.remove('off');
-      f.nombre = limpiarNombre(h.nombre) || 'Alguien';
-      f.caja.querySelector('b').textContent = f.nombre;
-      sala.enviar(c.id, { t: 'pide' });
-      sala.enviar(c.id, { t: 'ping', h: Date.now() });
-    },
-    alMensaje: (c, m) => {
-      const f = fichas.get(c.id);
-      if (!f || !m) return;
-      if (m.t === 'pong') { f.caja.querySelector('small').textContent = `${Math.max(1, Math.round((Date.now() - m.h) / 2))} ms`; return; }
-      if (m.t === 'repetir') {
-        const pasos = f.dibujo.pasos().slice();
-        if (!pasos.length) return;
-        const med = f.dibujo.medidas();
-        grande.poner([], med);
-        encajar(grande.canvas, med, innerWidth * 0.95, innerHeight * 0.84);
-        $('repeN').textContent = `Así lo ha dibujado ${f.nombre}`;
-        repe.classList.remove('hide');
-        desde = 0; avanza = Envio.repeticion(grande, pasos, 7000);
-        girarYa();
-        return;
-      }
-      if (!f.rec.recibir(m)) sala.enviar(c.id, { t: 'pide' });
-      if (m.t === 'entero') colocar();
-      girarYa();
-    },
-    alSalir: c => {
-      const f = fichas.get(c.id);
-      if (!f) return;
-      f.caja.classList.add('off');
-      f.caja.querySelector('small').textContent = 'sin conexión';
-      f.borrar = setTimeout(() => { f.caja.remove(); fichas.delete(c.id); colocar(); }, 60000);
-    },
-    alEstado: e => conexion(e === 'sin-servidor' || e === 'error' ? 'Sin conexión a internet. Reintentando…' : e === 'ocupada' ? 'Preparando la sala…' : ''),
-  });
+  function hola(disp, h) {
+    ausentes.delete(disp);
+    Juego.unir(P, disp, (Array.isArray(h?.nombres) ? h.nombres : []).map(nombre => ({ nombre })));
+    cambia();
+  }
+  function abrir() {
+    sala = Sala.anfitrion({
+      id: idSala(codigo),
+      alHola: (c, h) => { hola(c.id, h); enviarA(c.id, true); alVolver(c.id, P); },
+      alMensaje: (c, m) => recibir(c.id, m),
+      alSalir: c => { ausentes.set(c.id, Date.now()); setTimeout(cambia, 6500); },
+      alEstado: (e, n) => {
+        // Código ocupado una y otra vez sin nadie dentro: mejor otro.
+        if (e === 'ocupada' && n >= 4 && P.jugadores.every(j => j.disp === local)) { sala.cerrar(); codigo = Sala.nuevoCodigo(); abrir(); cambia(); return; }
+        conexion(e === 'sin-servidor' || e === 'error' ? 'Sin conexión a internet. Reintentando…' : e === 'ocupada' ? 'Preparando la sala…' : '');
+      },
+    });
+  }
+  abrir();
   setInterval(() => {
-    sala.aTodos({ t: 'ping', h: Date.now() });
-    if (saltos.length > 20) $('tvInfo').textContent = `${Math.round(1000 * saltos.length / saltos.reduce((a, b) => a + b, 0))} imágenes por segundo`;
-  }, 2000);
+    let si = Juego.avanzar(P, Date.now(), ido);
+    // Si el máster se ha ido, que la partida no se quede sin nadie que la lleve.
+    if (P.master && ido(P.master) > 60000) { const otro = P.jugadores.find(j => !ido(j.disp)); if (otro && Juego.hacerMaster(P, otro.disp)) si = true; }
+    if (si) cambia();
+  }, 1000);
+  return { P, vista, cambia, recibir, hola, codigo: () => codigo, enviar: (id, m) => sala.enviar(id, m), aTodos: m => sala.aTodos(m) };
 }
 
 /* ======================================================================
-   Móvil: quien dibuja
+   La tele
    ====================================================================== */
-const ICO = {
-  goma: '<path d="M7 20h13M4.6 13.4l8.8-8.8a2 2 0 0 1 2.8 0l3.2 3.2a2 2 0 0 1 0 2.8L10.8 19H8l-3.4-3.4a1.6 1.6 0 0 1 0-2.2zM9 9l6 6"/>',
-  bote: '<path d="M11 4l8 8-7 7a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8zM8 7L5.5 4.5M4 12.5h14.5"/><path d="M21 15.5c1 1.5 1.5 2.3 1.5 3a1.5 1.5 0 0 1-3 0c0-.7.5-1.5 1.5-3z" fill="currentColor"/>',
-  atras: '<path d="M8 5L4 9l4 4M4 9h10a5 5 0 0 1 0 10H9"/>',
-  pincel: '<path d="M20.5 3.5c-4 1.5-8.5 5.5-11 9.5l2.5 2.5c4-2.5 7-8 8.5-12zM9 13.5c-2.5 0-4 1.5-4 3.5 0 1.5-1 2.5-2 3 4 1 8.5 0 8.5-4z"/>',
-  menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',
-};
-const ico = k => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICO[k]}</svg>`;
-
-function movil() {
-  document.body.classList.add('dibujando');
-  $('app').innerHTML = `<div class="dib" id="dib">
-  <canvas id="papel" aria-label="Papel para dibujar"></canvas>
-  <button class="ctl flota arriba" id="menuBtn" aria-label="Menú" aria-haspopup="dialog">${ico('menu')}</button>
-  <button class="ctl flota atras" id="atras" aria-label="Deshacer">${ico('atras')}</button>
-  <button class="flota pincel" id="pincel" aria-label="Colores y herramientas" aria-expanded="false" aria-controls="util"></button>
-  <div class="util hide" id="util">
-   <div class="colores" role="group" aria-label="Color">${L.COLORES.map((c, i) => `<button data-c="${i}" style="--c:${c.hex}" aria-label="${c.nombre}"></button>`).join('')}</div>
-   <div class="tools" role="group" aria-label="Herramientas">
-    ${['fino', 'medio', 'gordo'].map((n, i) => `<button class="ctl" data-g="${i}" aria-label="Trazo ${n}"><i style="--g:${[7, 13, 22][i]}px"></i></button>`).join('')}
-    <button class="ctl" data-h="goma" aria-label="Goma">${ico('goma')}</button><button class="ctl" data-h="bote" aria-label="Rellenar">${ico('bote')}</button>
-   </div>
-   <div class="pie"><button class="sec" id="nuevo">Papel nuevo</button><button class="pri" id="repetir">Repetir en la tele</button></div>
-  </div>
- </div>`;
-  const D = L.dibujo($('papel')), caja = $('dib');
-  const deLaPantalla = () => L.medidas(caja.clientWidth, caja.clientHeight);
-  const ajustar = () => encajar(D.canvas, D.medidas(), caja.clientWidth, caja.clientHeight);
-  if (M.med && M.pasos.length) { const med = L.limpiarMedidas(M.med); D.poner(L.limpiarTodo(M.pasos, med), med); }
-  else D.poner([], deLaPantalla());
-  ajustar();
-  let color = 0, grosor = 1, util = 'pincel', pendientes = [], envio = null;
-
-  const enl = Sala.invitado({
-    destino: idSala(M.codigo), id: DISP, hola: () => ({ nombre: M.nombre }),
-    alEstado: e => conexion({ conectando: 'Conectando con la tele…', 'sin-anfitrion': 'No encuentro la tele. Puedes dibujar mientras sigo buscándola.', fuera: 'Garabatos se ha abierto en otra pestaña' }[e] || ''),
-    alMensaje: m => {
-      if (m?.t === 'pide') { pendientes = []; mandarTodo(); }
-      else if (m?.t === 'ping') enl.enviar({ t: 'pong', h: m.h });
-    },
-  });
-  function mandarTodo() { enl.enviar({ t: 'entero', med: D.medidas(), pasos: D.pasos(), vivo: D.vivo() }); }
-  /* Al girar el móvil o entrar en pantalla completa, un papel en blanco toma la forma nueva; uno
-     ya empezado se queda como es y se ve entero. */
-  addEventListener('resize', () => {
-    if (!D.pasos().length && !D.vivo()) { D.poner([], deLaPantalla()); mandarTodo(); }
-    ajustar();
-  });
-  function opciones(si) { $('util').classList.toggle('hide', !si); $('pincel').setAttribute('aria-expanded', si); }
-  const guardar = () => { M.med = D.medidas(); M.pasos = D.pasos(); MSTORE.save(M); botones(); };
-  function soltar() {
-    clearTimeout(envio); envio = null;
-    if (pendientes.length) enl.enviar({ t: 'sigue', i: D.pasos().length, p: pendientes });
-    pendientes = [];
-  }
-  function botones() {
-    document.querySelectorAll('[data-c]').forEach(b => b.setAttribute('aria-pressed', util !== 'goma' && +b.dataset.c === color));
-    document.querySelectorAll('[data-g]').forEach(b => b.setAttribute('aria-pressed', util !== 'bote' && +b.dataset.g === grosor));
-    document.querySelectorAll('[data-h]').forEach(b => b.setAttribute('aria-pressed', b.dataset.h === util));
-    const pb = $('pincel');
-    pb.innerHTML = ico(util);
-    pb.style.setProperty('--c', util === 'goma' ? '#fff' : L.COLORES[color].hex);
-    pb.classList.toggle('claro', util === 'goma' || [1, 4, 7, 9, 11].includes(color));
-    $('atras').disabled = $('nuevo').disabled = $('repetir').disabled = !D.pasos().length;
-  }
-  L.dedo($('papel'), {
-    alEmpezar(x, y) {
-      opciones(false);
-      const i = D.pasos().length;
-      if (util === 'bote') {
-        const o = L.limpiar({ t: 'r', c: color, x, y }, D.medidas());
-        D.anadir(o); enl.enviar({ ...o, t: 'relleno', i });
-        guardar();
-        return;
-      }
-      const o = { t: 'l', c: util === 'goma' ? L.BLANCO : color, g: grosor, p: [x, y] };
-      caja.classList.add('trazando');
-      D.empezar(o); enl.enviar({ ...o, t: 'trazo', i });
-    },
-    alSeguir(xy) {
-      const v = D.vivo();
-      if (!v) return;
-      for (let k = 0; k < xy.length; k += 2) if (L.lejos(v.p, xy[k], xy[k + 1])) { D.seguir([xy[k], xy[k + 1]]); pendientes.push(xy[k], xy[k + 1]); }
-      if (pendientes.length && !envio) envio = setTimeout(soltar, 50);
-    },
-    alAcabar() {
-      caja.classList.remove('trazando');
-      if (!D.vivo()) return;
-      soltar();
-      enl.enviar({ t: 'fin', i: D.pasos().length });
-      D.terminar();
-      guardar();
-    },
-  });
-  $('app').addEventListener('click', e => {
-    const b = e.target.closest('button');
-    if (!b || D.vivo()) return;
-    if (b.dataset.c) { color = +b.dataset.c; if (util === 'goma') util = 'pincel'; opciones(false); }
-    else if (b.dataset.g) { grosor = +b.dataset.g; if (util === 'bote') util = 'pincel'; }
-    else if (b.dataset.h) { util = util === b.dataset.h ? 'pincel' : b.dataset.h; opciones(false); }
-    else if (b.id === 'pincel') { opciones($('util').classList.contains('hide')); return; }
-    else if (b.id === 'atras') { const n = D.pasos().length - 1; D.cortar(n); enl.enviar({ t: 'quita', n }); guardar(); return; }
-    else if (b.id === 'repetir') { opciones(false); enl.enviar({ t: 'repetir' }); toast(enl.conectado() ? 'Mirad la tele' : 'Aún no hay conexión con la tele'); return; }
-    else if (b.id === 'nuevo') {
-      if (!b.dataset.seguro) { b.dataset.seguro = 1; b.textContent = '¿Borrar todo?'; setTimeout(() => { delete b.dataset.seguro; b.textContent = 'Papel nuevo'; }, 3000); return; }
-      delete b.dataset.seguro; b.textContent = 'Papel nuevo';
-      D.poner([], deLaPantalla()); ajustar(); mandarTodo(); guardar(); opciones(false);
-      return;
-    } else if (b.id === 'menuBtn') { $('menu').showModal(); return; }
-    botones();
-  });
-  botones();
+/* El alto más grande con el que caben en filas dibujos de estas formas (ancho / alto) en W × H.
+   pie: lo que ocupa cada uno además del dibujo. */
+function altoQueCabe(formas, W, H, hueco, pie, minAncho = 0) {
+  const caben = alto => {
+    let filas = 1, x = 0;
+    for (const r of formas) {
+      const w = Math.max(minAncho, Math.ceil(r * alto));
+      if (w > W) return false;
+      if (x && x + hueco + w > W) { filas++; x = w; } else x += (x ? hueco : 0) + w;
+    }
+    return filas * (alto + pie) + (filas - 1) * hueco <= H;
+  };
+  let alto = Math.max(60, H - pie);
+  while (alto > 60 && !caben(alto)) alto -= 4;
+  return alto;
 }
-/* Se pregunta siempre al entrar, aunque ya se sepa: ese toque deja poner la pantalla completa. */
-function pedirNombre() {
-  $('app').innerHTML = `<form class="inicio" id="quien"><h1>¿Quién eres?</h1><label>Nombre<input id="nm" maxlength="16" autocomplete="nickname" required value="${esc(M.nombre)}"></label><button class="pri">A dibujar</button></form>`;
-  $('quien').addEventListener('submit', e => {
-    e.preventDefault();
-    M.nombre = limpiarNombre($('nm').value);
-    if (!M.nombre) return;
-    MSTORE.save(M);
-    try { sessionStorage.setItem('garabatos-dentro', M.codigo); } catch (x) { /* sin almacenamiento */ }
-    SB.pantallaCompleta?.pedir();
-    movil();
+
+function pantalla() {
+  const app = $('app');
+  let v = null, avanza = null, desde = 0, alLlegar = null, libre = null;
+
+  /* Un solo bucle de pintado, que se para cuando no hay nada que pintar. */
+  let girando = false;
+  function girar(t) {
+    let queda = libre ? libre.fotograma(t) : false;
+    if (avanza) {
+      if (!desde) desde = t;
+      if (avanza(t - desde)) { avanza = null; alLlegar?.(); } else queda = true;
+    }
+    if (queda || avanza) requestAnimationFrame(girar); else { girando = false; libre?.parado(); }
+  }
+  const girarYa = () => { if (!girando) { girando = true; requestAnimationFrame(girar); } };
+  /* Traza un dibujo solo, en ms. */
+  function trazar(dibujo, d, ms, luego) {
+    dibujo.poner([], d.med);
+    desde = 0; alLlegar = luego;
+    avanza = Envio.repeticion(dibujo, d.pasos, SB.reducedMotion ? 1 : ms);
+    girarYa();
+  }
+
+  const S = abrirSala({
+    alCambiar: (v2, dibujos) => { v = v2; if (dibujos) ponerDibujos(dibujos); pintar(); },
+    alDibujar: (disp, m) => libre?.recibir(disp, m),
+    alVolver: (disp, P) => { if (P.fase === 'libre') S.enviar(disp, { t: 'pide' }); },
   });
+
+  const marco = (info, cuerpo, cls = '') => `<div class="tv ${cls}"><header class="tv-cab"><h1>Garabatos</h1><p id="tvInfo">${info}</p>${RELOJ}</header>${cuerpo}</div>`;
+  const entra = () => `<aside class="papel entra">${qr(enlace(v.codigo))}<p>Escanéalo o escribe</p><b>${v.codigo}</b></aside>`;
+  const maestro = () => v.jugadores.filter(j => j.disp === v.master).map(j => j.nombre);
+  const ronda = () => `Clásico, ronda ${v.n} de ${v.ajustes.rondas}`;
+
+  let puesto = ''; // qué hay en la tele: se repinta entero solo si cambia
+  function escena(clave, html, alPoner) {
+    if (puesto === clave) return;
+    puesto = clave; avanza = null; libre = null;
+    app.innerHTML = html;
+    alPoner?.();
+  }
+  function pintar() {
+    FIN = v.quedan != null ? Date.now() + v.quedan : null;
+    if (v.fase === 'sala') sala();
+    else if (v.fase === 'libre') escena('libre', marco('', `<div class="tv-cuerpo">${entra()}<div class="mesa" id="mesa"></div></div>`) + '<div class="repe hide" id="repe"><p id="repeN"></p><canvas></canvas></div>', () => { libre = mesaLibre(); });
+    else if (v.fase === 'dibujar') dibujar();
+    else if (v.fase === 'notas') notas();
+    else if (v.fase === 'resultado') resultado();
+    else fin();
+    pintarRelojes();
+  }
+  function sala() {
+    const a = v.ajustes, m = maestro(), clasico = a.modo === 'clasico';
+    escena('sala' + v.codigo, marco('', `<div class="tv-cuerpo">${entra()}<section class="tv-sala"><h2 id="cuantos"></h2><ul class="gente" id="gente"></ul><div class="azul" id="plan"></div></section></div>`));
+    poner($('cuantos'), v.jugadores.length ? `Ya ${v.jugadores.length === 1 ? 'está 1' : `están ${v.jugadores.length}`}` : 'Escanead el código con el móvil');
+    poner($('gente'), v.jugadores.map(j => {
+      const con = v.jugadores.find(x => x.disp === j.disp && x !== j);
+      return `<li class="papel${v.fuera.includes(j.disp) ? ' off' : ''}"><b>${esc(j.nombre)}</b><small>${v.fuera.includes(j.disp) ? 'Sin conexión' : j.disp === v.master && v.jugadores.find(x => x.disp === j.disp) === j ? 'Máster' : con ? `Con ${esc(con.nombre)}` : ''}</small></li>`;
+    }).join(''));
+    poner($('plan'), `<b>${MODOS[a.modo]}</b><p>${clasico ? `${plural(a.rondas, 'ronda', 'rondas')}, ${a.tiempo ? `${a.tiempo} segundos por dibujo` : 'sin límite de tiempo'}, frases ${Frases.NOMBRES[a.dificultad].toLowerCase()}` : 'Cada uno dibuja lo que quiera y se ve aquí'}</p><p>${m.length ? `${esc(y(m))} ${m.length > 1 ? 'empiezan' : 'empieza'} la partida desde su móvil.` : 'El primero que entre llevará la partida desde su móvil.'}</p>`);
+  }
+  function dibujar() {
+    escena('dibujar' + v.clave, marco(ronda(), `<div class="tv-frase"><p>Dibujad todos</p><b>${esc(v.frase)}</b></div><ul class="gente fila" id="gente"></ul>`));
+    poner($('gente'), v.juegan.map(id => { const si = v.hechos.includes(id); return `<li class="papel${si ? ' hecho' : ''}"><b>${esc(quien(v, id))}</b><small>${si ? 'Listo' : 'Dibujando'}</small></li>`; }).join(''));
+  }
+  function notas() {
+    const i = v.g;
+    escena(`notas${v.clave}-${i}`, marco(ronda(), `<div class="tv-frase corta"><b>${esc(v.frase)}</b><p>Dibujo ${i + 1} de ${v.total}</p></div><div class="gran" id="gran"><canvas></canvas></div><p class="cuenta" id="cuenta"></p>`), () => {
+      const d = fotos.lista[i];
+      if (!d) return;
+      const c = $('gran').querySelector('canvas'), D = L.dibujo(c);
+      Papel.encajar(c, d.med, $('gran').clientWidth, $('gran').clientHeight);
+      trazar(D, d, 3500, () => foto(i, c));
+    });
+    poner($('cuenta'), v.faltan ? `Poned nota en el móvil: ${v.votan - v.faltan} de ${v.votan}` : 'Todas las notas puestas');
+  }
+  const caballete = (x, nombre, pie, ancho, extra = '') => `<figure class="caballete" style="width:${ancho}px;${extra}"><canvas data-foto="${x.g}"></canvas><i></i><figcaption><b>${esc(nombre)}</b>${pie ? `<small>${pie}</small>` : ''}</figcaption><strong class="${x.top ? 'gana' : ''}">${nota1(x.nota)}</strong></figure>`;
+  const obra = (x, nombre, ancho, extra) => `<figure class="papel obra" style="width:${ancho}px;${extra}"><canvas data-foto="${x.g}"></canvas><p><b>${esc(nombre)}</b><strong class="${x.top ? 'gana' : ''}">${nota1(x.nota)}</strong></p></figure>`;
+  /* Hasta seis, en caballetes; si son más, sin ellos, para que los dibujos se vean grandes. */
+  function resultado() {
+    const con = v.resultado.filter(x => x.g >= 0), sin = v.resultado.filter(x => x.g < 0), mejor = con[0]?.nota;
+    escena('resultado' + v.clave, marco(ronda(), `<div class="tv-frase corta"><b>${esc(v.frase)}</b></div><div class="expo" id="expo"></div>`), () => {
+      const caja = $('expo'), formas = con.map(x => { const m = fotos.lista[x.g]?.med || { w: 1, h: 1 }; return m.w / m.h; });
+      const muchos = con.length > 6, minimo = muchos ? innerWidth * 0.11 : 150;
+      const alto = muchos ? altoQueCabe(formas, caja.clientWidth - 16 * con.length, caja.clientHeight, 16, innerHeight * 0.044 + 24, minimo) : altoQueCabe(formas, caja.clientWidth, caja.clientHeight, 56, innerHeight * 0.19, minimo);
+      const total = id => v.tabla.find(t => t.j === id)?.puntos ?? 0;
+      caja.classList.toggle('muchos', muchos);
+      caja.innerHTML = con.map((x, i) => {
+        const z = { ...x, top: x.nota === mejor }, ancho = Math.max(minimo, Math.floor(alto * formas[i])), extra = `--alto:${alto}px;animation-delay:${((con.length - 1 - i) * (muchos ? 0.2 : 0.35)).toFixed(2)}s`;
+        return muchos ? obra(z, quien(v, x.j), ancho + 16, extra) : caballete(z, quien(v, x.j), v.n > 1 ? `Lleva ${nota1(total(x.j))}` : '', ancho, extra);
+      }).join('')
+        + (sin.length ? `<p class="sin">Sin dibujo: ${esc(y(sin.map(x => quien(v, x.j))))}</p>` : '') || '<p class="sin">Nadie ha dibujado nada.</p>';
+      pintarFotos(caja);
+    });
+  }
+  const PUESTOS = v2 => v2.tabla.map(t => `<li class="papel${t.puesto === 1 ? ' gana' : ''}"><span>${t.puesto}</span><b>${esc(quien(v2, t.j))}</b><em>${nota1(t.puntos)}</em></li>`).join('');
+  function fin() {
+    const ganan = v.tabla.filter(t => t.puesto === 1).map(t => quien(v, t.j)), d = fotos.lista[0];
+    escena('fin' + v.clave, marco('Clásico', `<div class="tv-frase"><b>${ganan.length > 1 ? `Empate: ${esc(y(ganan))}` : `Gana ${esc(ganan[0] || '')}`}</b>${d ? `<p>Su mejor dibujo: ${esc(String(d.frase))}</p>` : ''}</div><div class="tv-cuerpo final"><div class="expo" id="expo"></div><ol class="tabla">${PUESTOS(v)}</ol></div>`, 'con-tabla'), () => {
+      if (!d) return;
+      const caja = $('expo'), r = d.med.w / d.med.h, alto = altoQueCabe([r], caja.clientWidth, caja.clientHeight, 0, innerHeight * 0.19, 150);
+      caja.innerHTML = caballete({ g: 0, nota: d.nota, top: true }, ganan[0], '', Math.max(150, Math.floor(alto * r)), `--alto:${alto}px`);
+      pintarFotos(caja);
+    });
+  }
+
+  /* Dibujo libre: el papel de cada móvil, según se dibuja. */
+  function mesaLibre() {
+    const fichas = new Map(), mesa = $('mesa'), repe = $('repe'), grande = L.dibujo(repe.querySelector('canvas'));
+    const saltos = [];
+    let antes = 0;
+    function colocar() {
+      const l = [...fichas.values()], formas = l.map(f => { const { w, h } = f.dibujo.medidas(); return w / h; });
+      if (!l.length) return;
+      const alto = altoQueCabe(formas, mesa.clientWidth, mesa.clientHeight, 18, 44);
+      l.forEach((f, i) => { f.caja.style.width = `${Math.floor(alto * formas[i])}px`; });
+    }
+    function ficha(disp) {
+      let f = fichas.get(disp);
+      if (f) return f;
+      const caja = document.createElement('article');
+      caja.className = 'papel ficha';
+      caja.innerHTML = '<p><b></b><small></small></p><canvas></canvas>';
+      const dibujo = L.dibujo(caja.querySelector('canvas'));
+      f = { caja, dibujo, rec: Envio.receptor(dibujo) };
+      fichas.set(disp, f);
+      mesa.append(caja);
+      f.nombre = y(v.jugadores.filter(j => j.disp === disp).map(j => j.nombre));
+      caja.querySelector('b').textContent = f.nombre;
+      return f;
+    }
+    return {
+      colocar,
+      recibir(disp, m) {
+        if (!v.jugadores.some(j => j.disp === disp)) return;
+        const f = ficha(disp);
+        if (m.t === 'pong') { f.caja.querySelector('small').textContent = `${Math.max(1, Math.round((Date.now() - m.h) / 2))} ms`; return; }
+        if (m.t === 'repetir') {
+          const d = { med: f.dibujo.medidas(), pasos: f.dibujo.pasos().slice() };
+          if (!d.pasos.length) return;
+          Papel.encajar(grande.canvas, d.med, innerWidth * 0.95, innerHeight * 0.84);
+          $('repeN').textContent = `Así lo ha dibujado ${f.nombre}`;
+          repe.classList.remove('hide');
+          trazar(grande, d, 7000, () => setTimeout(() => { if (!avanza) repe.classList.add('hide'); }, 2500));
+          return;
+        }
+        if (!f.rec.recibir(m)) S.enviar(disp, { t: 'pide' });
+        if (m.t === 'entero') colocar();
+        girarYa();
+      },
+      fotograma(t) {
+        if (antes) { saltos.push(t - antes); if (saltos.length > 90) saltos.shift(); }
+        antes = t;
+        let queda = false;
+        fichas.forEach(f => { if (f.rec.fotograma()) queda = true; });
+        return queda;
+      },
+      parado() { antes = 0; },
+      cada2s() {
+        S.aTodos({ t: 'ping', h: Date.now() });
+        fichas.forEach((f, disp) => f.caja.classList.toggle('off', v.fuera.includes(disp)));
+        if (saltos.length > 20) $('tvInfo').textContent = `${Math.round(1000 * saltos.length / saltos.reduce((a, b) => a + b, 0))} imágenes por segundo`;
+      },
+    };
+  }
+  setInterval(() => libre?.cada2s(), 2000);
+  let espera = null;
+  addEventListener('resize', () => { clearTimeout(espera); espera = setTimeout(() => { if (libre) libre.colocar(); else { puesto = ''; pintar(); } }, 300); });
+  S.cambia();
 }
 
 /* ======================================================================
-   Inicio y menú
+   El móvil de los jugadores
+   ====================================================================== */
+function jugar() {
+  const app = $('app');
+  let E = null, papel = null, papelDe = '', entregado = null, estado = 'conectando', editar = !(M.nombres.length && pestana.leer('dentro') === M.codigo);
+  const V = { notas: {}, de: '' }; // notas elegidas para el dibujo V.de
+  let enl = null, S = null;
+  const enviar = m => { if (S) S.recibir(DISP, m); else enl?.enviar(m); };
+  const mando = (a, k, v) => enviar({ t: 'mando', a, k, v });
+
+  const syncExit = SB.exitToMenu({ slug: 'garabatos', inProgress: () => !!E && E.fase !== 'sala' && E.fase !== 'fin', status: () => (E?.n ? `Ronda ${E.n}` : 'Dibujando') });
+
+  function conectar() {
+    if (MODO === 'anfitrion') {
+      if (S) { S.hola(DISP, { nombres: M.nombres }); return; }
+      S = abrirSala({ local: DISP, alCambiar: (v, d) => { if (d) ponerDibujos(d); recibirEstado(v); } });
+      M.codigo = S.codigo(); MSTORE.save(M);
+      S.hola(DISP, { nombres: M.nombres });
+      return;
+    }
+    if (enl) { enl.presentarse(); return; }
+    enl = Sala.invitado({
+      destino: idSala(M.codigo), id: DISP, hola: () => ({ nombres: M.nombres }),
+      alEstado: e => {
+        estado = e;
+        conexion({ conectando: 'Conectando…', 'sin-anfitrion': 'No encuentro la partida. Sigo buscándola…', fuera: 'Garabatos se ha abierto en otra pestaña' }[e] || '');
+        if (e === 'expulsado') { quitarPapel(); pintar(); }
+      },
+      alMensaje: m => {
+        if (m?.t === 'estado') recibirEstado(m.v);
+        else if (m?.t === 'dibujos') { ponerDibujos(m); if (E) pintar(); }
+        else if (m?.t === 'pide') { if (papelDe === 'libre') enviar(papel.entero()); }
+        else if (m?.t === 'ping') enviar({ t: 'pong', h: m.h });
+      },
+    });
+  }
+  function recibirEstado(v) {
+    E = v;
+    const q = E.fase === 'dibujar' ? E.turno?.quedan : E.quedan;
+    FIN = q != null ? Date.now() + q : null;
+    syncExit();
+    pintar();
+  }
+
+  /* ---------- Pintar ---------- */
+  function quitarPapel() { papel?.quitar(); papel = null; papelDe = ''; app.__html = null; }
+  function pintar() {
+    if (estado === 'expulsado') { poner(app, `<div class="pag"><h1>Fuera de la partida</h1><p>El máster te ha quitado.</p><button class="pri" data-a="dejar">Volver al inicio</button></div>`); return; }
+    if (editar) { if (!$('n1')) { quitarPapel(); poner(app, vistaNombres()); } return; }
+    if (!E) { poner(app, `<div class="pag"><h1>Garabatos</h1><p>Conectando con la partida ${esc(M.codigo)}…</p></div>`); return; }
+    const t = E.turno, clave = E.fase === 'libre' ? 'libre' : t?.estado === 'dibujando' ? `${E.clave}-${t.j}` : '';
+    if (clave && entregado?.id === clave) { enviar(entregado.m); if (papel) quitarPapel(); } // se perdió por el camino: otra vez
+    else if (clave) { ponerPapel(clave); return; }
+    else if (papel) quitarPapel();
+    const html = E.fase === 'sala' ? vistaSala() : E.fase === 'dibujar' || E.fase === 'libre' ? vistaEspera() : E.fase === 'notas' ? vistaNotas() : E.fase === 'resultado' ? vistaResultado() : vistaFin();
+    if (poner(app, html)) scrollTo(0, V.arriba === E.fase + E.g ? scrollY : 0);
+    V.arriba = E.fase + E.g;
+    pintarFotos(app);
+    pintarRelojes();
+  }
+  function ponerPapel(clave) {
+    if (papelDe === clave) { papel.fin(FIN); return; }
+    quitarPapel();
+    papelDe = clave;
+    const libre = clave === 'libre', j = E.jugadores.find(x => x.id === E.turno?.j), id = libre ? `libre-${M.codigo}` : clave, frase = E.frase, claveR = E.clave;
+    papel = Papel.montar(app, {
+      guardado: M.dib?.clave === id ? M.dib : null,
+      alGuardar: d => { M.dib = { clave: id, ...d }; MSTORE.save(M); },
+      alMenu: abrirMenu,
+      ...(libre ? {
+        alPaso: enviar,
+        alRepetir: () => { if (MODO === 'anfitrion') { toast('Aquí no hay tele'); return; } enviar({ t: 'repetir' }); toast('Mirad la tele'); },
+      } : {
+        frase, quien: j?.nombre, fin: FIN, leer: hayVoz ? () => leer(frase) : null,
+        alAcabar: d => {
+          const m = { t: 'entrega', clave: claveR, j: j.id, ...d };
+          entregado = { id: clave, m };
+          if (hayVoz) speechSynthesis.cancel();
+          enviar(m);
+        },
+      }),
+    });
+    if (libre) enviar(papel.entero());
+    else if (j?.ayuda) leer(frase);
+  }
+
+  const cab = (titulo, sub = '', reloj = false) => `<header class="cab"><div>${sub ? `<small>${sub}</small>` : ''}<h1>${titulo}</h1></div>${reloj ? RELOJ : ''}<button class="ctl" data-a="menu" aria-label="Menú" aria-haspopup="dialog">${Papel.ico('menu')}</button></header>`;
+  const vistaNombres = () => `<form class="pag" id="quien"><h1>¿Quién juega en este móvil?</h1>
+   <label>Jugador 1<input id="n1" maxlength="14" autocomplete="nickname" required value="${esc(M.nombres[0] || '')}"></label>
+   <label>Jugador 2 (si lo compartís)<input id="n2" maxlength="14" autocomplete="off" value="${esc(M.nombres[1] || '')}"></label>
+   <p>Mejor un móvil por persona. Si sois dos, en el Clásico dibujáis por turnos.</p>
+   <button class="pri">Entrar</button></form>`;
+
+  const grupo = (titulo, k, ops, etiqueta) => `<fieldset><legend>${titulo}</legend><div class="opc">${ops.map(o => `<button data-a="ajuste" data-k="${k}" data-v="${o}" aria-pressed="${E.ajustes[k] === o}">${etiqueta(o)}</button>`).join('')}</div></fieldset>`;
+  function vistaSala() {
+    const a = E.ajustes, clasico = a.modo === 'clasico', faltan = clasico && E.jugadores.length < Juego.MIN_JUGADORES;
+    const jefe = E.jugadores.filter(j => j.disp === E.master).map(j => j.nombre);
+    const lleno = !E.tuyos.length;
+    return `<div class="pag sala">${cab(E.soyMaster ? 'Nueva partida' : lleno ? 'La mesa está llena' : '¡Estáis dentro!'.replace('Estáis', E.tuyos.length > 1 ? 'Estáis' : 'Estás'), `Partida ${E.codigo}`)}
+    ${MODO === 'anfitrion' ? `<div class="papel entra">${qr(enlace(E.codigo))}<p>Los demás lo escanean o escriben</p><b>${E.codigo}</b></div>` : ''}
+    ${E.soyMaster ? `${grupo('Modo', 'modo', Juego.OPCIONES.modo, o => MODOS[o])}
+     <p class="nota">${clasico ? 'La misma frase para todos. Dibujáis a la vez y luego ponéis nota a cada dibujo sin saber de quién es.' : `Cada uno dibuja lo que quiera${MODO === 'anfitrion' ? '.' : ' y se ve en la tele según lo hace.'}`} El Teléfono roto llegará pronto.</p>
+     ${clasico ? grupo('Frases', 'dificultad', Juego.OPCIONES.dificultad, o => Frases.NOMBRES[o]) + grupo('Tiempo por dibujo', 'tiempo', Juego.OPCIONES.tiempo, tiempo) + grupo('Rondas', 'rondas', Juego.OPCIONES.rondas, String) : ''}` : lleno ? `<p>Ya sois ${Juego.MAX_JUGADORES}, que es el máximo.</p>` : `<p>${esc(y(jefe))} ${jefe.length > 1 ? 'preparan' : 'prepara'} la partida: ${MODOS[a.modo]}${clasico ? `, ${plural(a.rondas, 'ronda', 'rondas')}, ${a.tiempo ? `${a.tiempo} segundos por dibujo` : 'sin límite de tiempo'}` : ''}.</p>`}
+    <h2>${plural(E.jugadores.length, 'jugador', 'jugadores')}</h2>
+    <ul class="lista">${E.jugadores.map(j => {
+      const primero = E.jugadores.find(x => x.disp === j.disp) === j, suyo = j.disp === DISP;
+      return `<li class="${E.fuera.includes(j.disp) ? 'off' : ''}"><b>${esc(j.nombre)}</b><small>${E.fuera.includes(j.disp) ? 'Sin conexión' : [suyo ? 'Tú' : '', j.disp === E.master && primero ? 'Máster' : '', j.ayuda && !E.soyMaster ? 'Con ayuda' : ''].filter(Boolean).join(' · ')}</small>
+      ${E.soyMaster ? `<button class="chico" data-a="ayuda" data-k="${j.id}" aria-pressed="${j.ayuda}">Ayuda</button>${primero && !suyo ? `<button class="chico" data-a="master" data-k="${esc(j.disp)}">Hacer máster</button><button class="chico" data-a="quitar" data-k="${esc(j.disp)}" aria-label="Quitar a ${esc(j.nombre)}">Quitar</button>` : ''}` : ''}</li>`;
+    }).join('')}</ul>
+    ${E.soyMaster && clasico ? '<p class="nota">Ayuda: para los peques. El móvil les lee la frase en voz alta y tienen el doble de tiempo.</p>' : ''}
+    ${lleno ? '' : '<button class="sec" data-a="nombres">Cambiar los nombres de este móvil</button>'}
+    ${E.soyMaster ? `<div class="abajo"><button class="pri" data-a="empezar" ${faltan ? 'disabled' : ''}>${faltan ? 'Falta otro jugador' : 'Empezar'}</button></div>` : ''}</div>`;
+  }
+  function vistaEspera() {
+    const t = E.turno;
+    if (t?.estado === 'pasar') return `<div class="pag centro">${cab('', '', true)}<div class="papel pasa"><p>Dibujo guardado. Ahora pásale el móvil a</p><b>${esc(quien(E, t.j))}</b><p>El dibujo de ${esc(quien(E, t.antes))} está escondido.</p></div><button class="pri" data-a="listo">Soy ${esc(quien(E, t.j))}</button></div>`;
+    const quedan = (E.juegan || []).filter(id => !E.hechos.includes(id)).map(id => quien(E, id));
+    return `<div class="pag">${cab(esc(E.frase || 'Garabatos'), E.n ? `Ronda ${E.n} de ${E.ajustes.rondas}` : '')}
+     <p class="gordo">${t ? 'Dibujo entregado.' : 'La ronda ya ha empezado. Entras en la siguiente.'}</p>
+     <p>${quedan.length ? `${quedan.length > 1 ? 'Faltan' : 'Falta'} ${esc(y(quedan))}.` : 'Ya están todos.'}</p>
+     ${E.soyMaster && quedan.length ? '<div class="abajo"><button class="sec" data-a="cerrar">No esperar más</button></div>' : ''}</div>`;
+  }
+  function vistaNotas() {
+    const de = `${E.clave}-${E.g}`;
+    if (V.de !== de) { V.de = de; V.notas = {}; }
+    const yaNo = !E.puedo.length;
+    return `<div class="pag notas${E.puedo.length > 1 ? ' dos' : ''}">${cab(esc(E.frase), `Dibujo ${E.g + 1} de ${E.total}`, true)}
+     <div class="papel marco"><canvas data-foto="${E.g}" data-de="${de}"></canvas></div>
+     ${yaNo ? `<p class="gordo">${!E.tuyos.some(id => E.juegan.includes(id)) ? 'Estos dibujos los puntúan los que han jugado la ronda.' : E.mio && E.tuyos.length === 1 ? 'Este es el tuyo. A ver qué nota te ponen.' : 'Notas puestas.'}</p><p>${E.faltan ? `${E.faltan > 1 ? 'Faltan' : 'Falta'} ${plural(E.faltan, 'nota', 'notas')}.` : ''}</p>${E.soyMaster ? '<div class="abajo"><button class="sec" data-a="cerrar">Pasar al siguiente</button></div>' : ''}`
+      : `${E.puedo.map(id => `<fieldset><legend>Nota de ${esc(quien(E, id))}</legend><div class="opc">${[1, 2, 3, 4, 5].map(n => `<button data-a="nota" data-k="${id}" data-v="${n}" aria-pressed="${V.notas[id] === n}">${n}</button>`).join('')}</div></fieldset>`).join('')}
+       <div class="abajo"><button class="pri" data-a="notas" ${E.puedo.every(id => V.notas[id]) ? '' : 'disabled'}>${E.puedo.length > 1 ? 'Dar las notas' : 'Dar la nota'}</button></div>`}</div>`;
+  }
+  const seguir = (a, texto) => (E.soyMaster ? `<div class="abajo"><button class="pri" data-a="${a}">${texto}</button></div>` : '');
+  function vistaResultado() {
+    const ultima = E.n >= E.ajustes.rondas, mejor = E.resultado[0]?.nota;
+    return `<div class="pag">${cab(esc(E.frase), `Ronda ${E.n} de ${E.ajustes.rondas}`)}
+     <ul class="expo-m">${E.resultado.map(x => `<li class="papel">${x.g >= 0 ? `<canvas data-foto="${x.g}" data-de="${E.clave}-${x.g}"></canvas>` : '<p>Sin dibujo</p>'}<div><b>${esc(quien(E, x.j))}</b><strong class="${x.g >= 0 && x.nota === mejor ? 'gana' : ''}">${nota1(x.nota)}</strong></div></li>`).join('')}</ul>
+     ${E.n > 1 ? `<h2>Cómo vais</h2>${tabla()}` : ''}
+     ${E.soyMaster ? '' : `<p>${ultima ? 'Ahora, quién gana.' : 'Enseguida empieza la ronda siguiente.'}</p>`}${seguir('siguiente', ultima ? 'Ver quién gana' : 'Siguiente ronda')}</div>`;
+  }
+  const tabla = () => `<ol class="tabla">${E.tabla.map(t => `<li class="papel${t.puesto === 1 ? ' gana' : ''}"><span>${t.puesto}</span><b>${esc(quien(E, t.j))}</b><em>${nota1(t.puntos)}</em></li>`).join('')}</ol>`;
+  function vistaFin() {
+    const g = E.tabla.filter(t => t.puesto === 1), d = fotos.clave.endsWith('-fin') ? fotos.lista[0] : null;
+    const tu = g.length === 1 && E.tuyos.length === 1 && E.tuyos[0] === g[0].j;
+    return `<div class="pag">${cab(tu ? '¡Has ganado!' : g.length > 1 ? 'Empate' : `Gana ${esc(quien(E, g[0]?.j))}`)}${tabla()}
+     ${d ? `<div class="papel marco"><canvas data-foto="0" data-de="fin${E.clave}"></canvas></div><p>${esc(String(d.frase))}, el mejor dibujo de ${esc(quien(E, g[0].j))}.</p>` : ''}${seguir('sala', 'Otra partida')}</div>`;
+  }
+
+  /* ---------- Acciones ---------- */
+  function abrirMenu() {
+    $('menuL').innerHTML = `${E?.soyMaster && E.fase !== 'sala' ? `<button data-a="terminar">${E.fase === 'libre' ? 'Volver a la sala' : 'Terminar la partida'}</button>` : ''}<button data-a="dejar">${MODO === 'anfitrion' ? 'Cerrar la sala' : 'Salir de la partida'}</button>`;
+    $('menu').showModal();
+  }
+  const ACC = {
+    menu: abrirMenu,
+    ajuste: b => mando('ajuste', b.dataset.k, /^\d+$/.test(b.dataset.v) ? +b.dataset.v : b.dataset.v),
+    ayuda: b => mando('ayuda', b.dataset.k, b.getAttribute('aria-pressed') !== 'true'),
+    master: b => mando('master', b.dataset.k),
+    quitar: b => { if (Papel.seguro(b, '¿Seguro?')) mando('quitar', b.dataset.k); },
+    empezar: () => { SB.pantallaCompleta?.pedir(); mando('empezar'); },
+    listo: () => enviar({ t: 'listo' }),
+    cerrar: b => { if (Papel.seguro(b, '¿Seguro?')) mando('cerrar'); },
+    siguiente: () => mando('siguiente'),
+    sala: () => mando('sala'),
+    terminar: b => { if (E.fase === 'libre' || Papel.seguro(b, '¿Terminar para todos?')) { $('menu').close(); mando('sala'); } },
+    nota: b => { V.notas[b.dataset.k] = +b.dataset.v; pintar(); },
+    notas: () => enviar({ t: 'notas', g: E.g, notas: V.notas }),
+    nombres: () => { editar = true; pintar(); },
+    dejar: () => { M.activo = false; M.anfitrion = false; MSTORE.save(M); enl?.cerrar(); SB.progress.set('garabatos', null); irA('inicio'); },
+  };
+  document.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b && !b.disabled) ACC[b.dataset.a]?.(b); });
+  app.addEventListener('submit', e => {
+    e.preventDefault();
+    const l = [$('n1').value, $('n2').value].map(Juego.limpiarNombre).filter(Boolean);
+    if (!l.length) return;
+    M.nombres = l; M.activo = true; M.anfitrion = MODO === 'anfitrion'; editar = false;
+    // Ese toque deja poner la pantalla completa; al recargar ya no se vuelve a preguntar.
+    SB.pantallaCompleta?.pedir();
+    conectar();
+    MSTORE.save(M); pestana.poner('dentro', M.codigo);
+    pintar();
+  });
+  if (!editar) conectar();
+  pintar();
+}
+
+/* ======================================================================
+   Inicio
    ====================================================================== */
 function inicio() {
-  $('app').innerHTML = `<div class="inicio">
+  $('app').innerHTML = `<div class="pag">
   <a class="volver" href="../" data-exit>‹ Juegos</a>
-  <h1>Garabatos</h1>
-  <p>Cada uno dibuja en su móvil y se ve en la tele según se hace. Los modos de juego, Teléfono roto y Clásico, están en camino.</p>
+  <h1 class="marca">Garabatos</h1>
+  <p>La misma frase para todos: cada uno la dibuja en su móvil y luego ponéis nota a los dibujos sin saber de quién son.</p>
   <button class="pri" id="soyTele">Esta es la tele</button>
-  <form id="cod"><label>Dibujar con este móvil<input id="codSala" autocomplete="off" autocapitalize="characters" maxlength="7" placeholder="Código de la tele"></label><button class="sec">Entrar</button></form>
-  <button class="sec" id="escanear">Escanear el QR de la tele</button>
+  <form id="cod"><label>Entrar con este móvil<input id="codSala" autocomplete="off" autocapitalize="characters" maxlength="7" placeholder="Código"></label><button class="sec">Entrar</button></form>
+  <button class="sec" id="escanear">Escanear el QR</button>
+  <button class="sec" id="crear">Crear partida sin tele</button>
  </div>`;
+  SB.exitToMenu({ slug: 'garabatos' });
   $('soyTele').onclick = () => irA('pantalla');
+  $('crear').onclick = () => { HSTORE.save(null); irA('anfitrion'); };
   $('cod').onsubmit = e => { e.preventDefault(); entrar($('codSala').value); };
-  $('escanear').onclick = () => Escaner.abrir({ texto: 'Apunta al QR de la tele', alLeer: t => { const c = Sala.codigoDeUrl(t, 'sala'); return c ? entrar(c) : 'Ese QR no es el de Garabatos'; } });
+  $('escanear').onclick = () => Escaner.abrir({ texto: 'Apunta al QR de la partida', alLeer: t => { const c = Sala.codigoDeUrl(t, 'sala'); return c ? entrar(c) : 'Ese QR no es el de Garabatos'; } });
 }
-$('menu').addEventListener('click', e => {
-  if (e.target === $('menu') || e.target.closest('[data-cerrar]')) $('menu').close();
-  else if (e.target.closest('#dejar')) { M.activo = false; MSTORE.save(M); irA('inicio'); }
-});
+$('menu').addEventListener('click', e => { if (e.target === $('menu') || e.target.closest('[data-cerrar]')) $('menu').close(); });
 
-if (MODO === 'pantalla') pantalla(); else if (MODO === 'movil') {
-  let dentro = null;
-  try { dentro = sessionStorage.getItem('garabatos-dentro'); } catch (e) { /* sin almacenamiento */ }
-  if (M.nombre && dentro === M.codigo) movil(); else pedirNombre(); // al recargar no se vuelve a preguntar
-} else inicio();
+if (MODO === 'pantalla') pantalla(); else if (MODO === 'inicio') inicio(); else jugar();
 }

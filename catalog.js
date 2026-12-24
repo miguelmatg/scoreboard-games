@@ -24,7 +24,7 @@ const GAMES = [
     theme: { bg: '#ffd3de', ink: '#1e1a1d', accent: '#ff4d6d' },
   },
   {
-    slug: 'garabatos', name: 'Garabatos', tagline: 'Dibuja en el móvil y que se vea en la tele. Los modos de juego están en camino.', players: '1–12', type: 'dibujo',
+    slug: 'garabatos', name: 'Garabatos', tagline: 'La misma frase para todos: cada uno la dibuja en su móvil y luego ponéis notas.', players: '2–12', type: 'dibujo',
     theme: { bg: '#4a1c2f', ink: '#fbeae4', accent: '#f3b189' },
   },
 ];
