@@ -97,5 +97,5 @@ const SB = (() => {
   };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', showVersion); else showVersion();
 
-  return { $, esc, mod, reducedMotion, store, toast, go, progress, version, build };
+  return { $, esc, mod, reducedMotion, store, toast, go, progress, version, build, checkUpdate };
 })();
