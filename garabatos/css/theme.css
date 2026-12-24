@@ -1,0 +1,27 @@
+/*
+ * Tema de Garabatos: vino de fondo, papel blanco para lo que se dibuja, melocotón para la acción
+ * principal y azul pálido para lo elegido. Oscuro siempre (se juega con la tele del salón) y sin
+ * tema propio: lo que manda son los dibujos. Baloo 2, redonda y fácil de leer de lejos.
+ * Solo tokens: los componentes van en garabatos.css.
+ */
+:root{
+ color-scheme:dark;
+ --bg:#4a1c2f;
+ --ink:#fbeae4;
+ --papel:#fff;
+ --tinta:#321320;
+ --ctl:#6a3a4e;
+ --elegido:#b9cfe0;
+ --on-elegido:#1f2c3a;
+ --card:#5a2a3e;
+ --mute:#dcbfc3;
+ --line:#6a3a4e;
+ --soft:#592a3e;
+ --accent:#f3b189;
+ --on-accent:#3a1524;
+ --focus:#b9cfe0;
+ --font-body:"Baloo 2",system-ui,sans-serif;
+ --font-display:var(--font-body);
+ --radius:16px;
+ --radius-lg:18px;
+}

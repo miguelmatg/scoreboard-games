@@ -1,0 +1,83 @@
+/* Componentes de Garabatos. Colores y fuentes: css/theme.css. Reset y utilidades: assets/css/base.css. */
+body{font-weight:600;line-height:1.25}
+h1{font-weight:800}
+button{font-weight:800}
+.pri{background:var(--accent);color:var(--on-accent);min-height:56px;font-size:20px;padding:0 18px}
+.sec,.ctl{background:var(--ctl);color:var(--ink)}
+.sec{min-height:56px;font-size:20px;padding:0 18px}
+.pri:active,.sec:active,.ctl:active{transform:scale(.97)}
+button:disabled{opacity:.45}
+.papel{background:var(--papel);color:var(--tinta);border-radius:14px}
+canvas{display:block;background:var(--papel)}
+.conex{position:fixed;left:50%;bottom:calc(10px + env(safe-area-inset-bottom));transform:translateX(-50%);width:max-content;max-width:92vw;background:var(--elegido);color:var(--on-elegido);padding:8px 16px;border-radius:14px;z-index:30;text-align:center;pointer-events:none}
+.es-movil .conex{bottom:auto;top:calc(8px + env(safe-area-inset-top))}
+#toast{position:fixed;left:50%;top:14px;transform:translateX(-50%);background:var(--papel);color:var(--tinta);font-weight:800;padding:10px 18px;border-radius:14px;z-index:40}
+
+/* Inicio */
+.inicio{max-width:420px;margin:0 auto;padding:24px 20px 40px;display:grid;gap:16px}
+.inicio h1{font-size:52px}
+.inicio p{margin:0 0 8px;font-size:19px}
+.inicio form:not(.inicio){display:grid;grid-template-columns:1fr auto;gap:10px;align-items:end;margin-top:12px}
+.inicio label{display:grid;gap:6px;font-size:18px}
+.inicio input{height:56px;width:100%;border:0;border-radius:14px;background:var(--papel);color:var(--tinta);padding:0 16px;font-weight:800;font-size:22px}
+.inicio input::placeholder{color:#7c6470;font-weight:600;font-size:18px}
+.volver{color:var(--ink);text-decoration:none;font-size:18px;justify-self:start;padding:10px 0}
+
+/* Móvil: quien dibuja. La página no se mueve; el papel se encoge si la pantalla es baja. */
+.dibujando{position:fixed;top:0;right:0;bottom:0;left:0;overflow:hidden;min-height:0;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.dib{height:100%;padding:calc(10px + env(safe-area-inset-top)) 12px calc(10px + env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:12px}
+.dib-cab{width:100%;display:flex;align-items:center;justify-content:space-between}
+.dib-cab p{margin:0;display:grid;line-height:1.1}
+.dib-cab small{font-size:16px}
+.dib-cab b{font-size:24px;font-weight:800}
+.ctl{display:grid;place-items:center;padding:0;border-radius:12px}
+.ctl svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.dib-cab .ctl{width:46px;height:46px}
+#papel{touch-action:none;cursor:crosshair;border-radius:14px;width:100%;width:min(100%,calc((100vh - 330px)*1.1667));width:min(100%,calc((100dvh - 330px)*1.1667))}
+.util{width:100%;max-width:460px;flex:1;display:flex;flex-direction:column;gap:12px}
+.colores,.tools{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
+.colores button{min-height:42px;padding:0;background:none;display:grid;place-items:center;border-radius:50%}
+.colores button::before{content:"";width:38px;height:38px;border-radius:50%;background:var(--c);border:3px solid #fff}
+.colores button[aria-pressed=true]::before{outline:3px solid var(--ink);outline-offset:2px;box-shadow:0 0 0 2px var(--bg)}
+.tools .ctl{height:48px}
+.tools i{width:var(--g);height:var(--g);border-radius:50%;background:currentColor}
+.ctl[aria-pressed=true]{background:var(--elegido);color:var(--on-elegido)}
+.pie{margin-top:auto;display:grid;grid-template-columns:1fr 1.35fr;gap:10px}
+.pie button{font-size:18px;padding:0 8px;line-height:1.05}
+@media (orientation:landscape) and (max-height:560px){
+ .dib{display:grid;grid-template-columns:auto minmax(270px,1fr);grid-template-rows:auto 1fr;gap:10px 16px;padding-left:calc(14px + env(safe-area-inset-left));padding-right:calc(14px + env(safe-area-inset-right));align-items:start}
+ #papel{grid-row:1/3;width:auto;height:calc(100vh - 20px);height:calc(100dvh - 20px - env(safe-area-inset-bottom));max-width:58vw;object-fit:contain}
+ .dib-cab{grid-column:2}
+ .util{grid-column:2;height:100%;max-width:none}
+}
+@media (max-height:380px){.colores button{min-height:36px}.colores button::before{width:32px;height:32px}.pie button{min-height:46px}.tools .ctl{height:42px;min-height:42px}.dib-cab small{display:none}}
+
+/* Tele */
+.tv{position:fixed;top:0;right:0;bottom:0;left:0;padding:2.6vh 2.4vw;display:flex;flex-direction:column;background:url(../img/fondo.svg) 0 0/420px}
+.tv-cab{display:flex;align-items:center;justify-content:space-between;padding-bottom:2vh}
+.tv-cab h1{font-size:6vh;line-height:1}
+.tv-cab p{margin:0;font-size:3vh}
+.tv-cuerpo{flex:1;min-height:0;display:flex;gap:2.4vw}
+.entra{flex:none;align-self:flex-start;width:21vw;padding:1.5vw;text-align:center;font-size:2.8vh}
+.entra svg{display:block;width:100%;height:auto}
+.entra p{margin:1.4vh 0 0}
+.entra b{font-size:5.4vh;font-weight:800;letter-spacing:.04em;line-height:1.1}
+.mesa{flex:1;min-height:0;display:grid;gap:18px;align-content:center;justify-content:center}
+.mesa-v{font-size:4.6vh;font-weight:800;max-width:18em;text-align:center;text-wrap:balance;margin:0}
+.ficha{overflow:hidden}
+.ficha p{margin:0;height:44px;padding:0 16px;display:flex;align-items:center;justify-content:space-between;font-size:24px}
+.ficha b{font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ficha small{font-size:18px;flex:none}
+.ficha canvas{width:100%}
+.ficha.off canvas{opacity:.45}
+.repe{position:fixed;top:0;right:0;bottom:0;left:0;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2vh;z-index:20}
+.repe p{margin:0;font-size:5vh;font-weight:800;line-height:1.1}
+.repe canvas{height:84vh;border-radius:14px}
+
+/* Menú */
+.hoja{border:0;border-radius:var(--radius-lg);padding:22px 20px;background:var(--card);color:var(--ink);width:min(92vw,380px)}
+.hoja::backdrop{background:rgb(0 0 0/.5)}
+.hoja h2{font-size:28px;font-weight:800;margin-bottom:14px}
+.hoja-l{display:grid;gap:10px}
+.hoja-l>*{min-height:54px;background:var(--ctl);color:var(--ink);border-radius:var(--radius);font-weight:800;font-size:19px;display:flex;align-items:center;justify-content:center;text-decoration:none}
+.hoja-l>.hide{display:none}

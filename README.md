@@ -10,6 +10,8 @@ Marcadores para juegos de mesa y de cartas, pensados para usarlos en el móvil d
 | El Impostor | [`impostor/`](impostor/) | Juego de fiesta con un móvil o uno cada uno (QR o código) y pantalla de ayuda: cada uno hace su sospechoso, ve su papel, dice una palabra y vota en la rueda de reconocimiento. Con pista, varios impostores, última oportunidad, temporizadores y estadísticas. |
 | Bingo | [`bingo/`](bingo/) | Una pantalla (la tele o un ordenador) hace de bombo: saca las bolas con un gancho de feria, las canta con voz y comprueba las líneas y los bingos número a número. Cada uno juega en su móvil (QR o código) con 1 a 3 cartones de 90 bolas. Modo con números o con dibujos para los peques (el 22 es siempre el pato). |
 
+En construcción, sin tarjeta en la home: [`garabatos/`](garabatos/), un juego de dibujar en familia. De momento es solo la prueba del lienzo (dibujar en el móvil y verlo en la tele).
+
 ## Estructura
 
 ```
@@ -60,6 +62,7 @@ La home y cada juego tienen su propio aspecto, pero comparten la misma base:
 - Pili Pili es una etiqueta de salsa picante: rojo chile, mostaza y crema, con Lilita One y Nunito. Los totales se calientan de mostaza a rojo según se acercan al límite de chilis.
 - El Impostor es una rueda de reconocimiento de comisaría: pared gris con rayas de altura, placas blancas con franja negra, naranja de aviso y el sello rojo, con Anton y Barlow.
 - El Bingo es una máquina de chicles retro: rosa chicle, tarjetas blancas de borde grueso, bolas de colores por decenas, menta para lo marcado y amarillo para los botones, con Bungee y DM Sans.
+- Garabatos es vino de fondo con papel blanco, melocotón para los botones y azul pálido para lo elegido, con Baloo 2.
 
 ## Salir al menú
 
