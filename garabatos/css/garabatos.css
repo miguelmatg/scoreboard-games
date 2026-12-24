@@ -76,6 +76,27 @@ legend{padding:0 0 5px;font-size:18px}
 .tabla b{flex:1}
 .tabla .gana{background:var(--elegido);color:var(--on-elegido)}
 
+/* Teléfono roto */
+.lista .toca,.gente .toca{box-shadow:inset 0 0 0 4px var(--accent)}
+.adivina{position:fixed;top:0;left:0;right:0;height:100vh;height:var(--vv,100dvh);transform:translateY(var(--vt,0));display:flex;flex-direction:column;gap:10px;max-width:460px;margin:0 auto;padding:calc(10px + env(safe-area-inset-top)) 16px 12px}
+.adivina h1{font-size:28px;line-height:1.05}
+.adivina .marco{flex:1;min-height:0;overflow:hidden}
+.adivina .marco canvas{width:100%;height:100%;max-height:none;object-fit:contain;min-height:0}
+.tecleando .adivina{padding:8px 12px}
+.tecleando .adivina .pri,.tecleando .adivina .cab .ctl,.tecleando .adivina .cab>div{display:none}
+.tecleando .adivina .cab{position:absolute;top:14px;right:18px;color:var(--tinta);z-index:1}
+.dice{display:flex;gap:10px}
+.dice input{flex:1;min-width:0;height:56px;border:0;border-radius:14px;background:var(--papel);color:var(--tinta);padding:0 16px;font-weight:800;font-size:20px}
+.dice input::placeholder{color:#7c6470;font-weight:600}
+.dice .ctl{width:56px;height:56px;flex:none}
+.cadena{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.cadena li{padding:12px 14px;display:grid;gap:4px;animation:rise .25s var(--ease-out)}
+.cadena small{font-size:16px}
+.cadena b{font-size:26px;font-weight:800;line-height:1.1;overflow-wrap:anywhere}
+.cadena canvas{max-width:100%;max-height:56vh;margin:0 auto;border-radius:8px}
+.pag .azul{margin:0;padding:16px 18px;border-radius:14px}
+.pag .azul b{font-size:26px;display:block;overflow-wrap:anywhere}
+
 /* Móvil: quien dibuja. El papel ocupa toda la pantalla y los botones flotan encima; mientras se
    traza se apartan, para que no tapen el dibujo. La página no se mueve. */
 .dibujando,.dib{position:fixed;top:0;right:0;bottom:0;left:0;overflow:hidden}
@@ -166,6 +187,11 @@ legend{padding:0 0 5px;font-size:18px}
 .obra b{font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .obra strong{font-weight:800;padding:.5vh .6vw;border-radius:8px}
 .obra .gana{background:var(--elegido);color:var(--on-elegido)}
+.dicho{height:var(--alto);display:grid;place-items:center;text-align:center;font-weight:800;line-height:1.1;overflow:hidden;overflow-wrap:anywhere;padding:0 6px}
+.par .tv-frase b{font-size:9vh}
+.par .gran{flex:1}
+.tv-frase.doble{flex-direction:column;gap:.4vh}
+.tv-frase.doble b{max-width:none;font-size:5.4vh}
 .expo.muchos{gap:16px;align-items:center}
 .final .tabla{width:38vw;align-content:center;gap:1.2vh}
 .final .tabla li{font-size:3.6vh;padding:.8vh 1.6vw}
