@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.20.1](https://github.com/miguelmatg/scoreboard-games/compare/scoreboard-games-v1.20.0...scoreboard-games-v1.20.1) (2026-12-24)
+
+
+### Arreglos
+
+* entrar en la partida sin quedarse atascado y lector de QR que enfoca ([62233de](https://github.com/miguelmatg/scoreboard-games/commit/62233dedd4aff6101d7515d22479a9f4709ca5cd))
+
 ## [1.20.0](https://github.com/miguelmatg/scoreboard-games/compare/scoreboard-games-v1.19.0...scoreboard-games-v1.20.0) (2026-12-24)
 
 
