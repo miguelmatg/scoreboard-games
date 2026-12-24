@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.21.0](https://github.com/miguelmatg/scoreboard-games/compare/scoreboard-games-v1.20.1...scoreboard-games-v1.21.0) (2026-12-24)
+
+
+### Novedades
+
+* Teléfono roto en Garabatos ([f063571](https://github.com/miguelmatg/scoreboard-games/commit/f0635710466a8af6b0f09d37fe0a4e8485e011bb))
+
 ## [1.20.1](https://github.com/miguelmatg/scoreboard-games/compare/scoreboard-games-v1.20.0...scoreboard-games-v1.20.1) (2026-12-24)
 
 
