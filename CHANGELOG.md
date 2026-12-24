@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.19.0](https://github.com/miguelmatg/scoreboard-games/compare/scoreboard-games-v1.18.0...scoreboard-games-v1.19.0) (2026-12-24)
+
+
+### Novedades
+
+* **garabatos:** papel a pantalla completa con botón de pincel, y ya sale en la home ([d6c20cb](https://github.com/miguelmatg/scoreboard-games/commit/d6c20cbb6cfcd1a7a94eb9d97119653a47e0af73))
+
 ## [1.18.0](https://github.com/miguelmatg/scoreboard-games/compare/scoreboard-games-v1.17.0...scoreboard-games-v1.18.0) (2026-12-24)
 
 
