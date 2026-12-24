@@ -8,7 +8,7 @@
  *
  * Guardado local:
  *   garabatos-partida      quien abre la sala: { codigo, P }
- *   garabatos-movil        { codigo, activo, anfitrion, nombres: [1 o 2], dib: { clave, med, pasos } }
+ *   garabatos-movil        { codigo, activo, visto, anfitrion, nombres: [1 o 2], dib: { clave, med, pasos } }
  *   garabatos-dispositivo  id fijo del móvil
  *
  * Mensajes (dentro de la sala):
@@ -31,11 +31,13 @@ const pestana = {
 const base = location.href.split(/[?#]/)[0];
 const salaUrl = Sala.limpiarCodigo(new URLSearchParams(location.search).get('sala'));
 if (salaUrl) history.replaceState(null, '', base);
-const M = { codigo: '', activo: false, anfitrion: false, nombres: [], dib: null, ...MSTORE.load() };
+const M = { codigo: '', activo: false, visto: 0, anfitrion: false, nombres: [], dib: null, ...MSTORE.load() };
 if (!Array.isArray(M.nombres)) M.nombres = [];
 if (M.nombre) { M.nombres = [M.nombre]; delete M.nombre; delete M.pasos; delete M.med; } // de la primera versión
+// Solo se vuelve sola a una partida reciente: el código de ayer ya no lleva a ninguna parte.
+if (!M.anfitrion && Date.now() - M.visto > 3 * 3600e3) M.activo = false;
 let MODO = pestana.leer('modo');
-if (salaUrl && !(M.anfitrion && M.codigo === salaUrl)) { Object.assign(M, { codigo: salaUrl, activo: true, anfitrion: false }); MSTORE.save(M); MODO = 'movil'; }
+if (salaUrl && !(M.anfitrion && M.codigo === salaUrl)) { Object.assign(M, { codigo: salaUrl, activo: true, visto: Date.now(), anfitrion: false }); MSTORE.save(M); MODO = 'movil'; }
 else if (!['pantalla', 'anfitrion', 'movil', 'inicio'].includes(MODO)) MODO = !M.activo ? 'inicio' : M.anfitrion ? 'anfitrion' : 'movil';
 if (MODO === 'movil' && !Sala.limpiarCodigo(M.codigo)) MODO = 'inicio';
 pestana.poner('modo', MODO);
@@ -48,7 +50,7 @@ function irA(modo) { pestana.poner('modo', modo); location.replace(base); }
 function entrar(codigo) {
   const c = Sala.limpiarCodigo(codigo);
   if (!c) { toast('Ese código no vale: son 6 letras y números'); return false; }
-  Object.assign(M, { codigo: c, activo: true, anfitrion: false }); MSTORE.save(M);
+  Object.assign(M, { codigo: c, activo: true, visto: Date.now(), anfitrion: false }); MSTORE.save(M);
   irA('movil');
   return true;
 }
@@ -107,6 +109,11 @@ function pintarFotos(raiz) {
   });
 }
 
+/* Entrar en otra partida, con el código o con el QR. */
+const otraPartida = `<form id="cod"><label>Código de la tele<input id="codSala" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" maxlength="7" placeholder="Código"></label><button class="pri">Entrar</button></form>
+  <button class="sec" type="button" data-a="escanear">Escanear el QR</button>`;
+const escanear = () => Escaner.abrir({ texto: 'Apunta al QR de la partida', alLeer: t => { const c = Sala.codigoDeUrl(t, 'sala'); return c ? entrar(c) : 'Ese QR no es el de Garabatos'; } });
+
 /* La frase en voz alta, con la voz del aparato. */
 const hayVoz = 'speechSynthesis' in window;
 function leer(frase) {
@@ -138,7 +145,7 @@ if (MODO !== 'inicio') {
 function abrirSala({ alCambiar, alDibujar = () => {}, alVolver = () => {}, local = null }) {
   const guardada = HSTORE.load();
   const P = guardada?.P?.v === 1 ? guardada.P : Juego.nueva();
-  let codigo = Sala.limpiarCodigo(guardada?.codigo) || Sala.nuevoCodigo();
+  let codigo = Sala.limpiarCodigo(guardada?.codigo) || Sala.limpiarCodigo(SB.store('garabatos-pantalla').load()?.codigo) || Sala.nuevoCodigo();
   const nacio = Date.now(), ausentes = new Map(); // disp → desde cuándo no está
   let sala = null, fase = P.fase;
 
@@ -406,6 +413,8 @@ function pantalla() {
     };
   }
   setInterval(() => libre?.cada2s(), 2000);
+  // La tele se queda abierta horas: entre partidas mira si hay versión nueva, para ir a la par de los móviles.
+  setInterval(() => { if (v?.fase === 'sala') SB.checkUpdate(); }, 60000);
   let espera = null;
   addEventListener('resize', () => { clearTimeout(espera); espera = setTimeout(() => { if (libre) libre.colocar(); else { puesto = ''; pintar(); } }, 300); });
   S.cambia();
@@ -419,6 +428,11 @@ function jugar() {
   let E = null, papel = null, papelDe = '', entregado = null, estado = 'conectando', editar = !(M.nombres.length && pestana.leer('dentro') === M.codigo);
   const V = { notas: {}, de: '' }; // notas elegidas para el dibujo V.de
   let enl = null, S = null;
+  // Si la partida no aparece se ofrece probar otro código o salir. A media partida se espera más:
+  // puede ser la tele recargando. `perdida` se queda puesta hasta que la partida conteste.
+  let perdida = false, muda = null, busca = null; // muda: conecta, pero no le cuentan la partida
+  const darPorPerdida = () => { busca = null; perdida = true; pintar(); };
+  const esperarla = ms => { busca ??= setTimeout(darPorPerdida, ms); };
   const enviar = m => { if (S) S.recibir(DISP, m); else enl?.enviar(m); };
   const mando = (a, k, v) => enviar({ t: 'mando', a, k, v });
 
@@ -437,8 +451,12 @@ function jugar() {
       destino: idSala(M.codigo), id: DISP, hola: () => ({ nombres: M.nombres }),
       alEstado: e => {
         estado = e;
-        conexion({ conectando: 'Conectando…', 'sin-anfitrion': 'No encuentro la partida. Sigo buscándola…', fuera: 'Garabatos se ha abierto en otra pestaña' }[e] || '');
-        if (e === 'expulsado') { quitarPapel(); pintar(); }
+        conexion({ conectando: 'Conectando…', 'sin-anfitrion': E && !perdida ? 'No encuentro la partida. Sigo buscándola…' : '', fuera: 'Garabatos se ha abierto en otra pestaña' }[e] || '');
+        if (e === 'sin-anfitrion' && !E) perdida = true;
+        else if (!['conectado', 'expulsado', 'fuera'].includes(e) && !perdida) esperarla(E ? 20000 : 6000);
+        if (e === 'conectado') { clearTimeout(muda); muda = setTimeout(() => { if (!E) { estado = 'muda'; perdida = true; pintar(); } }, 8000); }
+        if (e === 'expulsado') quitarPapel();
+        if (e === 'expulsado' || !E) pintar();
       },
       alMensaje: m => {
         if (m?.t === 'estado') recibirEstado(m.v);
@@ -449,7 +467,8 @@ function jugar() {
     });
   }
   function recibirEstado(v) {
-    E = v;
+    E = v; perdida = false; clearTimeout(busca); busca = null;
+    if (Date.now() - M.visto > 60000) { M.visto = Date.now(); MSTORE.save(M); }
     const q = E.fase === 'dibujar' ? E.turno?.quedan : E.quedan;
     FIN = q != null ? Date.now() + q : null;
     syncExit();
@@ -461,7 +480,7 @@ function jugar() {
   function pintar() {
     if (estado === 'expulsado') { poner(app, `<div class="pag"><h1>Fuera de la partida</h1><p>El máster te ha quitado.</p><button class="pri" data-a="dejar">Volver al inicio</button></div>`); return; }
     if (editar) { if (!$('n1')) { quitarPapel(); poner(app, vistaNombres()); } return; }
-    if (!E) { poner(app, `<div class="pag"><h1>Garabatos</h1><p>Conectando con la partida ${esc(M.codigo)}…</p></div>`); return; }
+    if (!E || (perdida && !(papel && FIN > Date.now()))) { if (!escribiendo()) { if (papel) quitarPapel(); poner(app, vistaBuscando()); } return; }
     const t = E.turno, clave = E.fase === 'libre' ? 'libre' : t?.estado === 'dibujando' ? `${E.clave}-${t.j}` : '';
     if (clave && entregado?.id === clave) { enviar(entregado.m); if (papel) quitarPapel(); } // se perdió por el camino: otra vez
     else if (clave) { ponerPapel(clave); return; }
@@ -471,6 +490,13 @@ function jugar() {
     V.arriba = E.fase + E.g;
     pintarFotos(app);
     pintarRelojes();
+  }
+  const escribiendo = () => document.activeElement?.id === 'codSala';
+  function vistaBuscando() {
+    const vieja = estado === 'muda', no = perdida && !vieja;
+    return `<div class="pag"><h1>${no ? `No encuentro la partida ${esc(M.codigo)}` : vieja ? 'La tele no contesta' : `Buscando la partida ${esc(M.codigo)}…`}</h1>
+     ${no ? '<p>¿Es ese el código que sale ahora en la tele? Si lo es, sigo buscando y entras en cuanto aparezca.</p>' : vieja ? '<p>Seguramente tiene abierta una versión anterior del juego. Recarga la página en la tele y entras sin hacer nada más.</p>' : ''}
+     ${perdida ? otraPartida : ''}<button class="sec" data-a="dejar">Volver al inicio</button></div>`;
   }
   function ponerPapel(clave) {
     if (papelDe === clave) { papel.fin(FIN); return; }
@@ -499,11 +525,11 @@ function jugar() {
   }
 
   const cab = (titulo, sub = '', reloj = false) => `<header class="cab"><div>${sub ? `<small>${sub}</small>` : ''}<h1>${titulo}</h1></div>${reloj ? RELOJ : ''}<button class="ctl" data-a="menu" aria-label="Menú" aria-haspopup="dialog">${Papel.ico('menu')}</button></header>`;
-  const vistaNombres = () => `<form class="pag" id="quien"><h1>¿Quién juega en este móvil?</h1>
+  const vistaNombres = () => `<form class="pag" id="quien"><h1>¿Quién juega en este móvil?</h1>${MODO === 'movil' && !E ? `<p>Vas a entrar en la partida <b>${esc(M.codigo)}</b>.</p>` : ''}
    <label>Jugador 1<input id="n1" maxlength="14" autocomplete="nickname" required value="${esc(M.nombres[0] || '')}"></label>
    <label>Jugador 2 (si lo compartís)<input id="n2" maxlength="14" autocomplete="off" value="${esc(M.nombres[1] || '')}"></label>
    <p>Mejor un móvil por persona. Si sois dos, en el Clásico dibujáis por turnos.</p>
-   <button class="pri">Entrar</button></form>`;
+   <button class="pri">Entrar</button>${E ? '' : '<button class="sec" type="button" data-a="dejar">Volver al inicio</button>'}</form>`;
 
   const grupo = (titulo, k, ops, etiqueta) => `<fieldset><legend>${titulo}</legend><div class="opc">${ops.map(o => `<button data-a="ajuste" data-k="${k}" data-v="${o}" aria-pressed="${E.ajustes[k] === o}">${etiqueta(o)}</button>`).join('')}</div></fieldset>`;
   function vistaSala() {
@@ -579,15 +605,17 @@ function jugar() {
     terminar: b => { if (E.fase === 'libre' || Papel.seguro(b, '¿Terminar para todos?')) { $('menu').close(); mando('sala'); } },
     nota: b => { V.notas[b.dataset.k] = +b.dataset.v; pintar(); },
     notas: () => enviar({ t: 'notas', g: E.g, notas: V.notas }),
+    escanear,
     nombres: () => { editar = true; pintar(); },
     dejar: () => { M.activo = false; M.anfitrion = false; MSTORE.save(M); enl?.cerrar(); SB.progress.set('garabatos', null); irA('inicio'); },
   };
   document.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b && !b.disabled) ACC[b.dataset.a]?.(b); });
   app.addEventListener('submit', e => {
     e.preventDefault();
+    if (e.target.id === 'cod') { entrar($('codSala').value); return; }
     const l = [$('n1').value, $('n2').value].map(Juego.limpiarNombre).filter(Boolean);
     if (!l.length) return;
-    M.nombres = l; M.activo = true; M.anfitrion = MODO === 'anfitrion'; editar = false;
+    M.nombres = l; M.activo = true; M.visto = Date.now(); M.anfitrion = MODO === 'anfitrion'; editar = false;
     // Ese toque deja poner la pantalla completa; al recargar ya no se vuelve a preguntar.
     SB.pantallaCompleta?.pedir();
     conectar();
@@ -607,15 +635,14 @@ function inicio() {
   <h1 class="marca">Garabatos</h1>
   <p>La misma frase para todos: cada uno la dibuja en su móvil y luego ponéis nota a los dibujos sin saber de quién son.</p>
   <button class="pri" id="soyTele">Esta es la tele</button>
-  <form id="cod"><label>Entrar con este móvil<input id="codSala" autocomplete="off" autocapitalize="characters" maxlength="7" placeholder="Código"></label><button class="sec">Entrar</button></form>
-  <button class="sec" id="escanear">Escanear el QR</button>
+  ${otraPartida}
   <button class="sec" id="crear">Crear partida sin tele</button>
  </div>`;
   SB.exitToMenu({ slug: 'garabatos' });
   $('soyTele').onclick = () => irA('pantalla');
   $('crear').onclick = () => { HSTORE.save(null); irA('anfitrion'); };
   $('cod').onsubmit = e => { e.preventDefault(); entrar($('codSala').value); };
-  $('escanear').onclick = () => Escaner.abrir({ texto: 'Apunta al QR de la partida', alLeer: t => { const c = Sala.codigoDeUrl(t, 'sala'); return c ? entrar(c) : 'Ese QR no es el de Garabatos'; } });
+  document.querySelector('[data-a=escanear]').onclick = escanear;
 }
 $('menu').addEventListener('click', e => { if (e.target === $('menu') || e.target.closest('[data-cerrar]')) $('menu').close(); });
 

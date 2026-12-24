@@ -232,7 +232,7 @@ const Sala = (() => {
    */
   function invitado({ destino, id, hola = () => ({}), transporte = peerjs, tiempos, alMensaje = nada, alEstado = nada }) {
     const T = { ...TIEMPOS, ...tiempos };
-    let peer = null, intentos = 0, espera = null, parado = false;
+    let peer = null, intentos = 0, espera = null, plazo = null, parado = false; // plazo: el del intento en marcha
     const e = enlace({ id, hola, alMensaje, alEstado, T, alCaer: () => reintentar('conectando') });
     function crearPeer() {
       peer = transporte(null);
@@ -242,25 +242,25 @@ const Sala = (() => {
     }
     function conectar() {
       if (parado || e.fuera()) return;
-      clearTimeout(espera);
+      clearTimeout(espera); clearTimeout(plazo);
       if (!peer || peer.destroyed) { crearPeer(); return; }
       if (!peer.open) { if (peer.disconnected) try { peer.reconnect(); } catch (x) { /* nada */ } espera = setTimeout(conectar, 1000); return; }
       const c = peer.connect(destino, { reliable: true });
-      const plazo = setTimeout(() => { if (!c.open) { try { c.close(); } catch (x) { /* nada */ } reintentar('sin-anfitrion'); } }, T.abrir);
-      c.on('open', () => { clearTimeout(plazo); intentos = 0; e.escuchar(c); e.usar(c); });
-      c.on('error', () => clearTimeout(plazo));
+      const este = plazo = setTimeout(() => { if (!c.open) { try { c.close(); } catch (x) { /* nada */ } reintentar('sin-anfitrion'); } }, T.abrir);
+      c.on('open', () => { clearTimeout(este); intentos = 0; e.escuchar(c); e.usar(c); });
+      c.on('error', () => clearTimeout(este));
     }
     function reintentar(estado) {
       if (parado || e.fuera()) return;
       alEstado(estado);
-      clearTimeout(espera);
+      clearTimeout(espera); clearTimeout(plazo);
       espera = setTimeout(conectar, Math.min(T.maxEspera, 500 * 2 ** intentos++));
     }
     alEstado('conectando');
     crearPeer();
     return {
       enviar: e.enviar, conectado: e.conectado, presentarse: e.presentarse,
-      cerrar() { parado = true; clearTimeout(espera); e.parar(); try { peer?.destroy(); } catch (x) { /* nada */ } },
+      cerrar() { parado = true; clearTimeout(espera); clearTimeout(plazo); e.parar(); try { peer?.destroy(); } catch (x) { /* nada */ } },
     };
   }
 

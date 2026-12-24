@@ -199,3 +199,19 @@ test('pantalla de ayuda que aún no está abierta: el anfitrión espera a que ap
   assert.equal(holas, 1);
   pan.cerrar(); host.cerrar();
 });
+
+test('invitado que entra antes de que se abra la sala: al conectar no se vuelve a dar por perdida', async () => {
+  const r = red(), estados = [];
+  const inv = Sala.invitado({ destino: 'tarde', id: 'm1', transporte: r.transporte, tiempos: T, alEstado: e => estados.push(e) });
+  await espera(60);
+  assert.ok(estados.includes('sin-anfitrion'));
+  let holas = 0;
+  const anf = Sala.anfitrion({ id: 'tarde', transporte: r.transporte, tiempos: T, alHola: () => holas++ });
+  await espera(100);
+  assert.equal(estados[estados.length - 1], 'conectado');
+  await espera(T.abrir + 100); // vencen los plazos de los intentos fallidos
+  assert.equal(estados[estados.length - 1], 'conectado');
+  assert.equal(estados.filter(e => e === 'conectado').length, 1);
+  assert.equal(holas, 1);
+  inv.cerrar(); anf.cerrar();
+});
