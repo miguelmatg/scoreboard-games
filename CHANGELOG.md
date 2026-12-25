@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.23.0](https://github.com/miguelmatg/scoreboard-games/compare/scoreboard-games-v1.22.0...scoreboard-games-v1.23.0) (2026-12-25)
+
+
+### Novedades
+
+* echar a todos los jugadores en los juegos con tele ([c49d92b](https://github.com/miguelmatg/scoreboard-games/commit/c49d92b0d7ec290b9395372bfa321d4fcccb66c8))
+
 ## [1.22.0](https://github.com/miguelmatg/scoreboard-games/compare/scoreboard-games-v1.21.0...scoreboard-games-v1.22.0) (2026-12-24)
 
 
