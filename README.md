@@ -28,6 +28,7 @@ assets/                 Común a todos los juegos
   manifest.json         Nombre e icono al añadir la web a la pantalla de inicio (iconos en img/app-*.png)
   js/core.js            Utilidades (SB): $, esc, toast, guardado en localStorage, partidas a medias
   js/exit.js            Salir de un juego al menú (SB.exitToMenu)
+  js/echar.js           Confirmación de «Echar a todos los jugadores» (juegos con tele)
   js/fullscreen.js      Pantalla completa (botones con data-fullscreen)
   js/countdown.js       Cuenta atrás a pantalla completa con sonidos
   js/temporizador.js    Temporizador en línea hacia una hora fija (sobrevive a recargar)
@@ -83,6 +84,10 @@ const syncExit = SB.exitToMenu({
 ```
 
 La plantilla ya viene así.
+
+## Echar a todos los jugadores
+
+Los juegos con tele (Bingo, El Impostor y Garabatos) tienen en su menú «Echar a todos los jugadores», en la tele y en el móvil de quien lleva la partida. Pide confirmación (`assets/js/echar.js`), acaba la partida que haya, conserva los ajustes y abre la sala con un código nuevo (`despedir()` en `assets/js/sala.js`). Con el código cambiado nadie vuelve solo, ni siquiera un móvil que estaba apagado; quien quiera volver escanea el QR nuevo.
 
 ## Pantalla completa
 

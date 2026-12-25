@@ -17,7 +17,7 @@
  * presenta con `hola` como cualquier invitado.
  *
  * Mensajes de la sala: hola, latido, fuera (ese móvil ha entrado desde otra pestaña), adios
- * (el anfitrión lo saca). Los del juego van dentro de { t: 'juego', m }.
+ * (el anfitrión lo saca; con `motivo: 'todos'` si ha vaciado la sala). Los del juego van dentro de { t: 'juego', m }.
  *
  * El transporte se inyecta (por defecto, PeerJS) para poder probarlo en Node sin red:
  *   transporte(id | null) → objeto con la forma de un Peer de PeerJS.
@@ -91,13 +91,13 @@ const Sala = (() => {
     function atender(conn, destino) {
       let c = null;
       conn.on('data', d => {
-        if (!d || typeof d !== 'object') return;
+        if (cerrado || !d || typeof d !== 'object') return;
         if (c) c.visto = Date.now();
         if (d.t === 'hola') { c = hola(conn, d, destino) || c; return; }
         if (!c || clientes.get(c.id)?.conn !== conn) return; // pestaña sustituida por otra
         if (d.t === 'juego') alMensaje(c, d.m);
       });
-      const cerrar = () => { if (c && clientes.get(c.id)?.conn === conn) salir(c); else if (!c && destino) reintentar(destino); };
+      const cerrar = () => { if (cerrado) return; if (c && clientes.get(c.id)?.conn === conn) salir(c); else if (!c && destino) reintentar(destino); };
       conn.on('close', cerrar);
       conn.on('error', cerrar);
     }
@@ -179,6 +179,15 @@ const Sala = (() => {
         if (c) { mandar(c.conn, { t: 'adios' }); clientes.delete(c.id); alSalir(c); }
         setTimeout(() => { try { s.conn?.close(); } catch (e) { /* ya cerrada */ } }, 300);
       },
+      /* Vacía la sala y la cierra: avisa a todos los móviles y espera un poco a que les llegue. Para
+         seguir se abre otra con un código nuevo: así tampoco vuelve solo el que estaba apagado y no
+         se ha enterado. A la pantalla de ayuda no la echa: la sala nueva se conecta otra vez a ella. */
+      despedir() {
+        clientes.forEach(c => { if (!c.destino) mandar(c.conn, { t: 'adios', motivo: 'todos' }); });
+        cerrado = true;
+        clearInterval(latido);
+        setTimeout(this.cerrar, 500);
+      },
       cerrar() {
         cerrado = true;
         clearInterval(latido);
@@ -204,7 +213,7 @@ const Sala = (() => {
         if (c !== conn || !d || typeof d !== 'object') return;
         oido = Date.now();
         if (d.t === 'fuera') { fuera = true; conn = null; alEstado('fuera'); try { c.close(); } catch (e) { /* nada */ } }
-        else if (d.t === 'adios') { fuera = true; conn = null; alEstado('expulsado'); try { c.close(); } catch (e) { /* nada */ } }
+        else if (d.t === 'adios') { fuera = true; conn = null; alEstado('expulsado', d.motivo); try { c.close(); } catch (e) { /* nada */ } }
         else if (d.t === 'juego') alMensaje(d.m);
       });
       const caer = () => { if (c === conn) { conn = null; if (!fuera) alCaer(); } };
@@ -228,7 +237,8 @@ const Sala = (() => {
 
   /*
    * Invitado: se conecta a la sala `destino` y se presenta con { id, ...hola() }.
-   * alEstado: 'conectando' | 'conectado' | 'sin-anfitrion' | 'fuera' | 'expulsado'
+   * alEstado: 'conectando' | 'conectado' | 'sin-anfitrion' | 'fuera' | 'expulsado' (con el motivo:
+   * 'todos' si se ha vaciado la sala)
    */
   function invitado({ destino, id, hola = () => ({}), transporte = peerjs, tiempos, alMensaje = nada, alEstado = nada }) {
     const T = { ...TIEMPOS, ...tiempos };

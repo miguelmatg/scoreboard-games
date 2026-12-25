@@ -28,6 +28,7 @@ El trazo va siempre un poco suavizado, para que no se note el temblor.
 - Al acabarse el tiempo se entrega lo que haya. Si un móvil se va, se le espera un minuto; al votar, unos segundos.
 - Quien llega tarde mira y entra en la ronda siguiente. Si se recarga la tele, la partida sigue.
 - Si el máster se va más de un minuto, pasa a otro.
+- **Echar a todos los jugadores**: en el menú de la tele (arriba a la derecha) y en el del máster cuando hay tele. Vuelve a la sala vacía con un código nuevo.
 
 ## Cómo funciona
 

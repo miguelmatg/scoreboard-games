@@ -293,7 +293,7 @@ P_.unirse = () => `${titulo('Unirme a una partida', 'Pide el código a quien ha 
 /* El invitado antes de cada ronda: sus fichas y quién hay en la partida. */
 P_.mesa = () => {
   const est = INV.estado(), mias = G.jugadores, enCurso = E.enCurso(P);
-  const txt = { conectando: 'Conectando con la partida…', conectado: INV.recibido() ? 'Conectado a la partida.' : 'Conectado. Esperando a la partida…', 'sin-anfitrion': `No encuentro la partida <b>${G.codigo}</b>. ¿Está abierto El Impostor en el móvil que la creó? Reintentando…`, fuera: 'Este móvil sigue en la partida desde otra pestaña. Puedes cerrar esta.', expulsado: INV.razon() === 'lleno' ? `La partida está llena (${MAX_JUGADORES} jugadores como mucho).` : INV.razon() === 'cerrada' ? 'Esa partida no admite otros móviles.' : 'Te han sacado de la partida.' }[est] || '';
+  const txt = { conectando: 'Conectando con la partida…', conectado: INV.recibido() ? 'Conectado a la partida.' : 'Conectado. Esperando a la partida…', 'sin-anfitrion': `No encuentro la partida <b>${G.codigo}</b>. ¿Está abierto El Impostor en el móvil que la creó? Reintentando…`, fuera: 'Este móvil sigue en la partida desde otra pestaña. Puedes cerrar esta.', expulsado: INV.razon() === 'lleno' ? `La partida está llena (${MAX_JUGADORES} jugadores como mucho).` : INV.razon() === 'cerrada' ? 'Esa partida no admite otros móviles.' : INV.razon() === 'todos' ? 'Han salido todos los jugadores. Para volver, escanea el código nuevo de la partida.' : 'Te han sacado de la partida.' }[est] || '';
   if (!mias.length) return `${titulo('Unirme a la partida', `Código <b>${G.codigo}</b>. Primero, tu ficha de sospechoso.`)}
    ${barra(boton('salirPartida', 'Cancelar', 'sec'), boton('nuevoMio', 'Crear mi ficha'))}`;
   const otros = P.jugadores.filter(j => !mios().includes(j.id));
@@ -304,7 +304,7 @@ P_.mesa = () => {
   ${INV.espera() ? '<p class="nota"><b>La ronda ya ha empezado: entraréis en la siguiente.</b></p>' : ''}
   ${INV.recibido() && otros.length ? `<h3 class="et">En la partida</h3><ul class="faltan">${otros.map(j => `<li>${busto(j.id)}<span class="fila-n">${esc(j.nombre)}</span>${etiqueta(j)}</li>`).join('')}</ul>` : ''}
   <p class="nota">Cuando estéis todos, quien creó la partida empieza la ronda.</p>
-  ${est === 'expulsado' ? barra(boton('salirPartida', 'Salir', 'sec'), boton('volverAEntrar', 'Volver a entrar')) : barra(boton('salirPartida', 'Salir de la partida', 'sec'))}`;
+  ${est === 'expulsado' ? barra(boton('salirPartida', 'Salir', 'sec'), INV.razon() === 'todos' ? boton('escanear:sala', 'Escanear el QR') : boton('volverAEntrar', 'Volver a entrar')) : barra(boton('salirPartida', 'Salir de la partida', 'sec'))}`;
 };
 
 /* Pantalla de ayuda: su QR y su código, para que la acepte el móvil de la partida. */
@@ -713,7 +713,7 @@ const HOST = (() => {
   }
 
   function alMensaje(c, m) {
-    if (c.hola?.pantalla) return;
+    if (c.hola?.pantalla) { if (m?.t === 'echar' && c.id === ayuda) echarATodos(); return; }
     const fase = r()?.fase;
     const P2 = N.aplicar(P, c.id, m, ahora());
     if (P2 === P) { enviarEstado(c); return; } // no tocaba: se le recuerda cómo va
@@ -784,6 +784,8 @@ const HOST = (() => {
   return {
     actualizar, alCambiar, difundir, reunir, conectados, activa,
     estado: () => estado, hayAyuda: () => !!ayuda,
+    /* Echa a todos los móviles y cierra la sala; la nueva se abre con `actualizar`. */
+    vaciar() { sala?.despedir(); sala = null; ayuda = null; destino = null; pendientes.clear(); papelEnviado.clear(); },
     expulsar(disp) { pendientes.delete(disp); sala?.expulsar(disp); },
   };
 })();
@@ -803,7 +805,16 @@ const INV = (() => {
     if (MODO !== 'invitado' || enl || !G.jugadores.length) return;
     enl = Sala.invitado({
       destino: N.idSala(G.codigo), id: DISP, hola: () => ({ jugadores: G.jugadores }),
-      alEstado: e => { estado = e; if (e === 'conectado') razon = null; repintar(r()?.fase); },
+      alEstado: (e, motivo) => {
+        const faseAntes = r()?.fase;
+        estado = e;
+        if (e === 'conectado') razon = null;
+        if (e === 'expulsado') {
+          recibido = false; P = E.nueva(CATS);
+          if (motivo === 'todos') { razon = 'todos'; G.activo = false; GSTORE.save(G); }
+        }
+        repintar(faseAntes);
+      },
       alMensaje: m => {
         if (m.t === 'estado') {
           const { antes, faseAntes } = recibirEstado(m);
@@ -859,7 +870,14 @@ const AYU = (() => {
       },
     });
   }
-  return { empezar, estado: () => estado, recibido: () => recibido, sala: () => sala, conectados: () => conectados };
+  function echar() {
+    if (enl.conectado()) { enl.enviar({ t: 'echar' }); return; }
+    enl.cerrar(); enl = null; recibido = false; sala = null; conectados = new Set();
+    P = E.nueva(CATS);
+    AY.codigo = Sala.nuevoCodigo(); AYSTORE.save(AY);
+    empezar(); pintar();
+  }
+  return { empezar, echar, estado: () => estado, recibido: () => recibido, sala: () => sala, conectados: () => conectados };
 })();
 
 /* ---------- Acciones ---------- */
@@ -913,6 +931,30 @@ function guardarFicha() {
 const cambiaJugadores = fn => { const P2 = copia(P); fn(P2); hacer(P2); };
 const ajuste = fn => cambiaJugadores(P2 => fn(P2.ajustes));
 const cambiaSala = fn => { const P2 = copia(P); fn(P2.sala); guardar(P2); HOST.actualizar(); pintar(); };
+
+/* Echar a todos los jugadores: también a los de este móvil, que se queda solo con la partida vacía
+   y otro código. La pantalla de ayuda sigue conectada y enseña el QR nuevo. */
+function echarATodos() {
+  const P2 = E.nueva(CATS);
+  P2.ajustes = P.ajustes;
+  P2.sala = { ...P.sala, codigo: Sala.nuevoCodigo() };
+  aqui.clear();
+  HOST.vaciar();
+  menu.close();
+  guardar(P2);
+  HOST.actualizar();
+  ir('jugadores');
+  toast('Han salido todos los jugadores');
+}
+/* La pregunta, en el móvil de la partida o en la pantalla de ayuda. Si a la pantalla se le ha ido el
+   móvil de la partida, no puede vaciarla: la suelta y espera otra con un código nuevo. */
+function preguntarEchar() {
+  const n = P.jugadores.length, sola = MODO === 'ayuda' && AYU.estado() !== 'conectado';
+  SB.confirmarEchar({
+    detalle: `${n === 1 ? 'Sale 1 jugador' : `Salen los ${n} jugadores`}${E.enCurso(P) ? ' y la ronda se acaba aquí' : ''}. ${sola ? 'El móvil de la partida no contesta, así que esta pantalla la deja y espera una nueva.' : P.sala?.otros || AYU.sala()?.otros ? 'Quien quiera volver tendrá que escanear el código nuevo.' : 'Los ajustes se quedan como están.'}`,
+    alEchar: () => (MODO === 'ayuda' ? AYU.echar() : echarATodos()),
+  });
+}
 
 function nuevaPartida() {
   const locales = P.jugadores.filter(j => !j.disp).length;
@@ -1068,6 +1110,7 @@ luz(luzPedida);
 
 /* ---------- Menú ---------- */
 const menu = $('menu');
+const BOTON_ECHAR = '<button data-m="echar" class="peligro">Echar a todos los jugadores</button>';
 function pintarMenu() {
   const libre = !E.enCurso(P), sonido = controlesSonido(false), musica = deslizador('musica', 'Música');
   const salir = `<a href="../" data-exit>Salir al menú de juegos</a>`;
@@ -1077,10 +1120,11 @@ function pintarMenu() {
       libre ? `<button data-m="jugadores">Jugadores</button><button data-m="ajustes">Ajustes</button>` : '',
       `<button data-m="conexiones">Móviles y pantalla de ayuda</button>`,
       `<button data-m="stats">Estadísticas</button><button data-m="ayuda">Cómo se juega</button>`, sonido, musica, pantallaLuz,
+      HOST.activa() && P.jugadores.length ? BOTON_ECHAR : '',
       P.ronda || P.historial.length ? `<button data-m="terminar" class="peligro">${V.terminar ? '¿Seguro? Toca otra vez' : 'Terminar la partida'}</button>` : '', salir,
     ],
     invitado: [`<button data-m="stats">Estadísticas</button><button data-m="ayuda">Cómo se juega</button>`, sonido, pantallaLuz, `<button data-m="salirPartida" class="peligro">Salir de la partida</button>`, salir],
-    ayuda: [sonido, musica, pantallaLuz, `<button data-m="dejarAyuda" class="peligro">Dejar de ser pantalla de ayuda</button>`, salir],
+    ayuda: [sonido, musica, pantallaLuz, AYU.recibido() && P.jugadores.length ? BOTON_ECHAR : '', `<button data-m="dejarAyuda" class="peligro">Dejar de ser pantalla de ayuda</button>`, salir],
   };
   $('menuL').innerHTML = l[MODO].join('');
 }
@@ -1104,6 +1148,7 @@ menu.addEventListener('click', e => {
   const m = b.dataset.m;
   if (m === 'luz') { luz(!luzPedida).then(pintarMenu); return; }
   if (m === 'salirPartida' || m === 'dejarAyuda') { menu.close(); ACC[m](); return; }
+  if (m === 'echar') { menu.close(); preguntarEchar(); return; }
   if (m === 'terminar') {
     if (!V.terminar) { V.terminar = true; pintarMenu(); return; }
     const P2 = E.nueva(CATS); P2.jugadores = P.jugadores; P2.ajustes = P.ajustes; P2.sala = P.sala;

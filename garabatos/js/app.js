@@ -114,6 +114,12 @@ const otraPartida = `<form id="cod"><label>Código de la tele<input id="codSala"
   <button class="sec" type="button" data-a="escanear">Escanear el QR</button>`;
 const escanear = () => Escaner.abrir({ texto: 'Apunta al QR de la partida', alLeer: t => { const c = Sala.codigoDeUrl(t, 'sala'); return c ? entrar(c) : 'Ese QR no es el de Garabatos'; } });
 
+/* En la tele o en el móvil del máster. */
+const confirmarEchar = (v, alEchar) => SB.confirmarEchar({
+  detalle: `${v.jugadores.length === 1 ? 'Sale 1 jugador' : `Salen los ${v.jugadores.length} jugadores`}${MODO === 'movil' ? ', tú también,' : ''} y la tele enseña un código nuevo.${v.fase === 'sala' || v.fase === 'fin' ? '' : ' La partida se acaba aquí.'} Quien quiera volver tendrá que escanearlo.`,
+  alEchar,
+});
+
 /* La frase en voz alta, con la voz del aparato. */
 const hayVoz = 'speechSynthesis' in window;
 function leer(frase) {
@@ -192,6 +198,7 @@ function abrirSala({ alCambiar, alDibujar = () => {}, alVolver = () => {}, local
     if (a === 'ayuda') return Juego.ayudar(P, k, v);
     if (a === 'master') return Juego.hacerMaster(P, k);
     if (a === 'quitar') { if (k === P.master || !Juego.quitar(P, k, ahora)) return false; sala.expulsar(k); return true; }
+    if (a === 'echar') { if (!local) echar(); return false; } // echar ya se lo cuenta a la tele
     if (a === 'empezar') {
       [...new Set(P.jugadores.map(j => j.disp))].filter(d => ido(d) > 10000).forEach(d => Juego.quitar(P, d, ahora)); // los que ya no están
       return Juego.empezar(P, ahora) || true;
@@ -200,6 +207,15 @@ function abrirSala({ alCambiar, alDibujar = () => {}, alVolver = () => {}, local
     if (a === 'siguiente') return Juego.siguiente(P, ahora);
     if (a === 'sala') return Juego.aLaSala(P);
     return false;
+  }
+  /* Fuera todos: sala vacía con otro código. */
+  function echar() {
+    Juego.vaciar(P);
+    ausentes.clear(); traje.clear();
+    sala.despedir();
+    codigo = Sala.nuevoCodigo();
+    abrir();
+    cambia();
   }
   function hola(disp, h) {
     ausentes.delete(disp);
@@ -226,7 +242,7 @@ function abrirSala({ alCambiar, alDibujar = () => {}, alVolver = () => {}, local
     if (P.master && ido(P.master) > 60000) { const otro = P.jugadores.find(j => !ido(j.disp)); if (otro && Juego.hacerMaster(P, otro.disp)) si = true; }
     if (si) cambia();
   }, 1000);
-  return { P, vista, cambia, recibir, hola, codigo: () => codigo, enviar: (id, m) => sala.enviar(id, m), aTodos: m => sala.aTodos(m) };
+  return { P, vista, cambia, echar, recibir, hola, codigo: () => codigo, enviar: (id, m) => sala.enviar(id, m), aTodos: m => sala.aTodos(m) };
 }
 
 /* ======================================================================
@@ -278,7 +294,16 @@ function pantalla() {
     alVolver: (disp, P) => { if (P.fase === 'libre') S.enviar(disp, { t: 'pide' }); },
   });
 
-  const marco = (info, cuerpo, cls = '') => `<div class="tv ${cls}"><header class="tv-cab"><h1>Garabatos</h1><p id="tvInfo">${info}</p>${RELOJ}</header>${cuerpo}</div>`;
+  const marco = (info, cuerpo, cls = '') => `<div class="tv ${cls}"><header class="tv-cab"><h1>Garabatos</h1><p id="tvInfo">${info}</p>${RELOJ}<button class="ctl" data-tv="menu" aria-label="Menú" aria-haspopup="dialog">${Papel.ico('menu')}</button></header>${cuerpo}</div>`;
+  /* La tele no se toca para jugar; el menú es para lo que no puede esperar a que el máster esté. */
+  document.addEventListener('click', e => {
+    const a = e.target.closest('[data-tv]')?.dataset.tv;
+    if (a === 'menu') {
+      $('menuL').innerHTML = v.jugadores.length ? '<button data-tv="echar">Echar a todos los jugadores</button>' : '';
+      $('menuL').classList.toggle('hide', !v.jugadores.length);
+      $('menu').showModal();
+    } else if (a === 'echar') { $('menu').close(); confirmarEchar(v, () => { S.echar(); toast('Sala vacía. Ya puede entrar gente nueva'); }); }
+  });
   const entra = () => `<aside class="papel entra">${qr(enlace(v.codigo))}<p>Escanéalo o escribe</p><b>${v.codigo}</b></aside>`;
   const maestro = () => v.jugadores.filter(j => j.disp === v.master).map(j => j.nombre);
   const ronda = () => `${MODOS[v.ajustes.modo]}, ronda ${v.n} de ${v.ajustes.rondas}`;
@@ -465,6 +490,7 @@ function jugar() {
   let enl = null, S = null;
   // Si la partida no aparece se ofrece probar otro código o salir. A media partida se espera más:
   // puede ser la tele recargando. `perdida` se queda puesta hasta que la partida conteste.
+  let vaciada = false; // si está fuera, es que han echado a todos
   let perdida = false, muda = null, busca = null; // muda: conecta, pero no le cuentan la partida
   const darPorPerdida = () => { busca = null; perdida = true; pintar(); };
   const esperarla = ms => { busca ??= setTimeout(darPorPerdida, ms); };
@@ -484,13 +510,20 @@ function jugar() {
     if (enl) { enl.presentarse(); return; }
     enl = Sala.invitado({
       destino: idSala(M.codigo), id: DISP, hola: () => ({ nombres: M.nombres }),
-      alEstado: e => {
+      alEstado: (e, motivo) => {
         estado = e;
         conexion({ conectando: 'Conectando…', 'sin-anfitrion': E && !perdida ? 'No encuentro la partida. Sigo buscándola…' : '', fuera: 'Garabatos se ha abierto en otra pestaña' }[e] || '');
         if (e === 'sin-anfitrion' && !E) perdida = true;
         else if (!['conectado', 'expulsado', 'fuera'].includes(e) && !perdida) esperarla(E ? 20000 : 6000);
         if (e === 'conectado') { clearTimeout(muda); muda = setTimeout(() => { if (!E) { estado = 'muda'; perdida = true; pintar(); } }, 8000); }
-        if (e === 'expulsado') quitarPapel();
+        if (e === 'expulsado') {
+          vaciada = motivo === 'todos';
+          // Que al recargar o al volver otro día no intente entrar solo.
+          M.activo = false; MSTORE.save(M); pestana.poner('modo', 'inicio');
+          E = null; FIN = null; clearTimeout(busca); clearTimeout(muda);
+          callar(); quitarPapel(); syncExit();
+          if ($('menu').open) $('menu').close();
+        }
         if (e === 'expulsado' || !E) pintar();
       },
       alMensaje: m => {
@@ -513,6 +546,7 @@ function jugar() {
   /* ---------- Pintar ---------- */
   function quitarPapel() { papel?.quitar(); papel = null; papelDe = ''; app.__html = null; }
   function pintar() {
+    if (estado === 'expulsado' && vaciada) { poner(app, `<div class="pag"><h1>Han salido todos</h1><p>Se ha vaciado la sala. Para volver a jugar, escanea el código nuevo de la tele.</p><button class="pri" data-a="escanear">Escanear el QR</button><button class="sec" data-a="dejar">Volver al inicio</button></div>`); return; }
     if (estado === 'expulsado') { poner(app, `<div class="pag"><h1>Fuera de la partida</h1><p>El máster te ha quitado.</p><button class="pri" data-a="dejar">Volver al inicio</button></div>`); return; }
     if (editar) { if (!$('n1')) { quitarPapel(); poner(app, vistaNombres()); } return; }
     if (!E || (perdida && !(papel && FIN > Date.now()))) { if (!escribiendo()) { if (papel) quitarPapel(); poner(app, vistaBuscando()); } return; }
@@ -715,7 +749,7 @@ function jugar() {
 
   /* ---------- Acciones ---------- */
   function abrirMenu() {
-    $('menuL').innerHTML = `${E?.soyMaster && E.fase !== 'sala' ? `<button data-a="terminar">${E.fase === 'libre' ? 'Volver a la sala' : 'Terminar la partida'}</button>` : ''}<button data-a="dejar">${MODO === 'anfitrion' ? 'Cerrar la sala' : 'Salir de la partida'}</button>`;
+    $('menuL').innerHTML = `${E?.soyMaster && E.fase !== 'sala' ? `<button data-a="terminar">${E.fase === 'libre' ? 'Volver a la sala' : 'Terminar la partida'}</button>` : ''}${E?.soyMaster && MODO === 'movil' ? '<button data-a="echar">Echar a todos los jugadores</button>' : ''}<button data-a="dejar">${MODO === 'anfitrion' ? 'Cerrar la sala' : 'Salir de la partida'}</button>`;
     $('menu').showModal();
   }
   const ACC = {
@@ -730,6 +764,7 @@ function jugar() {
     siguiente: () => mando('siguiente'),
     sala: () => mando('sala'),
     terminar: b => { if (E.fase === 'libre' || Papel.seguro(b, '¿Terminar para todos?')) { $('menu').close(); mando('sala'); } },
+    echar: () => { $('menu').close(); confirmarEchar(E, () => mando('echar')); },
     nota: b => { V.notas[b.dataset.k] = +b.dataset.v; pintar(); },
     notas: () => enviar({ t: 'notas', g: E.g, notas: V.notas }),
     escanear,
