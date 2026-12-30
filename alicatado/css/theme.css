@@ -1,0 +1,27 @@
+/*
+ * Tema de Alicatado: azul de azulejo de fondo, juntas claras en el tablero y amarillo para lo que
+ * toca hacer. Oscuro siempre (se juega con la tele del salón). Los colores de cada azulejo están en
+ * js/azulejos.js. Solo tokens: los componentes van en alicatado.css.
+ */
+:root{
+ color-scheme:dark;
+ --bg:#1c49a6;
+ --card:#163b8a;
+ --hondo:#12317a;
+ --ink:#fff;
+ --mute:#cfdcf7;
+ --line:#6f97de;
+ --soft:#163b8a;
+ --accent:#ffd23e;
+ --on-accent:#14275c;
+ --focus:#ffd23e;
+ --papel:#fff;
+ --tinta:#17181a;
+ --celda:#e4ecf7;
+ --junta:#b4c5e2;
+ --rotulo:#14306f;
+ --font-body:"Bree Serif",Georgia,serif;
+ --font-display:var(--font-body);
+ --radius:4px;
+ --radius-lg:8px;
+}

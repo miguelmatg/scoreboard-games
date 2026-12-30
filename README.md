@@ -10,6 +10,7 @@ Marcadores para juegos de mesa y de cartas, pensados para usarlos en el móvil d
 | El Impostor | [`impostor/`](impostor/) | Juego de fiesta con un móvil o uno cada uno (QR o código) y pantalla de ayuda: cada uno hace su sospechoso, ve su papel, dice una palabra y vota en la rueda de reconocimiento. Con pista, varios impostores, última oportunidad, temporizadores y estadísticas. |
 | Bingo | [`bingo/`](bingo/) | Una pantalla (la tele o un ordenador) hace de bombo: saca las bolas con un gancho de feria, las canta con voz y comprueba las líneas y los bingos número a número. Cada uno juega en su móvil (QR o código) con 1 a 3 cartones de 90 bolas. Modo con números o con dibujos para los peques (el 22 es siempre el pato). |
 | Garabatos | [`garabatos/`](garabatos/) | Juego de dibujar con el móvil, con tele o sin ella (QR o código) y hasta dos jugadores por móvil. Clásico: todos dibujan la misma frase, se ponen notas sin saber de quién es cada dibujo y gana quien más suma. Teléfono roto: uno dibuja, el siguiente adivina el dibujo, otro dibuja lo adivinado, y al final se ve la cadena entera. También hay dibujo libre, que se ve en la tele según se hace. |
+| Alicatado | [`alicatado/`](alicatado/) | Palabras cruzadas con las 100 fichas clásicas en español (CH, LL y RR incluidas), de 2 a 4 jugadores: el tablero en la tele y las fichas de cada uno en su móvil, o sin tele. Cada jugador elige su azulejo. El juego cuenta los puntos y avisa si una palabra no está en el diccionario; quien lleva la partida puede aceptarla. |
 
 ## Estructura
 
@@ -44,7 +45,7 @@ pili-pili/              Un juego por carpeta, colgando de la raíz
   js/rules.js           Puntuación, sin interfaz (probada con tests)
   js/icons.js           Dibujos SVG
   js/app.js             Pantallas y navegación
-scripts/                Herramientas de desarrollo (no se publican): preparar la web, palabras y kit de dibujos del Impostor, y dibujos, sonidos y textos de voz del Bingo
+scripts/                Herramientas de desarrollo (no se publican): preparar la web, palabras y kit de dibujos del Impostor, dibujos, sonidos y textos de voz del Bingo, y diccionario de Alicatado
 _plantilla/             Punto de partida para un juego nuevo (no se publica)
 tests/                  Tests de las reglas de cada juego (node --test)
 ```
@@ -63,6 +64,7 @@ La home y cada juego tienen su propio aspecto, pero comparten la misma base:
 - El Impostor es una rueda de reconocimiento de comisaría: pared gris con rayas de altura, placas blancas con franja negra, naranja de aviso y el sello rojo, con Anton y Barlow.
 - El Bingo es una máquina de chicles retro: rosa chicle, tarjetas blancas de borde grueso, bolas de colores por decenas, menta para lo marcado y amarillo para los botones, con Bungee y DM Sans.
 - Garabatos es vino de fondo con papel blanco, melocotón para los botones y azul pálido para lo elegido, con Baloo 2.
+- Alicatado es azul de azulejo con juntas claras y amarillo para lo que toca hacer, con Bree Serif. Los ocho azulejos de los jugadores se dibujan en `alicatado/js/azulejos.js`.
 
 ## Salir al menú
 
@@ -87,7 +89,7 @@ La plantilla ya viene así.
 
 ## Echar a todos los jugadores
 
-Los juegos con tele (Bingo, El Impostor y Garabatos) tienen en su menú «Echar a todos los jugadores», en la tele y en el móvil de quien lleva la partida. Pide confirmación (`assets/js/echar.js`), acaba la partida que haya, conserva los ajustes y abre la sala con un código nuevo (`despedir()` en `assets/js/sala.js`). Con el código cambiado nadie vuelve solo, ni siquiera un móvil que estaba apagado; quien quiera volver escanea el QR nuevo.
+Los juegos con tele (Bingo, El Impostor, Garabatos y Alicatado) tienen en su menú «Echar a todos los jugadores», en la tele y en el móvil de quien lleva la partida. Pide confirmación (`assets/js/echar.js`), acaba la partida que haya, conserva los ajustes y abre la sala con un código nuevo (`despedir()` en `assets/js/sala.js`). Con el código cambiado nadie vuelve solo, ni siquiera un móvil que estaba apagado; quien quiera volver escanea el QR nuevo.
 
 ## Pantalla completa
 
