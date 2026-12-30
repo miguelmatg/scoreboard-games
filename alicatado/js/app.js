@@ -276,13 +276,17 @@ function pantalla() {
   function sala() {
     const m = v.jugadores.find(j => j.disp === v.master), n = v.jugadores.length;
     escena('sala' + v.codigo, `<div class="tv tv-sala">${cab}<section class="placa entra">${qr(enlace(v.codigo))}<p>Escanéalo o escribe el código</p><b class="codigo">${v.codigo}</b></section><section class="mesa"><div id="gente"></div><p id="plan"></p></section></div>`);
-    poner($('gente'), v.jugadores.map(j => `<div class="quien${v.fuera.includes(j.disp) ? ' off' : ''}" style="--n:${j.nombre.length}">${Azulejos.nombre(j.nombre, j.a)}</div>`).join('') + Array.from({ length: Juego.MAX_JUGADORES - n }, () => `<div class="libre" aria-hidden="true">${'<i></i>'.repeat(7)}</div>`).join(''));
-    poner($('plan'), !n ? 'Poneos el nombre y elegid azulejo en el móvil. De 2 a 4 jugadores.' : n < Juego.MIN_JUGADORES ? 'Falta otro jugador para empezar.' : `${esc(m?.nombre || '')} empieza la partida desde su móvil.`);
+    // Cuatro sitios a la vista y, a partir de ahí, uno libre más hasta llenar la mesa
+    const sitios = Math.min(Juego.MAX_JUGADORES, Math.max(4, n + 1));
+    $('gente').style.setProperty('--sitios', sitios);
+    poner($('gente'), v.jugadores.map(j => `<div class="quien${v.fuera.includes(j.disp) ? ' off' : ''}" style="--n:${j.nombre.length}">${Azulejos.nombre(j.nombre, j.a)}</div>`).join('') + Array.from({ length: sitios - n }, () => `<div class="libre" aria-hidden="true">${'<i></i>'.repeat(7)}</div>`).join(''));
+    poner($('plan'), !n ? `Poneos el nombre y elegid azulejo en el móvil. De 2 a ${Juego.MAX_JUGADORES} jugadores.` : n < Juego.MIN_JUGADORES ? 'Falta otro jugador para empezar.' : `${esc(m?.nombre || '')} empieza la partida desde su móvil.`);
   }
   function partida() {
     escena('partida', `<div class="tv"><section>${cab}<h2 id="titulo"></h2><div id="marcador"></div><div class="tv-pie"><p id="dice"></p><p id="bolsa"></p></div></section><div class="tv-tab marco"><div id="tab"></div></div></div>`, () => { tab = Tablero.crear($('tab')); });
     const j = quien(v, v.turno), fin = v.fase === 'fin';
     poner($('titulo'), fin ? esc(quienGana(v)) : `Juega ${esc(j?.nombre || '')}`);
+    $('marcador').classList.toggle('llena', v.jugadores.length > 4);
     poner($('marcador'), fin ? tabla(v) : `<ol class="tabla">${v.jugadores.map(x => `<li class="${x.id === v.turno ? 'toca' : ''}${v.fuera.includes(x.disp) ? ' off' : ''}">${lomo(x.a)}<b>${esc(x.nombre)}</b>${v.fuera.includes(x.disp) ? '<small>Sin conexión</small>' : v.bolsa ? '' : `<small>${plural(x.fichas, 'ficha', 'fichas')}</small>`}<em class="num">${num(x.puntos)}</em></li>`).join('')}</ol>`);
     poner($('dice'), esc(v.rechazo ? contarRechazo(v.rechazo) : fin ? contarFinal(v) : contar(v.ultima)));
     $('dice').classList.toggle('mal', !!v.rechazo);
@@ -460,6 +464,7 @@ function jugar() {
     poner($('titulo'), mia ? 'Te toca' : `Juega ${esc(j?.nombre || '')}`);
     poner($('bolsa'), E.bolsa ? `${E.bolsa} en la bolsa` : 'Bolsa vacía');
     $('marcas').classList.toggle('muchos', E.jugadores.length > 2);
+    $('marcas').classList.toggle('llena', E.jugadores.length > 4);
     poner($('marcas'), E.jugadores.map(x => `<div class="${x.id === E.turno ? 'toca' : ''}${E.fuera.includes(x.disp) ? ' off' : ''}">${lomo(x.a)}<span>${x.id === E.yo ? 'Tú' : esc(x.nombre)}</span><b class="num">${num(x.puntos)}</b></div>`).join(''));
     const mal = E.rechazo, ok = analisis && !analisis.error;
     poner($('dice'), esc(mal && (mia || E.soyMaster) ? contarRechazo(mal) : ok ? `${palabras(analisis.palabras.map(x => x.p))}: ${plural(analisis.puntos, 'punto', 'puntos')}` : analisis ? ERRORES[analisis.error] : E.ultima ? contar({ ...E.ultima, nombre: E.ultima.j === E.yo ? 'Tú' : E.ultima.nombre }).replace(/^Tú ha /, 'Has ') : mia ? 'Empiezas tú: pasa por el centro' : 'Puedes ir probando tus fichas mientras'));

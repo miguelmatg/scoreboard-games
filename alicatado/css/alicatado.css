@@ -107,6 +107,10 @@ details p{padding-bottom:12px;font-size:17px}
 .muchos span:not([class]){grid-row:1;grid-column:1/3}
 .muchos .lomo{font-size:20px}
 .muchos b{font-size:18px;line-height:1.1}
+.llena{gap:3px;padding:0 4px}
+.llena>div{padding:4px 4px 4px 5px;gap:1px 3px;font-size:13px}
+.llena .lomo{font-size:16px}
+.llena b{font-size:16px}
 .ventana{position:relative;flex:0 1 100vw;min-height:200px;overflow:hidden;background:var(--hondo);touch-action:none;margin:-8px 0}
 .ventana .tab{position:absolute;top:0;left:0;transform-origin:0 0}
 .tab.suave{transition:transform .22s var(--ease-out)}
@@ -160,6 +164,8 @@ span.sitio{box-shadow:inset 0 3px 6px rgb(0 0 0/.45),inset 0 0 0 1px var(--pared
 .tv-tab{flex:none;font-size:5.8vh;align-self:center}
 .tv .tabla{gap:1.6vh}
 .tv .tabla li{font-size:4.6vh;padding:1.1vh 1.4vw 1.1vh .8vw;flex-wrap:nowrap;gap:1vw;min-height:0;border-radius:.8vh}
+.tv .llena .tabla{gap:1.1vh}
+.tv .llena .tabla li{font-size:4vh;padding-block:.6vh}
 .tv .tabla b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tv .tabla small{font-size:2.6vh;white-space:nowrap}
 .tv-pie{margin-top:auto;font-size:3.6vh;line-height:1.3;display:grid;gap:1.4vh}
@@ -167,7 +173,7 @@ span.sitio{box-shadow:inset 0 3px 6px rgb(0 0 0/.45),inset 0 0 0 1px var(--pared
 .tv-pie #dice.mal{background:var(--terracota);color:#fff;box-shadow:0 3px 0 #7f2a0e}
 .tv-pie #bolsa{font-size:2.8vh}
 
-/* Tele, antes de empezar: a la izquierda cómo se entra; a la derecha, los cuatro sitios */
+/* Tele, antes de empezar: a la izquierda cómo se entra; a la derecha, los sitios */
 .tv-sala{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);gap:4vh 5vw;padding:4.5vh 4vw 5vh}
 .tv-sala .tv-cab{grid-column:1/3}
 .tv-sala .tv-cab h1{font-size:min(14vh,8.4vw)}
@@ -177,8 +183,8 @@ span.sitio{box-shadow:inset 0 3px 6px rgb(0 0 0/.45),inset 0 0 0 1px var(--pared
 .codigo{font-size:8.6vh;line-height:1;color:var(--terracota);letter-spacing:.05em}
 .tv-sala .mesa{justify-content:center;gap:4vh}
 .tv-sala #plan{font-size:3.8vh}
-#gente{display:grid;gap:2vh}
-.quien,.libre{font-size:min(13vh,calc((100vw - 58vh - 13vw)/7))}
+#gente{--alto:min(13vh,calc(59vh/var(--sitios,4) - 1.6vh));display:grid;gap:1.6vh}
+.quien,.libre{font-size:min(var(--alto),calc((100vw - 58vh - 13vw)/7))}
 .quien{height:1em;display:flex;align-items:center}
 .quien .nom{font-size:min(1em,calc((100vw - 58vh - 13vw)/var(--n)));justify-content:flex-start;animation:rise .35s var(--ease-out);filter:drop-shadow(0 .5vh .6vh rgb(0 0 0/.45))}
 /* Un sitio libre: la pared sin alicatar, con los huecos donde irán sus letras */

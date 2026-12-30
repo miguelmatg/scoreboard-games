@@ -156,14 +156,15 @@ test('final: si todos pasan dos veces seguidas, cada uno resta lo suyo', () => {
   assert.equal(P.fase, 'fin');
   assert.deepEqual(puntos(P), [-10, -1]);
 });
-test('sala: cuatro como mucho, cada uno con su azulejo y sin nombres repetidos', () => {
+test('sala: seis como mucho, cada uno con su azulejo y sin nombres repetidos', () => {
   const P = J.nueva();
   J.unir(P, 'A', { nombre: 'Ana', a: 3 });
   J.unir(P, 'B', { nombre: 'ana', a: 3 });
   J.unir(P, 'C', { nombre: 'Eva' }); J.unir(P, 'D', { nombre: 'Pau' });
-  assert.equal(J.unir(P, 'E', { nombre: 'Leo' }), false);
-  assert.equal(new Set(P.jugadores.map(j => j.a)).size, 4);
-  assert.equal(new Set(P.jugadores.map(j => j.nombre.toLowerCase())).size, 4);
+  J.unir(P, 'E', { nombre: 'Leo' }); J.unir(P, 'F', { nombre: 'Sol' });
+  assert.equal(J.unir(P, 'G', { nombre: 'Mar' }), false);
+  assert.equal(new Set(P.jugadores.map(j => j.a)).size, 6);
+  assert.equal(new Set(P.jugadores.map(j => j.nombre.toLowerCase())).size, 6);
   assert.equal(P.master, 'A');
 });
 test('azulejos: uno para cada uno y, al entrar, del primero que lo toca', () => {
