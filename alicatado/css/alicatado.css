@@ -146,12 +146,14 @@ span.sitio{box-shadow:inset 0 3px 6px rgb(0 0 0/.45),inset 0 0 0 1px var(--pared
 @media (min-width:700px) and (min-height:601px){.atril{font-size:64px}.mandos,.marcas,.juego .cab{width:100%;max-width:720px;align-self:center}.ventana{flex:1 1 auto}.mandos{margin:0}}
 
 /* Tele */
-.tv{position:fixed;top:0;right:0;bottom:0;left:0;display:flex;gap:3vw;padding:3vh 2.4vw}
+.tv{--ctl:max(44px,6.4vh);position:fixed;top:0;right:0;bottom:0;left:0;display:flex;gap:2.4vw;padding:3vh calc(var(--ctl) + 2vh) 3vh 2.4vw}
 .tv section{flex:1;min-width:0;display:flex;flex-direction:column;gap:2vh}
-.tv-cab{display:flex;align-items:center;justify-content:space-between;gap:1vw}
-.tv-cab h1{font-size:min(8vh,calc((100vw - 93vh - 7.8vw - 60px)/9));line-height:1;filter:drop-shadow(0 .5vh .6vh rgb(0 0 0/.45))}
-.tv-cab .ctl{opacity:.8}
-.tv-cab .ctl:is(:hover,:focus-visible){opacity:1}
+.tv-cab{display:flex}
+.tv-cab h1{font-size:min(8vh,calc((100vw - 95.5vh - 4.8vw - var(--ctl))/9));line-height:1;filter:drop-shadow(0 .5vh .6vh rgb(0 0 0/.45))}
+/* El menú, en la esquina: el tablero le deja libre esa franja de la derecha */
+.tv-cab .ctl{position:absolute;top:1vh;right:1vh;width:var(--ctl);height:var(--ctl);border-radius:1vh;background:rgb(10 26 72/.6)}
+.tv-cab .ctl:is(:hover,:focus-visible){background:var(--hondo)}
+.tv-cab .ctl svg{width:70%;height:70%}
 .tv h2{font-size:4.8vh;line-height:1.2}
 .tv p{margin:0}
 .marco{--m:3.2vh}
@@ -189,11 +191,18 @@ span.sitio{box-shadow:inset 0 3px 6px rgb(0 0 0/.45),inset 0 0 0 1px var(--pared
 .hoja::backdrop{background:rgb(10 20 60/.7)}
 .hoja h2{font-size:26px;margin-bottom:12px}
 .hoja p{margin:0 0 12px;font-size:18px}
+.hoja .sb-version{margin:14px 0 0;font-size:14px}
 .hoja>button{width:100%;margin-top:12px}
 .hoja-l{display:grid;gap:10px}
 .hoja-l>*{min-height:54px;background:var(--soft);box-shadow:0 3px 0 #cbbb96;color:var(--ink);border-radius:var(--radius);font-size:19px;display:flex;align-items:center;justify-content:center;text-decoration:none}
 .hoja-l>.hoja-l{box-shadow:none;display:grid;align-items:stretch;justify-content:stretch;background:none;min-height:0}
 .hoja-l>.hide{display:none}
+/* En la tele se abre debajo de su botón y se lee desde el sofá */
+.es-pantalla #menu{--m:2.4vh;margin:calc(max(44px,6.4vh) + 2vh) 1vh auto auto;width:max(320px,56vh);padding:2.4vh}
+.es-pantalla #menu h2{font-size:max(24px,4.4vh);margin-bottom:1.6vh}
+.es-pantalla #menu .sb-version{font-size:max(14px,2.2vh)}
+.es-pantalla #menu .hoja-l{gap:1.6vh}
+.es-pantalla #menu .hoja-l>:not(.hoja-l){min-height:max(48px,7.6vh);font-size:max(18px,3vh)}
 .letras{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
 .letras button{background:var(--papel);box-shadow:0 3px 0 #cbbb96;color:var(--on-accent);min-height:48px;font-size:22px;padding:0}
 .hoja .atril{margin:0 -16px;touch-action:auto;font-size:min(50px,calc((min(94vw,400px) - 60px)/7))}

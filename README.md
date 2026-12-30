@@ -96,7 +96,9 @@ Los juegos con tele (Bingo, El Impostor, Garabatos y Alicatado) tienen en su men
 La home tiene un botón «Pantalla completa» y cada juego lo lleva en su menú. Basta cargar `assets/css/fullscreen.css` y `assets/js/fullscreen.js` (después de `core.js`) y poner un `<button data-fullscreen></button>`.
 
 - Los navegadores solo dejan entrar tras un toque y salen al cambiar de página. Si se estaba a pantalla completa, la página nueva vuelve a entrar con el primer toque (que no sea un enlace ni un campo de texto). Al salir a propósito (botón, Esc o gesto) se olvida.
-- **iPhone:** Safari no permite pantalla completa para páginas, solo para vídeos. El botón explica cómo añadir la web a la pantalla de inicio, donde se abre como app gracias a `assets/manifest.json`. Esa app guarda sus partidas aparte de Safari. Abierta así, el botón no sale.
+- **Tele:** al tocar «Esta es la tele» (o la pantalla del Bingo, o la de ayuda de El Impostor) se pone sola a pantalla completa. Por eso ese cambio se hace sin recargar la página: al recargar se saldría.
+- **Pantalla de inicio:** junto a cada botón de pantalla completa, `fullscreen.js` pone otro para añadir la web a la pantalla de inicio, donde se abre como app gracias a `assets/manifest.json`. En Android, Chrome la instala con un toque (`beforeinstallprompt`); en los demás explica los pasos. Abierta como app, ese botón no sale.
+- **iPhone:** Safari no permite pantalla completa para páginas, solo para vídeos, así que allí solo sale el botón de la pantalla de inicio, con los pasos. Esa app guarda sus partidas aparte de Safari.
 - La app de la pantalla de inicio no usa service worker, así que sigue cargando siempre la última versión (ver «Versión visible y sin caché»).
 
 ## Usarlo

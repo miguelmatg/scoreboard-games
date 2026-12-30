@@ -1003,7 +1003,16 @@ const ACC = {
     ? { texto: 'Apunta al QR de la pantalla de ayuda', alLeer: t => (Sala.codigoDeUrl(t, 'ayuda') ? conectarAyuda(t) : 'Ese QR no es el de una pantalla de ayuda') }
     : { texto: 'Apunta al QR de la partida', alLeer: t => { const c = Sala.codigoDeUrl(t, 'sala'); if (!c) return 'Ese QR no es el de una partida del Impostor'; entrarComoInvitado(c); return true; } }),
   unirme: () => { const c = Sala.limpiarCodigo($('codSala')?.value); if (!c) { toast('Ese código no vale: son 6 letras y números'); return; } entrarComoInvitado(c); },
-  serAyuda: () => { AY = { codigo: Sala.limpiarCodigo(AY?.codigo) || Sala.nuevoCodigo() }; AYSTORE.save(AY); PESTANA.poner('impostor-modo', 'ayuda'); location.replace(base); },
+  serAyuda: () => {
+    AY = { codigo: Sala.limpiarCodigo(AY?.codigo) || Sala.nuevoCodigo() }; AYSTORE.save(AY);
+    // Sin recargar: es la única manera de que el mismo toque la ponga a pantalla completa.
+    MODO = 'ayuda'; PESTANA.poner('impostor-modo', MODO);
+    document.body.classList.replace('es-anfitrion', 'es-ayuda');
+    SB.pantallaCompleta?.pedir();
+    HOST.actualizar(); // cierra la sala que hubiera abierto como móvil de la partida
+    P = E.nueva(CATS); V = { p: null }; aqui.clear();
+    AYU.empezar(); pintar(); scrollTo(0, 0);
+  },
   dejarAyuda: () => { PESTANA.poner('impostor-modo', 'anfitrion'); location.replace(base); },
   salirPartida: () => { GSTORE.save({ ...G, activo: false }); PESTANA.poner('impostor-modo', 'anfitrion'); location.replace(base); },
   volverAEntrar: () => INV.otraVez(),

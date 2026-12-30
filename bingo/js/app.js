@@ -869,7 +869,13 @@ function echarATodos() {
 }
 const ACC = {
   echar: echarATodos,
-  serPantalla: () => { PESTANA.poner('bingo-modo', 'pantalla'); location.replace(base); },
+  // Sin recargar: es la única manera de que el mismo toque la ponga a pantalla completa.
+  serPantalla: () => {
+    MODO = 'pantalla'; PESTANA.poner('bingo-modo', MODO);
+    document.body.classList.replace('es-inicio', 'es-pantalla');
+    SB.pantallaCompleta?.pedir();
+    scrollTo(0, 0); PAN.arrancar();
+  },
   unirme: () => entrar($('codSala')?.value),
   escanear: () => Escaner.abrir({ texto: 'Apunta al QR de la pantalla del bingo', alLeer: t => { const c = Sala.codigoDeUrl(t, 'sala'); if (!c) return 'Ese QR no es el de un bingo'; return entrar(c); } }),
   mando: (x, b) => { S.efecto('toque'); if (x === 'empezar') SB.pantallaCompleta?.pedir(); MOV.mando({ a: x, k: b.dataset.k, v: b.dataset.v, d: b.dataset.d }); },
