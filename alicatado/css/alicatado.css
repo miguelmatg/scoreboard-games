@@ -185,6 +185,10 @@ span.sitio{box-shadow:inset 0 3px 6px rgb(0 0 0/.45),inset 0 0 0 1px var(--pared
 .libre{display:flex}
 .libre i{width:.96em;height:.96em;margin:.02em;border-radius:.04em;background:rgb(10 26 72/.55);box-shadow:inset 0 .04em .1em rgb(0 0 0/.5),inset 0 -1px 0 rgb(255 255 255/.14)}
 
+/* Título de la canción: tapa un momento el rótulo del juego, que es lo único que no hace falta ver */
+#suena{position:fixed;z-index:20;top:1.2vh;left:2vw;max-width:calc(100vw - 95.5vh - 4vw - max(44px,6.4vh));background:var(--card);color:var(--ink);border:1.1vh solid var(--pared);border-image:var(--cenefa) 40/1 round;padding:.3vh 1.6vh .6vh;font-size:3.7vh;line-height:1.1;box-shadow:0 1vh 2.4vh rgb(0 0 0/.45);animation:rise .5s var(--ease-out)}
+#suena small{display:block;font-size:2.1vh;color:var(--mute)}
+
 /* Diálogos */
 .hoja{border:0;border-radius:var(--radius-lg);padding:20px 16px;background:var(--card);color:var(--ink);width:min(94vw,400px)}
 .hoja{--m:14px;border:var(--m) solid var(--pared);border-image:var(--cenefa) 40/1 round}
@@ -203,6 +207,17 @@ span.sitio{box-shadow:inset 0 3px 6px rgb(0 0 0/.45),inset 0 0 0 1px var(--pared
 .es-pantalla #menu .sb-version{font-size:max(14px,2.2vh)}
 .es-pantalla #menu .hoja-l{gap:1.6vh}
 .es-pantalla #menu .hoja-l>:not(.hoja-l){min-height:max(48px,7.6vh);font-size:max(18px,3vh)}
+.hoja-l .vol{display:grid;align-items:center;justify-content:stretch;padding:8px 14px;gap:4px}
+.vol span{display:flex;justify-content:space-between}
+.vol input{width:100%;height:32px;margin:0;accent-color:var(--pared);cursor:pointer}
+.hoja>.escondido{min-height:44px;margin:0;background:none;color:var(--mute);font-size:max(14px,2.2vh)}
+.saltos{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+#canciones button{min-height:48px;background:var(--soft);color:var(--ink);border-radius:var(--radius);font-size:max(17px,2.6vh);box-shadow:0 3px 0 #cbbb96}
+#canciones{width:min(94vw,max(400px,62vh))}
+#cancionesL{list-style:none;margin:0;padding:3px;display:grid;gap:8px;max-height:52vh;overflow-y:auto}
+#cancionesL button{width:100%;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 14px;text-align:left;box-shadow:none}
+#cancionesL small{font-size:max(14px,2vh);white-space:nowrap}
+#cancionesL [aria-current]{background:var(--accent)}
 .letras{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
 .letras button{background:var(--papel);box-shadow:0 3px 0 #cbbb96;color:var(--on-accent);min-height:48px;font-size:22px;padding:0}
 .hoja .atril{margin:0 -16px;touch-action:auto;font-size:min(50px,calc((min(94vw,400px) - 60px)/7))}

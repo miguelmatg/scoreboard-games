@@ -189,3 +189,14 @@ test('quitar a quien tiene el turno: sus fichas vuelven a la bolsa y sigue el si
   J.quitar(P, 'B', azar);
   assert.equal(P.fase, 'fin');
 });
+
+test('música: están todas las canciones y nunca salen seguidas dos versiones de la misma', () => {
+  const M = require('../alicatado/js/musica.js'), fs = require('node:fs'), path = require('node:path');
+  const archivos = fs.readdirSync(path.join(__dirname, '../alicatado/musica')).sort();
+  assert.deepEqual(M.CANCIONES.map(c => c.archivo + '.mp3').sort(), archivos);
+  for (let n = 0; n < 300; n++) {
+    const ultima = n % 12, l = M.barajar(ultima);
+    assert.deepEqual([...l].sort((a, b) => a - b), M.CANCIONES.map((_, i) => i));
+    [ultima, ...l].forEach((c, i, t) => { if (i) assert.notEqual(M.CANCIONES[c].titulo, M.CANCIONES[t[i - 1]].titulo); });
+  }
+});

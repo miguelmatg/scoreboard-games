@@ -23,6 +23,7 @@
 <main id="app"></main>
 <div id="conex" class="conex hide" role="status"></div>
 <div id="toast" class="hide" role="status"></div>
+<div id="suena" class="hide" aria-live="polite"></div>
 
 <dialog id="menu" class="hoja" aria-labelledby="menuT">
  <h2 id="menuT">Menú</h2>
@@ -32,6 +33,12 @@
   <a href="../" data-exit>Salir al menú de juegos</a>
   <button data-cerrar>Cerrar</button>
  </div>
+</dialog>
+<dialog id="canciones" class="hoja" aria-labelledby="cancionesT">
+ <h2 id="cancionesT">Canciones</h2>
+ <div class="saltos"><button data-salto="-1">Anterior</button><button data-salto="1">Siguiente</button></div>
+ <ol id="cancionesL"></ol>
+ <button class="sec" data-cerrar>Cerrar</button>
 </dialog>
 <dialog id="letra" class="hoja" aria-labelledby="letraT">
  <h2 id="letraT">¿Qué letra es el comodín?</h2>
@@ -57,6 +64,7 @@
 <script src="js/diccionario.js"></script>
 <script src="js/juego.js"></script>
 <script src="js/azulejos.js"></script>
+<script src="js/musica.js"></script>
 <script src="js/tablero.js"></script>
 <script src="js/mano.js"></script>
 <script src="js/app.js"></script>

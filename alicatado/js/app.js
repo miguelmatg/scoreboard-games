@@ -221,11 +221,37 @@ function pantalla() {
   document.addEventListener('click', e => {
     const a = e.target.closest('[data-tv]')?.dataset.tv;
     if (a === 'menu') {
-      $('menuL').innerHTML = v.jugadores.length ? '<button data-tv="echar">Echar a todos los jugadores</button>' : '';
-      $('menuL').classList.toggle('hide', !v.jugadores.length);
+      const vol = Math.round(Musica.volumen() * 100);
+      $('menuL').innerHTML = `<label class="vol"><span>Música <output>${pctVol(vol)}</output></span><input type="range" id="vol" min="0" max="100" step="5" value="${vol}"></label>${v.jugadores.length ? '<button data-tv="echar">Echar a todos los jugadores</button>' : ''}`;
       $('menu').showModal();
     } else if (a === 'echar') { $('menu').close(); confirmarEchar(v, () => { S.echar(); toast('Sala vacía. Ya puede entrar gente nueva'); }); }
+    else if (a === 'canciones') { $('menu').close(); pintarCanciones(); $('canciones').showModal(); $('cancionesL').querySelector('[aria-current]')?.scrollIntoView({ block: 'center' }); }
   });
+
+  /* ---------- Música: solo suena aquí ---------- */
+  const pctVol = n => (n ? `${n} %` : 'Apagada');
+  let quitarTitulo = null;
+  function titulo(que, c) {
+    $('suena').innerHTML = `<small>${que}</small>${esc(c.titulo)}`;
+    $('suena').classList.remove('hide');
+    clearTimeout(quitarTitulo);
+    quitarTitulo = setTimeout(() => $('suena').classList.add('hide'), 6500);
+    if ($('canciones').open) pintarCanciones();
+  }
+  function pintarCanciones() {
+    const foco = document.activeElement?.dataset.cancion;
+    $('cancionesL').innerHTML = Musica.lista().map((c, i) => `<li><button data-cancion="${i}"${c.suena ? ' aria-current="true"' : ''}><span>${esc(c.titulo)}</span>${c.version > 1 ? `<small>Versión ${c.version}</small>` : ''}</button></li>`).join('');
+    if (foco != null) $('cancionesL').querySelector(`[data-cancion="${foco}"]`)?.focus();
+  }
+  $('canciones').addEventListener('click', e => {
+    const s = e.target.closest('[data-salto]'), c = e.target.closest('[data-cancion]');
+    if (s) Musica.saltar(+s.dataset.salto); else if (c) Musica.poner(+c.dataset.cancion); else return;
+    pintarCanciones();
+  });
+  $('menuL').addEventListener('input', e => { if (e.target.id === 'vol') e.target.previousElementSibling.querySelector('output').textContent = pctVol(Math.round(Musica.volumen(e.target.value / 100) * 100)); });
+  // La lista de canciones, medio escondida al final del menú.
+  $('menu').insertAdjacentHTML('beforeend', '<button class="escondido" data-tv="canciones">Canciones</button>');
+  Musica.empezar({ alSonar: c => titulo('Suena', c), alAcabar: c => titulo('Termina', c) });
 
   function escena(clave, html, alPoner) {
     if (puesto === clave) return;

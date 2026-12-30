@@ -65,6 +65,7 @@ La home y cada juego tienen su propio aspecto, pero comparten la misma base:
 - El Bingo es una máquina de chicles retro: rosa chicle, tarjetas blancas de borde grueso, bolas de colores por decenas, menta para lo marcado y amarillo para los botones, con Bungee y DM Sans.
 - Garabatos es vino de fondo con papel blanco, melocotón para los botones y azul pálido para lo elegido, con Baloo 2.
 - Alicatado es una pared de azulejos azules con placas de cerámica crema, letras en azul cobalto, cenefa de colores, amarillo para lo que toca hacer y terracota para los premios grandes, con Bree Serif. Los azulejos y la cenefa se dibujan en `alicatado/js/azulejos.js`.
+- La música de Alicatado (`alicatado/musica/`, 12 canciones hechas con Suno) suena solo en la tele, en orden al azar y con el título al empezar y al acabar cada una (`alicatado/js/musica.js`). El volumen está en el menú de la tele y la lista, para saltar o elegir, en «Canciones», al final de ese menú. Están todas al mismo volumen (-18 LUFS), en MP3 de unos 145 kbps.
 
 ## Salir al menú
 
