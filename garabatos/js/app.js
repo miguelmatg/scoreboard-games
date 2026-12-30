@@ -138,7 +138,7 @@ async function luz() {
   if (!('wakeLock' in navigator) || candado || document.visibilityState !== 'visible') return;
   try { candado = await navigator.wakeLock.request('screen'); candado.addEventListener('release', () => { candado = null; }); } catch (e) { /* sin batería o sin permiso */ }
 }
-if (MODO !== 'inicio') {
+function sinApagarse() {
   luz();
   document.addEventListener('visibilitychange', luz);
   addEventListener('pointerdown', luz, { passive: true });
@@ -807,12 +807,19 @@ function inicio() {
   <button class="sec" id="crear">Crear partida sin tele</button>
  </div>`;
   SB.exitToMenu({ slug: 'garabatos' });
-  $('soyTele').onclick = () => irA('pantalla');
+  // Sin recargar: es la única manera de que el mismo toque ponga la tele a pantalla completa.
+  $('soyTele').onclick = () => {
+    MODO = 'pantalla'; pestana.poner('modo', MODO);
+    document.body.classList.replace('es-inicio', 'es-pantalla');
+    SB.pantallaCompleta?.pedir();
+    sinApagarse(); scrollTo(0, 0); pantalla();
+  };
   $('crear').onclick = () => { HSTORE.save(null); irA('anfitrion'); };
   $('cod').onsubmit = e => { e.preventDefault(); entrar($('codSala').value); };
   document.querySelector('[data-a=escanear]').onclick = escanear;
 }
 $('menu').addEventListener('click', e => { if (e.target === $('menu') || e.target.closest('[data-cerrar]')) $('menu').close(); });
 
+if (MODO !== 'inicio') sinApagarse();
 if (MODO === 'pantalla') pantalla(); else if (MODO === 'inicio') inicio(); else jugar();
 }
