@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.25.0](https://github.com/miguelmatg/scoreboard-games/compare/scoreboard-games-v1.24.0...scoreboard-games-v1.25.0) (2026-12-30)
+
+
+### Novedades
+
+* **alicatado:** pared de azulejos, placas de cerámica y cenefas ([c357b26](https://github.com/miguelmatg/scoreboard-games/commit/c357b26cc12d428ad3c9705bc9db003c6a5a8f18))
+* **alicatado:** pared de azulejos, placas de cerámica y cenefas ([ab155d1](https://github.com/miguelmatg/scoreboard-games/commit/ab155d11b5849fbbf3086e6e9a55ca89eaeff22e))
+
 ## [1.24.0](https://github.com/miguelmatg/scoreboard-games/compare/scoreboard-games-v1.23.0...scoreboard-games-v1.24.0) (2026-12-30)
 
 
