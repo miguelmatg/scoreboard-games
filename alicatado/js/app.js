@@ -215,7 +215,7 @@ function pantalla() {
   const app = $('app');
   let v = null, tab = null, puesto = '';
   const S = abrirSala({ alCambiar: v2 => { v = v2; pintar(); } });
-  const cab = `<header class="tv-cab"><h1>Alicatado</h1><button class="ctl" data-tv="menu" aria-label="Menú" aria-haspopup="dialog">${MENU}</button></header>`;
+  const cab = `<header class="tv-cab"><h1>${Azulejos.TITULO}</h1><button class="ctl" data-tv="menu" aria-label="Menú" aria-haspopup="dialog">${MENU}</button></header>`;
 
   /* La tele no se toca para jugar; el menú es para lo que no puede esperar a que el máster esté. */
   document.addEventListener('click', e => {
@@ -236,12 +236,12 @@ function pantalla() {
   function pintar() { if (v.fase === 'sala') sala(); else partida(); }
   function sala() {
     const m = v.jugadores.find(j => j.disp === v.master), n = v.jugadores.length;
-    escena('sala' + v.codigo, `<div class="tv tv-sala"><section>${cab}<div class="entra">${qr(enlace(v.codigo))}</div><p>Escanea para entrar o pon el código</p><b class="codigo">${v.codigo}</b></section><section class="mesa"><div id="gente"></div><p id="plan"></p></section></div>`);
-    poner($('gente'), v.jugadores.map(j => `<div class="quien${v.fuera.includes(j.disp) ? ' off' : ''}" style="--n:${j.nombre.length}">${Azulejos.nombre(j.nombre, j.a)}</div>`).join('') + (n < Juego.MAX_JUGADORES ? `<div class="libre">${n ? 'Otro sitio libre' : 'Poneos el nombre y elegid azulejo en el móvil'}</div>` : ''));
-    poner($('plan'), !n ? 'De 2 a 4 jugadores, cada uno con su móvil.' : n < Juego.MIN_JUGADORES ? 'Falta otro jugador para empezar.' : `${esc(m?.nombre || '')} empieza la partida desde su móvil.`);
+    escena('sala' + v.codigo, `<div class="tv tv-sala">${cab}<section class="placa entra">${qr(enlace(v.codigo))}<p>Escanéalo o escribe el código</p><b class="codigo">${v.codigo}</b></section><section class="mesa"><div id="gente"></div><p id="plan"></p></section></div>`);
+    poner($('gente'), v.jugadores.map(j => `<div class="quien${v.fuera.includes(j.disp) ? ' off' : ''}" style="--n:${j.nombre.length}">${Azulejos.nombre(j.nombre, j.a)}</div>`).join('') + Array.from({ length: Juego.MAX_JUGADORES - n }, () => `<div class="libre" aria-hidden="true">${'<i></i>'.repeat(7)}</div>`).join(''));
+    poner($('plan'), !n ? 'Poneos el nombre y elegid azulejo en el móvil. De 2 a 4 jugadores.' : n < Juego.MIN_JUGADORES ? 'Falta otro jugador para empezar.' : `${esc(m?.nombre || '')} empieza la partida desde su móvil.`);
   }
   function partida() {
-    escena('partida', `<div class="tv"><section>${cab}<h2 id="titulo"></h2><div id="marcador"></div><div class="tv-pie"><p id="dice"></p><p id="bolsa"></p></div></section><div class="tv-tab"><div id="tab"></div></div></div>`, () => { tab = Tablero.crear($('tab')); });
+    escena('partida', `<div class="tv"><section>${cab}<h2 id="titulo"></h2><div id="marcador"></div><div class="tv-pie"><p id="dice"></p><p id="bolsa"></p></div></section><div class="tv-tab marco"><div id="tab"></div></div></div>`, () => { tab = Tablero.crear($('tab')); });
     const j = quien(v, v.turno), fin = v.fase === 'fin';
     poner($('titulo'), fin ? esc(quienGana(v)) : `Juega ${esc(j?.nombre || '')}`);
     poner($('marcador'), fin ? tabla(v) : `<ol class="tabla">${v.jugadores.map(x => `<li class="${x.id === v.turno ? 'toca' : ''}${v.fuera.includes(x.disp) ? ' off' : ''}">${lomo(x.a)}<b>${esc(x.nombre)}</b>${v.fuera.includes(x.disp) ? '<small>Sin conexión</small>' : v.bolsa ? '' : `<small>${plural(x.fichas, 'ficha', 'fichas')}</small>`}<em class="num">${num(x.puntos)}</em></li>`).join('')}</ol>`);
@@ -380,7 +380,7 @@ function jugar() {
   function montarMesa() {
     app.__html = null;
     app.innerHTML = `<div class="juego"><header class="cab"><h1 id="titulo"></h1><span id="bolsa"></span><button class="ctl" data-a="menu" aria-label="Menú" aria-haspopup="dialog">${MENU}</button></header>
-      <div class="marcas" id="marcas"></div><div class="ventana" id="ventana"><div id="tab"></div></div>
+      <div class="marcas" id="marcas"></div><div class="tira"></div><div class="ventana" id="ventana"><div id="tab"></div></div><div class="tira"></div>
       <div class="mandos"><div class="dice"><p id="dice" role="status"></p><button class="chico" id="aceptar" data-a="aceptar">Aceptar</button><button class="chico" id="vista" data-a="vista"></button></div>
       <div class="atril" id="atril"></div>
       <div class="botones"><button class="sec" id="mezclar" data-a="mezclar"></button><button class="sec" id="cambiar" data-a="cambiar">Cambiar</button><button class="sec" id="pasar" data-a="pasar">Pasar</button><button class="pri" id="jugar" data-a="jugar">Jugar</button></div></div></div>`;
@@ -498,7 +498,7 @@ function jugar() {
 function inicio() {
   $('app').innerHTML = `<div class="pag viva">
   <a class="volver" href="../" data-exit>‹ Juegos</a>
-  <h1 class="marca-t">Alicatado</h1>
+  <h1 class="marca-t">${Azulejos.TITULO}</h1>
   <p>Palabras cruzadas con fichas: el tablero en la tele y las tuyas en el móvil, sin que las vea nadie.</p>
   <button class="pri" id="soyTele">Esta es la tele</button>
   ${otraPartida}

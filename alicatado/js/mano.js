@@ -281,7 +281,7 @@ const Mano = (() => {
     // Con el teclado los botones del atril mandan un click sin puntero.
     atril.addEventListener('click', e => { const b = e.target.closest('[data-id]'); if (b && e.detail === 0 && puede()) tocarFicha(+b.dataset.id); });
     // iOS: que no amplíe la página ni saque la lupa al arrastrar.
-    [ventana, atril].forEach(el => el.addEventListener('touchstart', e => e.preventDefault(), { passive: false }));
+    [ventana, atril].forEach(el => el.addEventListener('touchstart', e => { if (e.cancelable) e.preventDefault(); }, { passive: false }));
 
     medir();
     return {

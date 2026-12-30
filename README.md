@@ -64,7 +64,7 @@ La home y cada juego tienen su propio aspecto, pero comparten la misma base:
 - El Impostor es una rueda de reconocimiento de comisaría: pared gris con rayas de altura, placas blancas con franja negra, naranja de aviso y el sello rojo, con Anton y Barlow.
 - El Bingo es una máquina de chicles retro: rosa chicle, tarjetas blancas de borde grueso, bolas de colores por decenas, menta para lo marcado y amarillo para los botones, con Bungee y DM Sans.
 - Garabatos es vino de fondo con papel blanco, melocotón para los botones y azul pálido para lo elegido, con Baloo 2.
-- Alicatado es azul de azulejo con juntas claras y amarillo para lo que toca hacer, con Bree Serif. Los ocho azulejos de los jugadores se dibujan en `alicatado/js/azulejos.js`.
+- Alicatado es una pared de azulejos azules con placas de cerámica crema, letras en azul cobalto, cenefa de colores, amarillo para lo que toca hacer y terracota para los premios grandes, con Bree Serif. Los azulejos y la cenefa se dibujan en `alicatado/js/azulejos.js`.
 
 ## Salir al menú
 
