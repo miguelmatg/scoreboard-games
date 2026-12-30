@@ -144,6 +144,9 @@ const BingoFrases = (() => {
     'bien-bingo': '¡Bingo correcto! ¡Enhorabuena! ¡Tenemos ganador!',
     'alguna-linea': '¿Alguna línea más? Si la tenéis, ¡cantadla ya!',
     'linea-cerrada': '¡Línea cerrada! Seguimos jugando para bingo.',
+    'algun-bingo': '¿Algún bingo más? Si lo tenéis, ¡cantadlo ya!',
+    recuento: '¡Fin de la ronda! Vamos a contar los puntos.',
+    campeon: '¡Se acabó la partida! ¡Enhorabuena, tenemos campeón!',
   };
   /* Cuando alguien canta: se elige una al azar. */
   const CANTAN = {

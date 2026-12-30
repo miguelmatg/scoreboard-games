@@ -114,8 +114,8 @@ test('bingo: con el cartón entero termina la partida; sin línea activada no se
   assert.equal(R.faltan(c, P.sacadas), 0);
   const res = R.cantar(P, 'm-lucia', 'bingo');
   assert.ok(res.ok);
-  assert.equal(res.P.fase, 'fin');
-  assert.equal(R.sacar(res.P), res.P);
+  assert.equal(R.sacar(res.P), res.P, 'con el bingo cantado ya no salen bolas');
+  assert.equal(R.cerrarBingo(res.P).fase, 'fin');
   // Otra partida: mismos jugadores, sin cartones, en la sala.
   const O = R.otra(res.P);
   assert.equal(O.fase, 'sala');
@@ -266,4 +266,103 @@ test('línea: sigue abierta con la misma bola hasta que la pantalla la cierra', 
   assert.equal(R.paraMovil(P, 'm-lucia').lineaCerrada, true);
   // Sin ninguna línea no se cierra nada.
   assert.equal(R.cerrarLinea(R.empezar(partida())).lineaCerrada, undefined);
+});
+
+test('bingo: si dos lo tienen con la misma bola, ganan los dos', () => {
+  let P = partida();
+  P = R.ajustar(P, { apuesta: { on: true, precio: 1, linea: 0 } });
+  P = R.empezar(P);
+  while (P.bolsa.length) P = R.sacar(P);
+  P = R.cantar(P, 'm-ana', 'bingo').P;
+  assert.ok(R.otroBingo(P), 'Lucía también lo tiene');
+  const res = R.cantar(P, 'm-lucia', 'bingo');
+  assert.ok(res.ok);
+  P = R.cerrarBingo(res.P);
+  assert.deepEqual(P.bingos.map(x => x.disp), ['m-ana', 'm-lucia']);
+  assert.equal(R.premio(P, 'bingo'), R.bote(P).total / 2);
+  assert.equal(R.otroBingo(P), false);
+  assert.equal(R.cantar(P, 'm-lucia', 'bingo').motivo, 'no-toca', 'cerrado, ya no se canta');
+  assert.equal(R.cerrarBingo(R.empezar(partida())).fase, 'juego', 'sin bingo no se cierra nada');
+});
+
+/* Una ronda preparada: Ana canta bingo con las 15 primeras bolas y a Lucía le faltan `faltan`. */
+function rondaPreparada(P, faltan) {
+  const ana = R.casillas(P.jugadores['m-ana'].cartones[0]);
+  const c = P.jugadores['m-lucia'].cartones[0], libres = R.NUMEROS.filter(n => !ana.includes(n));
+  // Un cartón de Lucía hecho con bolas de Ana y las que le faltan (basta con que sean 15 números).
+  const suyas = [...ana.slice(0, 15 - faltan), ...libres.slice(0, faltan)];
+  let i = 0;
+  c.filas = c.filas.map(f => f.map(n => (n == null ? null : suyas[i++])));
+  P.bolsa = [...ana, ...libres];
+  P.sacadas = [];
+  for (let k = 0; k < 15; k++) P = R.sacar(P);
+  return P;
+}
+const competitiva = (mas = {}) => R.empezar(R.ajustar(partida(), { tipo: 'competitivo', rondas: 3, ...mas }));
+
+test('competitivo: un cartón por persona y solo se elige en la sala', () => {
+  let P = R.ajustar(partida(), { tipo: 'competitivo', rondas: 5 });
+  assert.equal(R.ajustar(P, { tipo: 'otro', rondas: 4 }).ajustes.tipo, 'competitivo');
+  assert.equal(R.ajustar(P, { rondas: 4 }).ajustes.rondas, 5);
+  assert.equal(R.paraMovil(P, 'm-ana').yo.pide, 1);
+  P = R.empezar(P);
+  assert.ok(Object.values(P.jugadores).every(j => j.cartones.length === 1));
+  assert.equal(R.ajustar(P, { tipo: 'clasico' }).ajustes.tipo, 'competitivo');
+  assert.equal(R.unir(P, 'm-tarde', { nombre: 'Tarde', cartones: 3 }).jugadores['m-tarde'].cartones.length, 1);
+  assert.equal(R.empezar(partida()).torneo, undefined, 'el clásico no lleva puntos');
+});
+
+test('competitivo: puntos de la ronda (posición de la bola, línea, bingo y casi)', () => {
+  const suma = Array.from({ length: 15 }, (_, i) => 90 - i).reduce((a, b) => a + b, 0);
+  for (const [faltan, casi] of [[1, 500], [2, 250], [3, 0]]) {
+    let P = rondaPreparada(competitiva(), faltan);
+    P = R.cantar(P, 'm-ana', 'linea').P;
+    P = R.cantar(P, 'm-ana', 'bingo').P;
+    const r = R.puntosRonda(P);
+    assert.equal(r['m-ana'].numeros, suma);
+    assert.equal(r['m-ana'].total, suma + 500 + 1500);
+    assert.equal(r['m-ana'].bolas[P.sacadas[0]], 90);
+    assert.equal(r['m-lucia'].falta, faltan);
+    assert.equal(r['m-lucia'].casi, casi);
+    assert.equal(r['m-lucia'].total, r['m-lucia'].numeros + casi);
+  }
+});
+
+test('competitivo: los puntos no salen hacia los móviles hasta que se cuentan en la pantalla', () => {
+  let P = rondaPreparada(competitiva(), 1);
+  P = R.cerrarBingo(R.cantar(P, 'm-ana', 'bingo').P);
+  assert.equal(P.torneo.rondas.length, 1);
+  let m = R.paraMovil(P, 'm-ana').torneo;
+  assert.equal(m.visto, false);
+  assert.ok(m.tabla.every(x => x.total === 0 && x.ronda === null));
+  P = R.marcarVisto(P);
+  m = R.paraMovil(P, 'm-lucia').torneo;
+  assert.deepEqual(m.tabla.map(x => [x.puesto, x.yo]), [[1, false], [2, true]]);
+  assert.ok(m.tabla[0].total > 1500);
+});
+
+test('competitivo: las rondas suman, gana quien más tiene y el bote es suyo', () => {
+  let P = competitiva({ apuesta: { on: true, precio: 2, linea: 30 } });
+  assert.deepEqual([R.bote(P).total, R.bote(P).linea], [4, 0]);
+  for (let r = 1; r <= 3; r++) {
+    assert.equal(P.torneo.ronda, r);
+    P = rondaPreparada(P, 1);
+    P = R.cantar(P, 'm-ana', 'bingo').P;
+    assert.equal(R.siguienteRonda(P), P, 'hasta cerrar la ronda no hay otra');
+    P = R.marcarVisto(R.cerrarBingo(P));
+    if (r < 3) { assert.ok(R.quedanRondas(P)); assert.deepEqual(R.campeones(P), []); P = R.siguienteRonda(P); }
+  }
+  assert.ok(R.torneoAcabado(P));
+  assert.equal(R.siguienteRonda(P), P);
+  const t = R.clasificacion(P);
+  assert.equal(t[0].total, P.torneo.rondas.reduce((a, x) => a + x['m-ana'].total, 0));
+  assert.deepEqual(R.campeones(P).map(x => x.disp), ['m-ana']);
+  assert.equal(R.premioFinal(P), 4);
+  assert.equal(R.premio(P, 'bingo'), null);
+  assert.equal(R.otra(P).torneo, undefined);
+  assert.equal(R.otra(P).ajustes.tipo, 'competitivo');
+  // Empate: mismo puesto y bote a medias.
+  P.torneo.rondas.forEach(x => { x['m-lucia'].total = x['m-ana'].total; });
+  assert.deepEqual(R.clasificacion(P).map(x => x.puesto), [1, 1]);
+  assert.equal(R.premioFinal(P), 2);
 });
