@@ -61,6 +61,7 @@ const enlace = codigo => `${base}?sala=${codigo}`;
 const qr = texto => { const q = qrcode(0, 'M'); q.addData(texto); q.make(); return q.createSvgTag({ cellSize: 4, margin: 0, scalable: true, alt: 'Código QR para entrar' }); };
 const quien = (v, id) => v.jugadores.find(j => j.id === id);
 const poner = (el, html) => { if (el.__html === html) return false; el.innerHTML = html; el.__html = html; return true; };
+const DISCO = '<i class="disco" aria-hidden="true"></i>'; // gira mientras suena
 const MENU = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>';
 const palabras = l => y(l.map(Diccionario.escribir));
 const lomo = (a, cls = '') => `<span class="lomo ${cls}">${Azulejos.ficha({ a })}</span>`;
@@ -221,11 +222,49 @@ function pantalla() {
   document.addEventListener('click', e => {
     const a = e.target.closest('[data-tv]')?.dataset.tv;
     if (a === 'menu') {
-      $('menuL').innerHTML = v.jugadores.length ? '<button data-tv="echar">Echar a todos los jugadores</button>' : '';
-      $('menuL').classList.toggle('hide', !v.jugadores.length);
+      const vol = Math.round(Musica.volumen() * 100);
+      $('menuL').innerHTML = `<label class="vol"><span>Música <output>${pctVol(vol)}</output></span><input type="range" id="vol" min="0" max="100" step="5" value="${vol}"><span class="sonando" aria-hidden="true">${DISCO}<b data-m-titulo></b><small data-m-tiempo></small></span></label>${v.jugadores.length ? '<button data-tv="echar">Echar a todos los jugadores</button>' : ''}`;
+      avanzar();
       $('menu').showModal();
     } else if (a === 'echar') { $('menu').close(); confirmarEchar(v, () => { S.echar(); toast('Sala vacía. Ya puede entrar gente nueva'); }); }
+    else if (a === 'canciones') { $('menu').close(); pintarCanciones(); $('canciones').showModal(); $('cancionesL').querySelector('[aria-current]')?.scrollIntoView({ block: 'center' }); }
   });
+
+  /* ---------- Música: solo suena aquí ---------- */
+  const pctVol = n => (n ? `${n} %` : 'Apagada');
+  const minutos = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+  function avanzar() {
+    const m = Musica.tiempo(), hora = m.d ? `${minutos(m.t)} / ${minutos(m.d)}` : '';
+    document.querySelectorAll('.sonando').forEach(e => e.classList.toggle('hide', !m.suena));
+    document.querySelectorAll('[data-m-titulo]').forEach(e => { if (e.textContent !== m.titulo) e.textContent = m.titulo; });
+    document.querySelectorAll('[data-m-tiempo]').forEach(e => { if (e.textContent !== hora) e.textContent = hora; });
+    document.querySelectorAll('.avance>i').forEach(e => { e.style.transform = `scaleX(${m.d ? m.t / m.d : 0})`; });
+    document.body.classList.toggle('parada', !m.suena);
+  }
+  let quitarTitulo = null;
+  function titulo(que, c) {
+    $('suena').innerHTML = `${DISCO}<div><small>${que}<span data-m-tiempo></span></small>${esc(c.titulo)}<i class="avance"><i></i></i></div>`;
+    avanzar();
+    $('suena').classList.remove('hide');
+    clearTimeout(quitarTitulo);
+    quitarTitulo = setTimeout(() => $('suena').classList.add('hide'), 10000);
+    if ($('canciones').open) pintarCanciones();
+  }
+  function pintarCanciones() {
+    const foco = document.activeElement?.dataset.cancion;
+    $('cancionesL').innerHTML = Musica.lista().map((c, i) => `<li><button data-cancion="${i}"${c.suena ? ' aria-current="true"' : ''}><span>${c.suena ? DISCO : ''}${esc(c.titulo)}${c.version > 1 ? ` <small>Versión ${c.version}</small>` : ''}</span>${c.suena ? '<small data-m-tiempo></small><i class="avance"><i></i></i>' : ''}</button></li>`).join('');
+    avanzar();
+    if (foco != null) $('cancionesL').querySelector(`[data-cancion="${foco}"]`)?.focus();
+  }
+  $('canciones').addEventListener('click', e => {
+    const s = e.target.closest('[data-salto]'), c = e.target.closest('[data-cancion]');
+    if (s) Musica.saltar(+s.dataset.salto); else if (c) Musica.poner(+c.dataset.cancion); else return;
+    pintarCanciones();
+  });
+  $('menuL').addEventListener('input', e => { if (e.target.id === 'vol') e.target.previousElementSibling.querySelector('output').textContent = pctVol(Math.round(Musica.volumen(e.target.value / 100) * 100)); });
+  // La lista de canciones, medio escondida al final del menú.
+  $('menu').insertAdjacentHTML('beforeend', '<button class="escondido" data-tv="canciones">Canciones</button>');
+  Musica.empezar({ alSonar: c => titulo('Suena', c), alAcabar: c => titulo('Termina', c), alAvanzar: avanzar });
 
   function escena(clave, html, alPoner) {
     if (puesto === clave) return;
