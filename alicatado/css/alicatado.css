@@ -170,7 +170,7 @@ span.sitio{box-shadow:inset 0 3px 6px rgb(0 0 0/.45),inset 0 0 0 1px var(--pared
 /* Tele, antes de empezar: a la izquierda cómo se entra; a la derecha, los cuatro sitios */
 .tv-sala{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);gap:4vh 5vw;padding:4.5vh 4vw 5vh}
 .tv-sala .tv-cab{grid-column:1/3}
-.tv-sala .tv-cab h1{font-size:min(14vh,7.4vw)}
+.tv-sala .tv-cab h1{font-size:min(14vh,8.4vw)}
 .tv-sala .entra{--m:4vh;align-self:center;width:58vh;padding:2.4vh;gap:1.4vh;background-color:var(--card)}
 .tv-sala .entra svg{width:41vh;margin:0 auto;mix-blend-mode:multiply}
 .tv-sala .entra p{font-size:2.9vh;line-height:1.2}
@@ -186,26 +186,20 @@ span.sitio{box-shadow:inset 0 3px 6px rgb(0 0 0/.45),inset 0 0 0 1px var(--pared
 .libre i{width:.96em;height:.96em;margin:.02em;border-radius:.04em;background:rgb(10 26 72/.55);box-shadow:inset 0 .04em .1em rgb(0 0 0/.5),inset 0 -1px 0 rgb(255 255 255/.14)}
 
 /* Título de la canción: tapa un momento el rótulo del juego, que es lo único que no hace falta ver */
-#suena{position:fixed;z-index:20;top:1.2vh;left:2vw;max-width:calc(100vw - 95.5vh - 4vw - max(44px,6.4vh));background:var(--card);color:var(--ink);border:1.1vh solid var(--pared);border-image:var(--cenefa) 40/1 round;padding:.3vh 1.6vh .6vh;font-size:3.7vh;line-height:1.1;box-shadow:0 1vh 2.4vh rgb(0 0 0/.45);animation:rise .5s var(--ease-out)}
+#suena{display:flex;align-items:center;gap:1.4vh;position:fixed;z-index:20;top:1.2vh;left:2vw;max-width:calc(100vw - 95.5vh - 4vw - max(44px,6.4vh));background:var(--card);color:var(--ink);border:1.1vh solid var(--pared);border-image:var(--cenefa) 40/1 round;padding:.3vh 1.6vh .6vh;font-size:3.7vh;line-height:1.1;box-shadow:0 1vh 2.4vh rgb(0 0 0/.45);animation:rise .5s var(--ease-out)}
 #suena small{display:flex;justify-content:space-between;gap:2vh;font-size:2.1vh;color:var(--mute)}
 
 .avance{display:block;height:.6vh;min-height:4px;border-radius:1vh;background:rgb(23 48 111/.2);overflow:hidden}
 .avance>i{display:block;height:100%;background:var(--terracota);transform:scaleX(0);transform-origin:0 50%}
+#suena .disco{width:6vh;height:6vh}
 #suena .avance{margin-top:.5vh}
-.sonando{font-size:2.6vh;line-height:1.2;color:var(--sobre-m)}
-.sonando>span{display:flex;align-items:center;gap:1vh;margin-bottom:.7vh}
-.sonando b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.sonando .avance{background:rgb(255 255 255/.25)}
-.sonando .avance>i{background:var(--accent)}
-.tv-sala .sonando{position:absolute;right:calc(var(--ctl) + 3vh);top:2.4vh;width:min(46vh,calc(100vw - 9*min(14vh,7.4vw) - 4vw - var(--ctl) - 6vh))}
+.sonando{align-items:center;gap:10px;color:var(--mute);margin-top:4px}
+.sonando b{flex:1;min-width:0}
 [data-m-tiempo]{font-variant-numeric:tabular-nums;white-space:nowrap}
-.ondas{display:inline-flex;align-items:flex-end;gap:.12em;height:.8em;flex:none}
-.ondas i{width:.18em;height:100%;background:currentColor;transform:scaleY(.4);transform-origin:50% 100%;animation:ondas .9s ease-in-out infinite alternate}
-.ondas i:nth-child(2){animation-duration:.65s;animation-delay:-.3s}
-.ondas i:nth-child(3){animation-duration:.8s;animation-delay:-.6s}
-.parada .ondas i{animation-play-state:paused}
-@keyframes ondas{from{transform:scaleY(.25)}to{transform:scaleY(1)}}
-@media (prefers-reduced-motion:reduce){.ondas i{animation:none}}
+.disco{display:block;flex:none;width:1.5em;height:1.5em;border-radius:50%;background:radial-gradient(circle,var(--card) 0 7%,var(--terracota) 8% 33%,transparent 34%),conic-gradient(#17181a,#6d7384 12%,#17181a 24% 50%,#6d7384 62%,#17181a 74%);animation:disco 2.4s linear infinite}
+.parada .disco{animation-play-state:paused}
+@keyframes disco{to{transform:rotate(1turn)}}
+@media (prefers-reduced-motion:reduce){.disco{animation:none}}
 
 /* Diálogos */
 .hoja{border:0;border-radius:var(--radius-lg);padding:20px 16px;background:var(--card);color:var(--ink);width:min(94vw,400px)}
@@ -236,7 +230,7 @@ span.sitio{box-shadow:inset 0 3px 6px rgb(0 0 0/.45),inset 0 0 0 1px var(--pared
 #cancionesL button{position:relative;overflow:hidden;width:100%;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 14px;text-align:left;box-shadow:none}
 #cancionesL small{font-size:max(14px,2vh);white-space:nowrap}
 #cancionesL [aria-current]{background:var(--accent)}
-#cancionesL .ondas{margin-right:10px}
+#cancionesL button>span{display:flex;align-items:center;gap:10px}
 #cancionesL .avance{position:absolute;left:0;right:0;bottom:0;border-radius:0}
 .letras{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
 .letras button{background:var(--papel);box-shadow:0 3px 0 #cbbb96;color:var(--on-accent);min-height:48px;font-size:22px;padding:0}

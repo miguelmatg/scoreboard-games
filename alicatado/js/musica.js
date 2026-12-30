@@ -42,7 +42,7 @@ const Musica = (() => {
   let vol = Number.isFinite(G.vol) ? Math.min(1, Math.max(0, G.vol)) : 0.6;
   const guardar = () => STORE.save({ orden, puesto, vol });
   const MAX = 0.8, ganancia = () => MAX * vol ** 2; // de fondo, por debajo de las voces de la mesa
-  const AVISO = 7, PAUSA = 1500;                    // segundos antes del final en que se avisa; silencio entre canciones (ms)
+  const AVISO = 10, PAUSA = 1500;                   // segundos antes del final en que se avisa; silencio entre canciones (ms)
 
   let audio = null, ctx = null, nodo = null, avisos = {}, cargada = null, avisada = false, probando = false, fallos = 0, espera = null;
   const actual = () => CANCIONES[orden[puesto]];
