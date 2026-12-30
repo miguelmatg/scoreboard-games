@@ -12,8 +12,8 @@
  *   alicatado-dispositivo  id fijo del móvil
  *
  * Mensajes (dentro de la sala):
- *   hola { nombre, a }     sin nombre solo mira: así se ve qué azulejos quedan antes de entrar
- *   móvil → sala   soy { nombre, a } · colocar { clave, puestas } · jugar { clave, puestas }
+ *   hola { nombre, a }     sin nombre aún no entra: ve qué azulejos quedan y, si trae uno, lo reserva
+ *   móvil → sala   reservar { a, nombre } · soy { nombre, a } · colocar { clave, puestas } · jugar { clave, puestas }
  *                  cambiar { clave, letras } · pasar { clave } · mando { a, k } (solo el máster)
  *   sala → móvil   estado { v } (Juego.vista) · aviso { texto }
  */
@@ -121,6 +121,7 @@ if (MODO !== 'inicio') {
 function abrirSala({ alCambiar, alAvisar = () => {}, local = null }) {
   const guardada = HSTORE.load();
   const P = guardada?.P?.v === 1 ? guardada.P : Juego.nueva();
+  P.reservas = {}; // las vuelve a pedir cada móvil al conectarse
   let codigo = Sala.limpiarCodigo(guardada?.codigo) || Sala.nuevoCodigo();
   const nacio = Date.now(), ausentes = new Map(); // disp → desde cuándo no está
   let sala = null;
@@ -146,7 +147,8 @@ function abrirSala({ alCambiar, alAvisar = () => {}, local = null }) {
     if (!m || typeof m !== 'object') return;
     const deAhora = m.clave === `${P.partida}-${P.n}`; // lo de un turno que ya pasó no cuenta
     let si = false;
-    if (m.t === 'soy') si = Juego.unir(P, disp, m);
+    if (m.t === 'reservar') { if (Juego.reservar(P, disp, m.a, m.nombre)) si = true; else if (disp === local) alCambiar(vista(local)); else enviarA(disp); } // si no puede, que vea de quién es
+    else if (m.t === 'soy') si = Juego.unir(P, disp, m);
     else if (m.t === 'mando') si = disp === P.master && mando(m);
     else if (!deAhora || !P.jugadores.some(j => j.disp === disp && j.id === P.turno)) si = false;
     else if (m.t === 'colocar') si = Juego.colocar(P, disp, m.puestas);
@@ -182,7 +184,7 @@ function abrirSala({ alCambiar, alAvisar = () => {}, local = null }) {
   }
   function hola(disp, h) {
     ausentes.delete(disp);
-    if (h?.nombre) Juego.unir(P, disp, h);
+    if (h?.nombre) Juego.unir(P, disp, h); else Juego.reservar(P, disp, h?.a, '');
     cambia();
   }
   function abrir() {
@@ -190,7 +192,7 @@ function abrirSala({ alCambiar, alAvisar = () => {}, local = null }) {
       id: idSala(codigo),
       alHola: (c, h) => { hola(c.id, h); enviarA(c.id); },
       alMensaje: (c, m) => recibir(c.id, m),
-      alSalir: c => { ausentes.set(c.id, Date.now()); setTimeout(cambia, 6500); },
+      alSalir: c => { if (Juego.soltar(P, c.id)) setTimeout(cambia); ausentes.set(c.id, Date.now()); setTimeout(cambia, 6500); },
       alEstado: (e, n) => {
         // Código ocupado una y otra vez sin nadie dentro: mejor otro.
         if (e === 'ocupada' && n >= 4 && P.jugadores.every(j => j.disp === local)) { sala.cerrar(); codigo = Sala.nuevoCodigo(); abrir(); cambia(); return; }
@@ -260,7 +262,7 @@ function pantalla() {
 function jugar() {
   const app = $('app');
   let E = null, estado = 'conectando', editar = false, mano = null, enl = null, S = null;
-  let elegido = M.a;                  // azulejo marcado en la página de entrar
+  let elegido = M.a, pedido = null;   // azulejo que tengo reservado al entrar, y el que acabo de tocar
   let enviada = '', primera = true;   // lo último que se ha contado de lo que voy poniendo
   // Si la partida no aparece se ofrece probar otro código o salir. A media partida se espera más:
   // puede ser la tele recargando. `perdida` se queda puesta hasta que la partida conteste.
@@ -272,7 +274,7 @@ function jugar() {
   const yo = () => quien(E, E.yo);
 
   const syncExit = SB.exitToMenu({ slug: 'alicatado', inProgress: () => E?.fase === 'jugar' && !!E.yo, status: () => (E?.yo ? plural(yo().puntos, 'punto', 'puntos') : 'Jugando') });
-  const presentarme = () => (M.nombre && pestana.leer('dentro') === M.codigo ? { nombre: M.nombre, a: M.a } : {});
+  const presentarme = () => (M.nombre && pestana.leer('dentro') === M.codigo ? { nombre: M.nombre, a: M.a } : { a: elegido });
 
   function conectar() {
     if (MODO === 'anfitrion') {
@@ -344,14 +346,21 @@ function jugar() {
   /* ---------- Entrar: nombre y azulejo ---------- */
   const vistaEntrar = () => `<form class="pag entrar" id="entrar"><label>Tu nombre<input id="nombre" maxlength="12" autocomplete="nickname" autocapitalize="words" required value="${esc(M.nombre)}"></label>
     <div class="muestra viva" id="muestra"></div><h2>Elige tu azulejo</h2><div class="modelos viva" id="modelos"></div>
-    <div class="abajo"><button class="pri">${E.yo ? 'Guardar' : 'Entrar'}</button></div></form>`;
+    <div class="abajo"><button class="pri" id="guardar">${E.yo ? 'Guardar' : 'Entrar'}</button></div>${E.yo ? '' : '<button class="sec" type="button" data-a="dejar">Volver al inicio</button>'}</form>`;
   function actualizarEntrar() {
-    const de = i => E.jugadores.find(j => j.a === i && j.id !== E.yo);
-    if (elegido == null || de(elegido)) elegido = E.yo ? yo().a : Azulejos.LISTA.findIndex((_, i) => !de(i));
-    const n = Juego.limpiarNombre($('nombre').value) || 'Tu nombre';
+    const de = i => E.jugadores.find(j => j.a === i && j.id !== E.yo) || E.reservas.find(r => r.a === i && !r.mia);
+    elegido = E.reservas.find(r => r.mia)?.a ?? (E.yo ? yo().a : null);
+    if (pedido != null && de(pedido)) toast('Se te han adelantado. Elige otro azulejo');
+    pedido = null;
+    pintarMuestra();
+    poner($('modelos'), Azulejos.LISTA.map((m, i) => { const d = de(i); return `<button type="button" data-a="azulejo" data-k="${i}" aria-pressed="${elegido === i}" ${d ? 'disabled' : ''}>${Azulejos.ficha({ a: i })}<span>${d ? (d.nombre ? `Lo tiene ${esc(d.nombre)}` : 'Ya lo tiene otro') : m.nombre}</span></button>`; }).join(''));
+  }
+
+  function pintarMuestra() {
+    const n = Juego.limpiarNombre($('nombre').value) || 'Tu nombre', hay = elegido != null;
     $('muestra').style.setProperty('--n', Math.max(4, n.length));
-    poner($('muestra'), Azulejos.nombre(n, elegido));
-    poner($('modelos'), Azulejos.LISTA.map((m, i) => { const d = de(i); return `<button type="button" data-a="azulejo" data-k="${i}" aria-pressed="${elegido === i}" ${d ? 'disabled' : ''}>${Azulejos.ficha({ a: i })}<span>${d ? `Lo tiene ${esc(d.nombre)}` : m.nombre}</span></button>`; }).join(''));
+    poner($('muestra'), hay ? Azulejos.nombre(n, elegido) : '<p>Toca el que más te guste. Es del primero que lo toque.</p>');
+    $('guardar').disabled = !hay;
   }
 
   function vistaSala() {
@@ -447,8 +456,8 @@ function jugar() {
   const cerrarMenu = () => { if ($('menu').open) $('menu').close(); };
   const ACC = {
     menu: abrirMenu,
-    azulejo: b => { elegido = +b.dataset.k; actualizarEntrar(); },
-    editar: () => { editar = true; elegido = yo().a; pintar(); },
+    azulejo: b => { pedido = +b.dataset.k; enviar({ t: 'reservar', a: pedido, nombre: $('nombre').value }); },
+    editar: () => { editar = true; pintar(); },
     master: b => mando('master', b.dataset.k),
     quitar: b => { if (seguro(b, '¿Seguro?')) { cerrarMenu(); mando('quitar', b.dataset.k); } },
     empezar: () => { SB.pantallaCompleta?.pedir(); mando('empezar'); },
@@ -466,12 +475,12 @@ function jugar() {
     dejar: () => { M.activo = false; M.anfitrion = false; MSTORE.save(M); enl?.cerrar(); SB.progress.set('alicatado', null); irA('inicio'); },
   };
   document.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b && !b.disabled) ACC[b.dataset.a]?.(b); });
-  app.addEventListener('input', e => { if (e.target.id === 'nombre') actualizarEntrar(); });
+  app.addEventListener('input', e => { if (e.target.id === 'nombre') pintarMuestra(); });
   app.addEventListener('submit', e => {
     e.preventDefault();
     if (e.target.id === 'cod') { entrar($('codSala').value); return; }
     const nombre = Juego.limpiarNombre($('nombre').value);
-    if (!nombre) return;
+    if (!nombre || elegido == null) return;
     Object.assign(M, { nombre, a: elegido, activo: true, visto: Date.now() }); MSTORE.save(M);
     // Ese toque deja poner la pantalla completa; al recargar ya no se vuelve a preguntar.
     SB.pantallaCompleta?.pedir();

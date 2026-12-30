@@ -35,7 +35,7 @@ const Juego = (() => {
   }
   const bolsaNueva = azar => barajar(FICHAS.flatMap(([l, n]) => Array(n).fill(l)), azar);
 
-  const nueva = () => ({ v: 1, id: 0, partida: 0, fase: 'sala', jugadores: [], master: null, tablero: Array(N * N).fill(null), mesa: [], bolsa: [], atriles: {}, turno: null, n: 0, pases: 0, ultima: null, rechazo: null, familia: [], final: null });
+  const nueva = () => ({ v: 1, id: 0, partida: 0, fase: 'sala', jugadores: [], reservas: {}, master: null, tablero: Array(N * N).fill(null), mesa: [], bolsa: [], atriles: {}, turno: null, n: 0, pases: 0, ultima: null, rechazo: null, familia: [], final: null });
 
   /* ---------- Quién juega ---------- */
   const de = (P, disp) => P.jugadores.find(j => j.disp === disp);
@@ -48,13 +48,22 @@ const Juego = (() => {
     for (let i = 2; usados.has(clave(n)); i++) n = `${nombre.slice(0, 10)} ${i}`;
     return n;
   }
+  /* Un azulejo es de uno solo: del que ya juega con él o del primero que lo ha tocado al entrar. */
+  const libre = (P, disp, a) => Number.isInteger(a) && a >= 0 && a < AZULEJOS && !P.jugadores.some(j => j.disp !== disp && j.a === a) && !Object.entries(P.reservas).some(([d, r]) => d !== disp && r.a === a);
+  function reservar(P, disp, a, nombre) {
+    if (P.fase !== 'sala' || (!de(P, disp) && P.jugadores.length >= MAX_JUGADORES) || !libre(P, disp, a)) return false;
+    P.reservas[disp] = { a, nombre: limpiarNombre(nombre) };
+    return true;
+  }
+  const soltar = (P, disp) => delete P.reservas[disp];
   /* Entra o vuelve un móvil. Nombre y azulejo solo cambian en la sala; si el azulejo ya es de otro,
-     le toca el primero libre. */
+     se queda con el suyo o le toca el primero libre. */
   function unir(P, disp, h) {
     const nombre = limpiarNombre(h?.nombre), j = de(P, disp), otros = P.jugadores.filter(x => x !== j);
     if (!nombre || P.fase !== 'sala' || (!j && otros.length >= MAX_JUGADORES)) return false;
-    const libre = a => Number.isInteger(a) && a >= 0 && a < AZULEJOS && !otros.some(x => x.a === a);
-    const a = libre(h.a) ? h.a : j ? j.a : [...Array(AZULEJOS).keys()].find(libre);
+    const a = [h.a, j?.a, ...Array(AZULEJOS).keys()].find(x => libre(P, disp, x));
+    if (a == null) return false;
+    soltar(P, disp);
     if (j) Object.assign(j, { nombre: nombreLibre(nombre, otros), a });
     else P.jugadores.push({ id: 'j' + ++P.id, disp, nombre: nombreLibre(nombre, otros), a, puntos: 0 });
     P.master ??= disp;
@@ -81,7 +90,7 @@ const Juego = (() => {
     }
     return true;
   }
-  function vaciar(P) { P.jugadores = []; P.master = null; aLaSala(P); }
+  function vaciar(P) { P.jugadores = []; P.reservas = {}; P.master = null; aLaSala(P); }
 
   /* ---------- Turnos ---------- */
   function darTurno(P, j) { P.turno = j.id; P.n++; P.mesa = []; P.rechazo = null; }
@@ -90,7 +99,7 @@ const Juego = (() => {
 
   function empezar(P, azar = Math.random) {
     if (P.fase !== 'sala' || P.jugadores.length < MIN_JUGADORES) return false;
-    Object.assign(P, { fase: 'jugar', partida: P.partida + 1, tablero: Array(N * N).fill(null), bolsa: bolsaNueva(azar), atriles: {}, n: 0, pases: 0, ultima: null, familia: [], final: null });
+    Object.assign(P, { fase: 'jugar', reservas: {}, partida: P.partida + 1, tablero: Array(N * N).fill(null), bolsa: bolsaNueva(azar), atriles: {}, n: 0, pases: 0, ultima: null, familia: [], final: null });
     P.jugadores.forEach(j => { j.puntos = 0; P.atriles[j.id] = []; robar(P, j.id); });
     darTurno(P, P.jugadores[entero(P.jugadores.length, azar)]);
     return true;
@@ -236,12 +245,13 @@ const Juego = (() => {
     return {
       fase: P.fase, clave: `${P.partida}-${P.n}`, partida: P.partida, n: P.n, turno: P.turno, soyMaster: !!disp && P.master === disp,
       jugadores: P.jugadores.map(j => ({ id: j.id, disp: j.disp, nombre: j.nombre, a: j.a, puntos: j.puntos, fichas: P.atriles[j.id]?.length ?? 0 })), master: P.master,
+      reservas: Object.entries(P.reservas).map(([d, r]) => ({ ...r, mia: d === disp })),
       yo: yo?.id ?? null, atril: yo ? P.atriles[yo.id] || [] : [], bolsa: P.bolsa.length,
       tablero: P.tablero, mesa: P.mesa, ultima: P.ultima, rechazo: P.rechazo, final: P.final, tabla: P.fase === 'fin' ? tabla(P) : null,
     };
   }
 
-  return { N, CENTRO, ATRIL, MAX_JUGADORES, MIN_JUGADORES, AZULEJOS, FICHAS, VALOR, PREMIOS, vale, nueva, limpiarNombre, unir, hacerMaster, quitar, vaciar, empezar, aLaSala, acabar, analizar, colocar, jugar, aceptar, cambiar, pasar, tabla, vista };
+  return { N, CENTRO, ATRIL, MAX_JUGADORES, MIN_JUGADORES, AZULEJOS, FICHAS, VALOR, PREMIOS, vale, nueva, limpiarNombre, reservar, soltar, unir, hacerMaster, quitar, vaciar, empezar, aLaSala, acabar, analizar, colocar, jugar, aceptar, cambiar, pasar, tabla, vista };
 })();
 
 if (typeof module !== 'undefined') module.exports = Juego;

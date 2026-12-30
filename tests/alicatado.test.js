@@ -166,6 +166,20 @@ test('sala: cuatro como mucho, cada uno con su azulejo y sin nombres repetidos',
   assert.equal(new Set(P.jugadores.map(j => j.nombre.toLowerCase())).size, 4);
   assert.equal(P.master, 'A');
 });
+test('azulejos: uno para cada uno y, al entrar, del primero que lo toca', () => {
+  const P = J.nueva();
+  assert.ok(J.reservar(P, 'A', 3, 'Ana'));
+  assert.equal(J.reservar(P, 'B', 3, 'Leo'), false);
+  assert.deepEqual(J.vista(P, 'B').reservas, [{ a: 3, nombre: 'Ana', mia: false }]);
+  J.unir(P, 'B', { nombre: 'Leo', a: 3 });
+  assert.notEqual(P.jugadores[0].a, 3, 'tampoco entrando antes que quien lo reservó');
+  assert.ok(J.reservar(P, 'A', 4, 'Ana'));
+  assert.ok(J.reservar(P, 'C', 3, 'Eva'), 'al cambiar de idea, el primero queda libre');
+  J.unir(P, 'A', { nombre: 'Ana', a: 4 });
+  assert.equal(J.reservar(P, 'C', 4, 'Eva'), false);
+  J.soltar(P, 'C');
+  assert.ok(J.reservar(P, 'D', 3, 'Pau'));
+});
 test('quitar a quien tiene el turno: sus fichas vuelven a la bolsa y sigue el siguiente', () => {
   const P = mesa(3), total = () => P.bolsa.length + Object.values(P.atriles).flat().length;
   J.quitar(P, 'A', azar);
