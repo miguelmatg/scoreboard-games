@@ -13,7 +13,7 @@
  */
 const Juego = (() => {
   const D = typeof Diccionario !== 'undefined' ? Diccionario : require('./diccionario.js');
-  const N = 15, CENTRO = 112, ATRIL = 7, MAX_JUGADORES = 4, MIN_JUGADORES = 2, AZULEJOS = 8, PREMIO = 50;
+  const N = 15, CENTRO = 112, ATRIL = 7, MAX_JUGADORES = 6, MIN_JUGADORES = 2, AZULEJOS = 8, PREMIO = 50;
 
   /* [letra, cuántas hay, cuánto vale] */
   const FICHAS = [['*', 2, 0], ['a', 12, 1], ['e', 12, 1], ['o', 9, 1], ['i', 6, 1], ['s', 6, 1], ['n', 5, 1], ['r', 5, 1], ['u', 5, 1], ['l', 4, 1], ['t', 4, 1],

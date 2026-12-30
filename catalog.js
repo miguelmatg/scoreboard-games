@@ -28,7 +28,7 @@ const GAMES = [
     theme: { bg: '#4a1c2f', ink: '#fbeae4', accent: '#f3b189' },
   },
   {
-    slug: 'alicatado', name: 'Alicatado', tagline: 'Palabras cruzadas con fichas: el tablero en la tele y las tuyas en el móvil.', players: '2–4', type: 'palabras',
+    slug: 'alicatado', name: 'Alicatado', tagline: 'Palabras cruzadas con fichas: el tablero en la tele y las tuyas en el móvil.', players: '2–6', type: 'palabras',
     theme: { bg: '#173a8c', ink: '#ffffff', accent: '#ffc72c' },
   },
 ];
