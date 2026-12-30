@@ -14,6 +14,20 @@ Bingo para jugar en casa. Una pantalla que veáis todos (la tele, un ordenador o
 5. Al empezar, la pantalla y los móviles se ponen a pantalla completa si el navegador lo deja (si no, con el primer toque; el iPhone no lo permite). Con el botón de la cuadrícula, al lado de cantar, el móvil enseña solo los cartones, más grandes; la × vuelve a la vista normal. Cada uno marca tocando su cartón: si se te pasa una, te aguantas. El master puede dar la **Ayuda** a quien quiera, con números o con dibujos: señala en el cartón lo que ha salido y aún no has marcado y el botón de cantar brilla cuando ya puedes, pero marcas tú.
 6. **¡Línea!** (una fila entera) y **¡Bingo!** (el cartón entero) se cantan desde el móvil, con un solo botón: mientras se juega la línea solo está **¡Línea!**, y después **¡Bingo!**. Al cantar se elige qué línea (o, en el bingo con varios cartones, qué cartón), y la pantalla comprueba solo esa. Tras la primera línea buena, la pantalla pregunta «¿Alguna línea más?» y deja 10 segundos para que otro que también la tenga la cante (los reglamentos de bingo hablan de «un tiempo prudencial», sin cifra); después dice «¡Línea cerrada!», el botón pasa a **¡Bingo!** en todos los móviles a la vez y sigue la partida. La pantalla lo anuncia de varias formas («¡Han cantado línea!») y felicita al ganador («¡Línea correcta! ¡Enhorabuena!»). La voz no dice nombres, para que todo se pueda grabar con antelación. La pantalla se para y repasa el cartón casilla a casilla, como en una sala: en la línea dice cada número; se para en el primero que no ha salido. Comprueba con las bolas que han salido (no con lo marcado) y lo anuncia con el cartón ganador. Si dos lo cantan con la misma bola, ganan los dos y se reparten el premio. Con el bingo se acaba la partida y se puede jugar otra con los mismos jugadores.
 
+Con el bingo pasa igual que con la línea: si alguien más lo tiene con la misma bola, la pantalla pregunta «¿Algún bingo más?» y deja 10 segundos para cantarlo.
+
+### Clásico o competitivo
+
+El master elige el tipo de partida antes de empezar. En el **clásico**, el bingo acaba la partida. En el **competitivo** se juegan 3, 5 o 10 rondas, con un cartón por persona, y gana quien más puntos suma:
+
+- **Cada número del cartón** que ha salido vale más cuanto antes salió: 90 puntos la primera bola, 89 la segunda, 88 la tercera…
+- **Línea**: 500. **Bingo**: 1500. Si lo cantan varios con la misma bola, cada uno se lleva los puntos enteros.
+- **Casi**: cuando otro canta bingo, 500 a quien le falta 1 número y 250 a quien le faltan 2.
+
+Se cuenta con las bolas que han salido, no con lo marcado en el móvil. Durante la ronda no se ve ningún punto, para no dar pistas. Al cerrarse el bingo, la pantalla hace el **recuento**: enseña los cartones uno a uno, del que menos puntos ha sacado al que más, y la clasificación se va moviendo. Los móviles reciben los puntos cuando termina. El master puede saltarse el recuento y empieza la siguiente ronda desde su móvil. Con apuesta, el bote entero es para quien gane al final (a repartir si empatan).
+
+Los valores están en `PUNTOS`, en `js/rules.js`.
+
 ### Cartones
 
 Cartón español de 90 bolas: 3 filas y 9 columnas con 15 números, 5 por fila. La primera columna lleva del 1 al 9, la segunda del 10 al 19… y la última del 80 al 90. Cada columna tiene de 1 a 3 números, ordenados de arriba abajo, y en una partida no se repite ningún cartón.

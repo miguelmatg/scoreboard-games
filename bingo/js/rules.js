@@ -19,16 +19,30 @@
  *     master: disp | null }
  * Tras la primera línea buena, la pantalla deja unos segundos por si otro la tiene con la misma bola
  * (los reglamentos hablan de «un tiempo prudencial») y luego la cierra para todos (`cerrarLinea`).
+ * Con el bingo pasa lo mismo: ya no salen más bolas, pero la ronda sigue abierta hasta que la pantalla
+ * la cierra (`cerrarBingo`), para que lo pueda cantar otro que también lo tenga.
  * El master es un jugador más que además puede llevar la partida desde su móvil (ajustes, empezar,
  * pausar…), para que nadie tenga que tocar la tele. Es el primero que entra; la pantalla lo cambia.
  * El master (o la pantalla) decide los cartones de cada uno y a quién se le da la ayuda.
  *
  * Apuesta (`ajustes.apuesta`): { on, nombre ('euros', 'chuches'…), icono, precio (por cartón),
  * linea (% del bote para la línea; el resto, para el bingo) }. Si ganan varios, se reparte.
+ *
+ * Tipo de partida (`ajustes.tipo`): 'clasico' (un bingo y se acaba) o 'competitivo': `ajustes.rondas`
+ * rondas con un cartón por persona, y gana quien más puntos suma. Puntos de cada ronda (PUNTOS): cada
+ * número del cartón que ha salido vale más cuanto antes salió (la 1.ª bola 90, la 2.ª 89…), y además
+ * la línea, el bingo y el «casi» (a quien le faltan 1 o 2 cuando otro canta bingo). Se cuentan con las
+ * bolas que han salido, no con lo marcado, y no se enseñan hasta que acaba la ronda. En `P.torneo`:
+ *   { ronda (1…), rondas: [{ [disp]: puntos de esa ronda, ver puntosRonda }], visto: la pantalla ya
+ *     ha enseñado el recuento de la última }
+ * Con apuesta, en el competitivo el bote entero es para quien gana al final.
  * `bola` en lineas y bingos es cuántas bolas habían salido: si dos cantan con la misma, ganan los dos.
  */
 const BingoRules = (() => {
   const MODOS = ['numeros', 'dibujos'];
+  const TIPOS = ['clasico', 'competitivo'];
+  const RONDAS = [3, 5, 10];
+  const PUNTOS = { linea: 500, bingo: 1500, casi: [500, 250] }; // casi: faltándole 1, faltándole 2
   const MAX_CARTONES = 3;
   const RITMOS = [4, 6, 8, 11, 15]; // segundos que tarda el gancho en sacar y abrir cada bola
 
@@ -94,7 +108,7 @@ const BingoRules = (() => {
   const ICONOS_APUESTA = ['moneda', 'bolsa', 'billete', 'caramelo', 'piruleta', 'chocolate', 'galleta', 'estrella'];
   const REPARTOS = [0, 20, 30, 40, 50]; // % del bote para la línea
   const APUESTA0 = { on: false, nombre: 'euros', icono: 'moneda', precio: 1, linea: 30 };
-  const AJUSTES0 = { modo: 'numeros', ritmo: 8, linea: true, apuesta: APUESTA0 };
+  const AJUSTES0 = { tipo: 'clasico', rondas: 3, modo: 'numeros', ritmo: 8, linea: true, apuesta: APUESTA0 };
 
   function nueva({ ajustes, jugadores, master = null } = {}) {
     const a = { ...AJUSTES0, ...ajustes };
@@ -119,6 +133,10 @@ const BingoRules = (() => {
   }
   const cuantos = pide => Math.max(1, Math.min(MAX_CARTONES, Math.round(+pide) || 1));
 
+  const competitivo = P => P.ajustes.tipo === 'competitivo';
+  /* Los cartones con los que juega: en el competitivo, siempre uno. */
+  const leTocan = (P, pide) => (competitivo(P) ? 1 : cuantos(pide));
+
   /* Entra (o vuelve) un móvil. En la sala solo se apunta; con la partida empezada recibe ya sus
      cartones. Si vuelve, conserva los suyos (puede cambiar de nombre, no de cartones). */
   function unir(P, disp, { nombre, cartones: pide } = {}) {
@@ -128,7 +146,7 @@ const BingoRules = (() => {
     j.nombre = limpiarNombre(nombre);
     // Los cartones los pide al entrar; luego los decide el master.
     if (nuevo || !j.pide) j.pide = cuantos(pide);
-    if (P2.fase !== 'sala' && !j.cartones.length) j.cartones = repartir(P2, j.pide);
+    if (P2.fase !== 'sala' && !j.cartones.length) j.cartones = repartir(P2, leTocan(P2, j.pide));
     if (!P2.master || !P2.jugadores[P2.master]) P2.master = disp;
     return P2;
   }
@@ -169,7 +187,16 @@ const BingoRules = (() => {
     const P2 = nueva({ ajustes: P.ajustes, jugadores: P.jugadores, master: P.master });
     P2.fase = 'juego';
     P2.bolsa = barajar(NUMEROS);
-    for (const j of Object.values(P2.jugadores)) j.cartones = repartir(P2, cuantos(j.pide));
+    for (const j of Object.values(P2.jugadores)) j.cartones = repartir(P2, leTocan(P2, j.pide));
+    if (competitivo(P2)) P2.torneo = { ronda: 1, rondas: [], visto: true };
+    return P2;
+  }
+  /* ¿Quedan rondas por jugar? Y la siguiente: bolas y cartones nuevos, con los puntos que ya hay. */
+  const quedanRondas = P => !!P.torneo && P.torneo.ronda < P.ajustes.rondas;
+  function siguienteRonda(P) {
+    if (P.fase !== 'fin' || !quedanRondas(P)) return P;
+    const P2 = empezar(P);
+    P2.torneo = { ...copia(P.torneo), ronda: P.torneo.ronda + 1, visto: true };
     return P2;
   }
   /* Vuelve a la sala con los mismos jugadores (para otra partida). */
@@ -178,6 +205,10 @@ const BingoRules = (() => {
   const ajustar = (P, cambios) => {
     const a = { ...P.ajustes, ...cambios };
     if (!MODOS.includes(a.modo) || (P.fase !== 'sala' && a.modo !== P.ajustes.modo)) a.modo = P.ajustes.modo;
+    // Clásico o competitivo, y cuántas rondas: también solo en la sala.
+    if (!TIPOS.includes(a.tipo) || P.fase !== 'sala') a.tipo = P.ajustes.tipo || AJUSTES0.tipo;
+    if (!RONDAS.includes(+a.rondas) || P.fase !== 'sala') a.rondas = P.ajustes.rondas || AJUSTES0.rondas;
+    a.rondas = +a.rondas;
     if (!RITMOS.includes(+a.ritmo)) a.ritmo = P.ajustes.ritmo;
     a.linea = P.fase === 'sala' ? !!a.linea : P.ajustes.linea;
     // La apuesta solo se toca antes de empezar.
@@ -188,7 +219,7 @@ const BingoRules = (() => {
 
   /* Saca la siguiente bola. */
   function sacar(P) {
-    if (P.fase !== 'juego' || !P.bolsa.length) return P;
+    if (P.fase !== 'juego' || !P.bolsa.length || P.bingos.length) return P;
     const P2 = copia(P);
     P2.sacadas.push(P2.bolsa.shift());
     return P2;
@@ -221,8 +252,19 @@ const BingoRules = (() => {
     if (!c) return { P, ok: false, motivo: 'no-tiene' };
     const P2 = copia(P);
     (tipo === 'bingo' ? P2.bingos : P2.lineas).push({ disp, carton: c.id, bola: n });
-    if (tipo === 'bingo') P2.fase = 'fin';
     return { P: P2, ok: true, carton: c.id };
+  }
+
+  /* ¿Le queda a alguien un bingo bueno sin cantar? */
+  const otroBingo = P => P.fase === 'juego' && P.bingos.length > 0
+    && Object.entries(P.jugadores).some(([d, j]) => !P.bingos.some(x => x.disp === d) && j.cartones.some(c => tieneBingo(c, P.sacadas)));
+  /* Se acabó: nadie más puede cantar bingo. En el competitivo se apuntan los puntos de la ronda. */
+  function cerrarBingo(P) {
+    if (P.fase !== 'juego' || !P.bingos.length) return P;
+    const P2 = copia(P);
+    P2.fase = 'fin';
+    if (P2.torneo) { P2.torneo.rondas.push(puntosRonda(P2)); P2.torneo.visto = false; }
+    return P2;
   }
 
   /*
@@ -245,7 +287,7 @@ const BingoRules = (() => {
   }
 
   /* ---------- Apuesta ---------- */
-  const cartonesDe = (P, j) => (P.fase === 'sala' ? cuantos(j.pide) : j.cartones.length);
+  const cartonesDe = (P, j) => (P.fase === 'sala' ? leTocan(P, j.pide) : j.cartones.length);
   /* Lo que pone cada uno y el bote. */
   function bote(P) {
     const a = P.ajustes.apuesta;
@@ -254,14 +296,52 @@ const BingoRules = (() => {
     let total = 0;
     for (const [d, j] of Object.entries(P.jugadores)) { pone[d] = Math.round(cartonesDe(P, j) * a.precio * 100) / 100; total += pone[d]; }
     total = Math.round(total * 100) / 100;
-    const linea = P.ajustes.linea ? Math.round(total * a.linea) / 100 : 0;
+    const linea = P.ajustes.linea && !competitivo(P) ? Math.round(total * a.linea) / 100 : 0;
     return { total, linea, bingo: Math.round((total - linea) * 100) / 100, pone };
   }
   /* Lo que se lleva cada ganador de línea o bingo (repartido si son varios). */
   function premio(P, tipo) {
+    if (competitivo(P)) return null;
     const b = bote(P), n = (tipo === 'bingo' ? P.bingos : P.lineas).length;
     if (!b || !n) return null;
     return Math.floor((b[tipo] / n) * 100) / 100;
+  }
+
+  /* ---------- Puntos (competitivo) ---------- */
+  const valorBola = pos => NUMEROS.length + 1 - pos; // pos: 1 para la primera que salió
+  /* Lo que saca cada uno en la ronda: { [disp]: { bolas: { [número]: puntos }, numeros (su suma),
+     falta, linea, bingo, casi, total } }. Quien tenía el bingo y no lo cantó cuenta como el que le falta 1. */
+  function puntosRonda(P) {
+    const pos = new Map(P.sacadas.map((n, i) => [n, i + 1])), out = {};
+    for (const [d, j] of Object.entries(P.jugadores)) {
+      const c = j.cartones[0];
+      if (!c) continue;
+      const bolas = {};
+      for (const n of casillas(c)) if (pos.has(n)) bolas[n] = valorBola(pos.get(n));
+      const numeros = Object.values(bolas).reduce((a, b) => a + b, 0), falta = faltan(c, P.sacadas);
+      const linea = P.lineas.some(x => x.disp === d) ? PUNTOS.linea : 0, bingo = P.bingos.some(x => x.disp === d) ? PUNTOS.bingo : 0;
+      const casi = bingo ? 0 : PUNTOS.casi[Math.max(0, falta - 1)] || 0;
+      out[d] = { bolas, numeros, falta, linea, bingo, casi, total: numeros + linea + bingo + casi };
+    }
+    return out;
+  }
+  /* Clasificación tras las `hasta` primeras rondas (todas, si no se dice), de más a menos:
+     [{ disp, nombre, puesto, total, ronda: puntos de la última de esas rondas }]. A iguales puntos, mismo puesto. */
+  function clasificacion(P, hasta = P.torneo?.rondas.length ?? 0) {
+    const rs = (P.torneo?.rondas || []).slice(0, hasta);
+    const l = Object.entries(P.jugadores).map(([disp, j]) => ({
+      disp, nombre: j.nombre, total: rs.reduce((a, r) => a + (r[disp]?.total || 0), 0), ronda: rs[rs.length - 1]?.[disp] || null,
+    })).sort((a, b) => b.total - a.total);
+    l.forEach((x, i) => { x.puesto = i && l[i - 1].total === x.total ? l[i - 1].puesto : i + 1; });
+    return l;
+  }
+  const marcarVisto = P => (P.torneo ? { ...copia(P), torneo: { ...copia(P.torneo), visto: true } } : P);
+  const torneoAcabado = P => !!P.torneo && P.fase === 'fin' && !quedanRondas(P);
+  /* Quién ha ganado el competitivo (varios si empatan) y lo que se lleva cada uno del bote. */
+  const campeones = P => (torneoAcabado(P) ? clasificacion(P).filter(x => x.puesto === 1) : []);
+  function premioFinal(P) {
+    const b = bote(P), n = campeones(P).length;
+    return b && n ? Math.floor((b.total / n) * 100) / 100 : null;
   }
 
   /* Quién podría cantar ya y no lo ha hecho (para avisar a quien juega con dibujos). */
@@ -276,14 +356,23 @@ const BingoRules = (() => {
 
   /* Lo que se cuenta a cada móvil: lo público y sus cartones. */
   function paraMovil(P, disp) {
-    const j = P.jugadores[disp];
+    const j = P.jugadores[disp], T = P.torneo;
+    // Los puntos de la ronda no se mandan hasta que la pantalla los ha contado.
+    const torneo = T ? {
+      ronda: T.ronda, de: P.ajustes.rondas, visto: T.visto, acabado: T.visto && torneoAcabado(P),
+      tabla: clasificacion(P, T.visto ? undefined : T.rondas.length - 1).map(({ disp: d, nombre, puesto, total, ronda }) => ({
+        nombre, puesto, total, yo: d === disp, ronda: ronda && { numeros: ronda.numeros, linea: ronda.linea, bingo: ronda.bingo, casi: ronda.casi, falta: ronda.falta, total: ronda.total },
+      })),
+      premio: T.visto ? premioFinal(P) : null,
+    } : null;
     return {
       v: 1, fase: P.fase, sacadas: P.sacadas, total: NUMEROS.length, ajustes: P.ajustes, lineaCerrada: !!P.lineaCerrada,
       lineas: P.lineas.map(x => ({ ...x, nombre: P.jugadores[x.disp]?.nombre ?? '?' })),
       bingos: P.bingos.map(x => ({ ...x, nombre: P.jugadores[x.disp]?.nombre ?? '?' })),
       jugadores: Object.values(P.jugadores).map(x => x.nombre),
       master: P.jugadores[P.master]?.nombre ?? null, soyMaster: esMaster(P, disp),
-      yo: j ? { nombre: j.nombre, pide: j.pide, ayuda: !!j.ayuda, cartones: j.cartones } : null,
+      yo: j ? { nombre: j.nombre, pide: P.fase === 'sala' ? cartonesDe(P, j) : j.pide, ayuda: !!j.ayuda, cartones: j.cartones } : null,
+      torneo,
       bote: bote(P), premio: { linea: premio(P, 'linea'), bingo: premio(P, 'bingo') },
       // El master ve a todos para poder repartir cartones y ayudas.
       detalle: esMaster(P, disp) ? Object.entries(P.jugadores).map(([d, x]) => ({ d, nombre: x.nombre, pide: x.pide, ayuda: !!x.ayuda, cartones: cartonesDe(P, x) })) : null,
@@ -291,10 +380,11 @@ const BingoRules = (() => {
   }
 
   return {
-    MODOS, MAX_CARTONES, RITMOS, NUMEROS, ICONOS_APUESTA, REPARTOS, limpiarApuesta, bote, premio, ajustarJugador, entero, barajar, columna,
+    MODOS, TIPOS, RONDAS, PUNTOS, MAX_CARTONES, RITMOS, NUMEROS, ICONOS_APUESTA, REPARTOS, limpiarApuesta, bote, premio, ajustarJugador, entero, barajar, columna,
     nuevoCarton, casillas, lineas, tieneLinea, tieneBingo, faltan,
     nueva, unir, quitar, hacerMaster, esMaster, empezar, otra, ajustar, conDibujos, sacar, actual, cantar, revisar, puede, cerrarLinea,
-    lineaAbierta, lineaCantada, paraMovil, limpiarNombre,
+    lineaAbierta, lineaCantada, paraMovil, limpiarNombre, otroBingo, cerrarBingo,
+    competitivo, cartonesDe, quedanRondas, siguienteRonda, valorBola, puntosRonda, clasificacion, marcarVisto, torneoAcabado, campeones, premioFinal,
   };
 })();
 
