@@ -1,27 +1,33 @@
 /*
- * Tema de Alicatado: azul de azulejo de fondo, juntas claras en el tablero y amarillo para lo que
- * toca hacer. Oscuro siempre (se juega con la tele del salón). Los colores de cada azulejo están en
- * js/azulejos.js. Solo tokens: los componentes van en alicatado.css.
+ * Tema de Alicatado: una pared de azulejos azules y, encima, placas de cerámica color crema con las
+ * letras en azul cobalto, como las de las calles. Amarillo para lo que toca hacer y terracota para
+ * los premios grandes. Los dibujos (azulejos y cenefa) están en js/azulejos.js.
+ * Solo tokens: los componentes van en alicatado.css.
  */
 :root{
- color-scheme:dark;
- --bg:#1c49a6;
- --card:#163b8a;
- --hondo:#12317a;
- --ink:#fff;
- --mute:#cfdcf7;
- --line:#6f97de;
- --soft:#163b8a;
- --accent:#ffd23e;
- --on-accent:#14275c;
- --focus:#ffd23e;
+ color-scheme:light;
+ --pared:#173a8c;
+ --pared-c:#1e459d;
+ --pared-l:#2a54b2;
+ --sobre:#fff;
+ --sobre-m:#d3e0fa;
+ --hondo:#0f2866;
+ --bg:#fff8ea;
+ --card:#fff8ea;
+ --ink:#17306f;
+ --mute:#4d5f8f;
+ --line:#d8ccb2;
+ --soft:#f3e9d3;
+ --accent:#ffc72c;
+ --on-accent:#17306f;
+ --focus:#d9532c;
+ --terracota:#c9481f;
  --papel:#fff;
  --tinta:#17181a;
- --celda:#e4ecf7;
- --junta:#b4c5e2;
- --rotulo:#14306f;
+ --celda:#faf4e6;
+ --junta:#d6c9ae;
  --font-body:"Bree Serif",Georgia,serif;
  --font-display:var(--font-body);
- --radius:4px;
+ --radius:6px;
  --radius-lg:8px;
 }
