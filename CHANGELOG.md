@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.26.0](https://github.com/miguelmatg/scoreboard-games/compare/scoreboard-games-v1.25.0...scoreboard-games-v1.26.0) (2026-12-30)
+
+
+### Novedades
+
+* tele a pantalla completa y botón para añadir a la pantalla de inicio ([67ea848](https://github.com/miguelmatg/scoreboard-games/commit/67ea848eb5bb997a994a2eb0a35a26d052d0348d))
+* tele a pantalla completa y botón para añadir a la pantalla de inicio ([22999a5](https://github.com/miguelmatg/scoreboard-games/commit/22999a56b5b049c1edc5648cef34f7b7aaf1954f))
+
 ## [1.25.0](https://github.com/miguelmatg/scoreboard-games/compare/scoreboard-games-v1.24.0...scoreboard-games-v1.25.0) (2026-12-30)
 
 
