@@ -1,5 +1,15 @@
 # Changelog
 
+## [1.24.0](https://github.com/miguelmatg/scoreboard-games/compare/scoreboard-games-v1.23.0...scoreboard-games-v1.24.0) (2026-12-30)
+
+
+### Novedades
+
+* Alicatado, palabras cruzadas con el tablero en la tele y las fichas en el móvil ([fb9b8da](https://github.com/miguelmatg/scoreboard-games/commit/fb9b8dae711a71e45fdb728bca4c6d05e9e12368))
+* Alicatado, palabras cruzadas con el tablero en la tele y las fichas en el móvil ([b5b67ec](https://github.com/miguelmatg/scoreboard-games/commit/b5b67ecb61860598352a9b108926fa7634380fe2))
+* **alicatado:** cada azulejo es del primero que lo toca ([d8fea4d](https://github.com/miguelmatg/scoreboard-games/commit/d8fea4dfa2d2ebe2c798d340c3468c6dfad972c6))
+* **alicatado:** diccionario comprimido y cómo se genera ([9d2d073](https://github.com/miguelmatg/scoreboard-games/commit/9d2d0739288afd78d259bf9bdbf8abaa0719a5bc))
+
 ## [1.23.0](https://github.com/miguelmatg/scoreboard-games/compare/scoreboard-games-v1.22.0...scoreboard-games-v1.23.0) (2026-12-25)
 
 
