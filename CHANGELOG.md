@@ -1,5 +1,22 @@
 # Changelog
 
+## [1.27.0](https://github.com/miguelmatg/scoreboard-games/compare/scoreboard-games-v1.26.0...scoreboard-games-v1.27.0) (2026-12-30)
+
+
+### Novedades
+
+* Alicatado admite hasta 6 jugadores ([e068ba3](https://github.com/miguelmatg/scoreboard-games/commit/e068ba3cd97de805ccc78d91d2864f0c7b82e6cd))
+* barra de avance y minutos de la canción que suena ([e328758](https://github.com/miguelmatg/scoreboard-games/commit/e328758f0ce686eb49d9092b8648122e7236f8d2))
+* la canción solo se enseña al empezar y al acabar, con un disco girando ([9f96066](https://github.com/miguelmatg/scoreboard-games/commit/9f960660ca99c5bbd9f1701bfcf1105ad49f4920))
+* modo competitivo en el Bingo, con rondas, puntos y recuento en la tele ([f63ef5c](https://github.com/miguelmatg/scoreboard-games/commit/f63ef5c02278c31ecb296077e60d12e7f7dc40ca))
+* música de fondo en la tele de Alicatado ([386062a](https://github.com/miguelmatg/scoreboard-games/commit/386062a11b9447aa99041c52e9cfbb852e8825a3))
+* música de fondo en la tele de Alicatado ([816c9c9](https://github.com/miguelmatg/scoreboard-games/commit/816c9c9d0dc970867fa4d8e7224b526deb826efb))
+
+
+### Arreglos
+
+* si dos tienen bingo con la misma bola, ganan los dos ([f63ef5c](https://github.com/miguelmatg/scoreboard-games/commit/f63ef5c02278c31ecb296077e60d12e7f7dc40ca))
+
 ## [1.26.0](https://github.com/miguelmatg/scoreboard-games/compare/scoreboard-games-v1.25.0...scoreboard-games-v1.26.0) (2026-12-30)
 
 
