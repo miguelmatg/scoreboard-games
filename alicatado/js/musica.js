@@ -1,11 +1,13 @@
 /*
  * Música de fondo de Alicatado: solo en la tele. Global: Musica.
  *
- *   Musica.empezar({ alSonar, alAcabar })  empieza la lista. alSonar(canción) al empezar cada una y
- *                                          alAcabar(canción) unos segundos antes de que termine
+ *   Musica.empezar({ alSonar, alAcabar, alAvanzar })  empieza la lista. alSonar(canción) al empezar cada una y
+ *                                          alAcabar(canción) unos segundos antes de que termine.
+ *                                          alAvanzar() varias veces por segundo y al parar o seguir
  *   Musica.saltar(1) / saltar(-1)          siguiente y anterior
  *   Musica.poner(i)                        la que está en el puesto i de la lista
  *   Musica.lista()                         [{ archivo, titulo, version, suena }] en el orden en que van a sonar
+ *   Musica.tiempo()                        { t, d, suena, titulo }: segundos que lleva y que dura la de ahora
  *   Musica.volumen(v)                      de 0 (parada) a 1; sin v, dice el que hay
  *
  * Las canciones están en musica/ y van en un orden al azar que se guarda, para que al recargar siga
@@ -50,6 +52,7 @@ const Musica = (() => {
   function empezar(a) {
     avisos = a;
     audio = new Audio();
+    ['timeupdate', 'playing', 'pause', 'durationchange'].forEach(t => audio.addEventListener(t, () => avisos.alAvanzar?.()));
     audio.addEventListener('timeupdate', () => {
       if (avisada || !(audio.duration - audio.currentTime < AVISO)) return;
       avisada = true; avisos.alAcabar?.(actual());
@@ -111,6 +114,7 @@ const Musica = (() => {
     return vol;
   }
   const lista = () => orden.map((c, i) => ({ ...CANCIONES[c], suena: i === puesto }));
-  return { CANCIONES, barajar, empezar, saltar, poner, lista, volumen };
+  const tiempo = () => ({ t: audio?.currentTime || 0, d: Number.isFinite(audio?.duration) ? audio.duration : 0, suena: !!audio && !audio.paused && cargada === actual(), titulo: actual().titulo });
+  return { CANCIONES, barajar, empezar, tiempo, saltar, poner, lista, volumen };
 })();
 if (typeof module !== 'undefined') module.exports = Musica;

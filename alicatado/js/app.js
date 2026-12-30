@@ -61,6 +61,7 @@ const enlace = codigo => `${base}?sala=${codigo}`;
 const qr = texto => { const q = qrcode(0, 'M'); q.addData(texto); q.make(); return q.createSvgTag({ cellSize: 4, margin: 0, scalable: true, alt: 'Código QR para entrar' }); };
 const quien = (v, id) => v.jugadores.find(j => j.id === id);
 const poner = (el, html) => { if (el.__html === html) return false; el.innerHTML = html; el.__html = html; return true; };
+const ONDAS = '<i class="ondas" aria-hidden="true"><i></i><i></i><i></i></i>'; // barritas que se mueven mientras suena
 const MENU = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>';
 const palabras = l => y(l.map(Diccionario.escribir));
 const lomo = (a, cls = '') => `<span class="lomo ${cls}">${Azulejos.ficha({ a })}</span>`;
@@ -216,6 +217,8 @@ function pantalla() {
   let v = null, tab = null, puesto = '';
   const S = abrirSala({ alCambiar: v2 => { v = v2; pintar(); } });
   const cab = `<header class="tv-cab"><h1>${Azulejos.TITULO}</h1><button class="ctl" data-tv="menu" aria-label="Menú" aria-haspopup="dialog">${MENU}</button></header>`;
+  // Lo que está sonando, siempre a la vista: en la sala junto al rótulo y en la partida debajo de los puntos
+  const sonando = `<div class="sonando hide" aria-hidden="true"><span>${ONDAS}<b data-m-titulo></b><span data-m-tiempo></span></span><i class="avance"><i></i></i></div>`;
 
   /* La tele no se toca para jugar; el menú es para lo que no puede esperar a que el máster esté. */
   document.addEventListener('click', e => {
@@ -230,9 +233,19 @@ function pantalla() {
 
   /* ---------- Música: solo suena aquí ---------- */
   const pctVol = n => (n ? `${n} %` : 'Apagada');
+  const minutos = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+  function avanzar() {
+    const m = Musica.tiempo(), hora = m.d ? `${minutos(m.t)} / ${minutos(m.d)}` : '';
+    document.querySelectorAll('.sonando').forEach(e => e.classList.toggle('hide', !m.suena));
+    document.querySelectorAll('[data-m-titulo]').forEach(e => { if (e.textContent !== m.titulo) e.textContent = m.titulo; });
+    document.querySelectorAll('[data-m-tiempo]').forEach(e => { if (e.textContent !== hora) e.textContent = hora; });
+    document.querySelectorAll('.avance>i').forEach(e => { e.style.transform = `scaleX(${m.d ? m.t / m.d : 0})`; });
+    $('cancionesL').classList.toggle('parada', !m.suena);
+  }
   let quitarTitulo = null;
   function titulo(que, c) {
-    $('suena').innerHTML = `<small>${que}</small>${esc(c.titulo)}`;
+    $('suena').innerHTML = `<small>${que}<span data-m-tiempo></span></small>${esc(c.titulo)}<i class="avance"><i></i></i>`;
+    avanzar();
     $('suena').classList.remove('hide');
     clearTimeout(quitarTitulo);
     quitarTitulo = setTimeout(() => $('suena').classList.add('hide'), 6500);
@@ -240,7 +253,8 @@ function pantalla() {
   }
   function pintarCanciones() {
     const foco = document.activeElement?.dataset.cancion;
-    $('cancionesL').innerHTML = Musica.lista().map((c, i) => `<li><button data-cancion="${i}"${c.suena ? ' aria-current="true"' : ''}><span>${esc(c.titulo)}</span>${c.version > 1 ? `<small>Versión ${c.version}</small>` : ''}</button></li>`).join('');
+    $('cancionesL').innerHTML = Musica.lista().map((c, i) => `<li><button data-cancion="${i}"${c.suena ? ' aria-current="true"' : ''}><span>${c.suena ? ONDAS : ''}${esc(c.titulo)}${c.version > 1 ? ` <small>Versión ${c.version}</small>` : ''}</span>${c.suena ? '<small data-m-tiempo></small><i class="avance"><i></i></i>' : ''}</button></li>`).join('');
+    avanzar();
     if (foco != null) $('cancionesL').querySelector(`[data-cancion="${foco}"]`)?.focus();
   }
   $('canciones').addEventListener('click', e => {
@@ -251,23 +265,24 @@ function pantalla() {
   $('menuL').addEventListener('input', e => { if (e.target.id === 'vol') e.target.previousElementSibling.querySelector('output').textContent = pctVol(Math.round(Musica.volumen(e.target.value / 100) * 100)); });
   // La lista de canciones, medio escondida al final del menú.
   $('menu').insertAdjacentHTML('beforeend', '<button class="escondido" data-tv="canciones">Canciones</button>');
-  Musica.empezar({ alSonar: c => titulo('Suena', c), alAcabar: c => titulo('Termina', c) });
+  Musica.empezar({ alSonar: c => titulo('Suena', c), alAcabar: c => titulo('Termina', c), alAvanzar: avanzar });
 
   function escena(clave, html, alPoner) {
     if (puesto === clave) return;
     puesto = clave; tab = null;
     app.innerHTML = html;
+    avanzar();
     alPoner?.();
   }
   function pintar() { if (v.fase === 'sala') sala(); else partida(); }
   function sala() {
     const m = v.jugadores.find(j => j.disp === v.master), n = v.jugadores.length;
-    escena('sala' + v.codigo, `<div class="tv tv-sala">${cab}<section class="placa entra">${qr(enlace(v.codigo))}<p>Escanéalo o escribe el código</p><b class="codigo">${v.codigo}</b></section><section class="mesa"><div id="gente"></div><p id="plan"></p></section></div>`);
+    escena('sala' + v.codigo, `<div class="tv tv-sala">${cab}${sonando}<section class="placa entra">${qr(enlace(v.codigo))}<p>Escanéalo o escribe el código</p><b class="codigo">${v.codigo}</b></section><section class="mesa"><div id="gente"></div><p id="plan"></p></section></div>`);
     poner($('gente'), v.jugadores.map(j => `<div class="quien${v.fuera.includes(j.disp) ? ' off' : ''}" style="--n:${j.nombre.length}">${Azulejos.nombre(j.nombre, j.a)}</div>`).join('') + Array.from({ length: Juego.MAX_JUGADORES - n }, () => `<div class="libre" aria-hidden="true">${'<i></i>'.repeat(7)}</div>`).join(''));
     poner($('plan'), !n ? 'Poneos el nombre y elegid azulejo en el móvil. De 2 a 4 jugadores.' : n < Juego.MIN_JUGADORES ? 'Falta otro jugador para empezar.' : `${esc(m?.nombre || '')} empieza la partida desde su móvil.`);
   }
   function partida() {
-    escena('partida', `<div class="tv"><section>${cab}<h2 id="titulo"></h2><div id="marcador"></div><div class="tv-pie"><p id="dice"></p><p id="bolsa"></p></div></section><div class="tv-tab marco"><div id="tab"></div></div></div>`, () => { tab = Tablero.crear($('tab')); });
+    escena('partida', `<div class="tv"><section>${cab}<h2 id="titulo"></h2><div id="marcador"></div><div class="tv-pie"><p id="dice"></p>${sonando}<p id="bolsa"></p></div></section><div class="tv-tab marco"><div id="tab"></div></div></div>`, () => { tab = Tablero.crear($('tab')); });
     const j = quien(v, v.turno), fin = v.fase === 'fin';
     poner($('titulo'), fin ? esc(quienGana(v)) : `Juega ${esc(j?.nombre || '')}`);
     poner($('marcador'), fin ? tabla(v) : `<ol class="tabla">${v.jugadores.map(x => `<li class="${x.id === v.turno ? 'toca' : ''}${v.fuera.includes(x.disp) ? ' off' : ''}">${lomo(x.a)}<b>${esc(x.nombre)}</b>${v.fuera.includes(x.disp) ? '<small>Sin conexión</small>' : v.bolsa ? '' : `<small>${plural(x.fichas, 'ficha', 'fichas')}</small>`}<em class="num">${num(x.puntos)}</em></li>`).join('')}</ol>`);
