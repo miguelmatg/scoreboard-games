@@ -3,6 +3,8 @@
    van en columnas y «Cerrar» sube junto al título, para que quepa todo sin deslizar: en muchas
    teles no se puede deslizar dentro de un cuadro. */
 .sb-grupo-t{display:none}
+/* En el móvil del máster hay ajustes suyos y de la tele: ahí sí hace falta el título. */
+.con-tele .sb-grupo-t{display:block;margin:4px 0 8px;font-size:17px;color:var(--mute)}
 .sb-grupo .hoja-l:empty{display:none}
 .sb-grupo>.hoja-l+.hoja-l{margin-top:-6px}
 @media (min-width:700px){

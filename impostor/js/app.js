@@ -665,7 +665,7 @@ function sonidosCambio(a, b) {
 
 /* ---------- Red: anfitrión ---------- */
 const HOST = (() => {
-  let sala = null, codigo = null, estado = '', ayuda = null, destino = null, avisada = null;
+  let sala = null, codigo = null, estado = '', ayuda = null, destino = null, avisada = null, tele = null;
   const pendientes = new Map(); // móviles que llegaron con la ronda en marcha
   const papelEnviado = new Map();
   const activa = () => MODO === 'anfitrion' && (P.sala.otros || P.sala.ayuda);
@@ -713,7 +713,12 @@ const HOST = (() => {
   }
 
   function alMensaje(c, m) {
-    if (c.hola?.pantalla) { if (m?.t === 'echar' && c.id === ayuda) echarATodos(); return; }
+    if (c.hola?.pantalla) {
+      if (c.id !== ayuda) return;
+      if (m?.t === 'echar') echarATodos();
+      else if (m?.t === 'tele') { tele = m.tele; refrescarTele(tele); }
+      return;
+    }
     const fase = r()?.fase;
     const P2 = N.aplicar(P, c.id, m, ahora());
     if (P2 === P) { enviarEstado(c); return; } // no tocaba: se le recuerda cómo va
@@ -724,7 +729,7 @@ const HOST = (() => {
   }
 
   function alSalir(c) {
-    if (c.id === ayuda) { ayuda = null; pintar(); return; }
+    if (c.id === ayuda) { ayuda = null; refrescarTele(null); pintar(); return; }
     repintarLobby();
     difundir();
   }
@@ -784,6 +789,8 @@ const HOST = (() => {
   return {
     actualizar, alCambiar, difundir, reunir, conectados, activa,
     estado: () => estado, hayAyuda: () => !!ayuda,
+    /* Los ajustes de la pantalla de ayuda (volúmenes y pantalla encendida): cómo están y cambiarlos. */
+    tele: () => (ayuda ? tele : null), mandarTele: m => sala?.enviar(ayuda, { t: 'tele', ...m }),
     /* Echa a todos los móviles y cierra la sala; la nueva se abre con `actualizar`. */
     vaciar() { sala?.despedir(); sala = null; ayuda = null; destino = null; pendientes.clear(); papelEnviado.clear(); },
     expulsar(disp) { pendientes.delete(disp); sala?.expulsar(disp); },
@@ -850,19 +857,23 @@ const INV = (() => {
 
 /* ---------- Red: pantalla de ayuda ---------- */
 const AYU = (() => {
-  let enl = null, estado = '', recibido = false, sala = null, conectados = new Set();
+  let enl = null, estado = '', recibido = false, sala = null, conectados = new Set(), contada = false;
+  /* Los ajustes de esta pantalla, al móvil de la partida, que también los cambia. */
+  const contarTele = SB.tele.espaciar(() => enl?.enviar({ t: 'tele', tele: estadoTele() }));
   function empezar() {
     if (MODO !== 'ayuda' || enl) return;
     if (!Sala.limpiarCodigo(AY.codigo)) { AY.codigo = Sala.nuevoCodigo(); AYSTORE.save(AY); }
     enl = Sala.pantalla({
       id: N.idAyuda(AY.codigo), idDispositivo: DISP, hola: () => ({ pantalla: true }),
       alEstado: e => {
-        estado = e;
+        estado = e; contada = false;
         if (e === 'expulsado') { recibido = false; P = E.nueva(CATS); }
         pintar();
       },
       alMensaje: m => {
+        if (m.t === 'tele') { cambiarTele(m); contarTele(); return; }
         if (m.t !== 'estado') return;
+        if (!contada) { contada = true; contarTele(); }
         const { antes } = recibirEstado(m);
         sala = m.sala; conectados = new Set(m.conectados || []); recibido = true;
         sonidosCambio(antes, P);
@@ -877,7 +888,7 @@ const AYU = (() => {
     AY.codigo = Sala.nuevoCodigo(); AYSTORE.save(AY);
     empezar(); pintar();
   }
-  return { empezar, echar, estado: () => estado, recibido: () => recibido, sala: () => sala, conectados: () => conectados };
+  return { empezar, echar, contarTele, estado: () => estado, recibido: () => recibido, sala: () => sala, conectados: () => conectados };
 })();
 
 /* ---------- Acciones ---------- */
@@ -1120,6 +1131,33 @@ luz(luzPedida);
 /* ---------- Menú ---------- */
 const menu = $('menu');
 const BOTON_ECHAR = '<button data-m="echar" class="peligro">Echar a todos los jugadores</button>';
+function pintarTele(t) {
+  $('grupoTele').classList.toggle('hide', !t);
+  $('menu').classList.toggle('con-tele', !!t);
+  $('menuTele').innerHTML = t ? SB.tele.html(t) : '';
+}
+/* Ha cambiado lo de la tele con el menú abierto. */
+function refrescarTele(t) {
+  if (!menu.open) return;
+  if (!t !== !$('menuTele').firstChild) pintarTele(t); else if (t) SB.tele.pintar(t);
+}
+/* En la tele: cómo está y lo que pide el móvil de la partida. */
+const estadoTele = () => ({ vol: Object.fromEntries(Object.entries(S.ajustes).map(([k, v]) => [k, Math.round(v * 100)])), luz: hayLuz() ? luzPedida : null });
+function cambiarTele({ k, v, fin }) {
+  if (k === 'luz') luz(!!v);
+  else if (Object.keys(S.ajustes).includes(k) && Number.isFinite(v)) { S.volumen(k, v / 100); if (fin && k === 'efectos') S.efecto('toque'); }
+  else return;
+  verAjustes();
+}
+/* El menú de aquí, al día si lo ha cambiado otro. */
+function verAjustes() {
+  document.querySelectorAll('[data-vol]').forEach(i => {
+    const n = Math.round(S.ajustes[i.dataset.vol] * 100);
+    i.value = n; i.style.setProperty('--v', `${n}%`);
+    i.parentElement.querySelector('output').textContent = pctVol(n);
+  });
+  menu.querySelector('[data-m=luz]')?.setAttribute('aria-checked', luzPedida);
+}
 function pintarMenu() {
   const libre = !E.enCurso(P), sonido = controlesSonido(false), musica = deslizador('musica', 'Música');
   const salir = `<a href="../" data-exit>Salir al menú de juegos</a>`;
@@ -1142,6 +1180,7 @@ function pintarMenu() {
   $('menuJuego').parentElement.classList.toggle('hide', !juego);
   $('menuSonido').innerHTML = volumen;
   $('menuPartida').innerHTML = partida.join('');
+  pintarTele(MODO === 'anfitrion' ? HOST.tele() : null);
 }
 /* Volumen: en el menú y en la pantalla de ajustes. Al soltar el de efectos suena un toque de prueba. */
 document.addEventListener('input', e => {
@@ -1149,19 +1188,18 @@ document.addEventListener('input', e => {
   if (!t) return;
   const v = +t.value, k = t.dataset.vol;
   S.volumen(k, v / 100);
-  document.querySelectorAll(`[data-vol=${k}]`).forEach(i => { // el del menú y el de ajustes, a la vez
-    i.value = v; i.style.setProperty('--v', `${v}%`);
-    i.parentElement.querySelector('output').textContent = pctVol(v);
-  });
+  verAjustes(); // el del menú y el de ajustes, a la vez
+  if (MODO === 'ayuda') AYU.contarTele();
 });
 document.addEventListener('change', e => { if (e.target.dataset?.vol === 'efectos') S.efecto('toque'); });
+SB.tele.escuchar(m => { if (MODO === 'anfitrion') HOST.mandarTele(m); });
 $('menuBtn').addEventListener('click', () => { V.terminar = false; pintarMenu(); menu.showModal(); });
 menu.addEventListener('click', e => {
   if (e.target === menu || e.target.closest('[data-cerrar]')) { menu.close(); return; }
   const b = e.target.closest('[data-m]');
   if (!b) return;
   const m = b.dataset.m;
-  if (m === 'luz') { luz(!luzPedida).then(() => { pintarMenu(); menu.querySelector('[data-m=luz]')?.focus(); }); return; }
+  if (m === 'luz') { luz(!luzPedida).then(() => { pintarMenu(); menu.querySelector('[data-m=luz]')?.focus(); if (MODO === 'ayuda') AYU.contarTele(); }); return; }
   if (m === 'salirPartida' || m === 'dejarAyuda') { menu.close(); ACC[m](); return; }
   if (m === 'echar') { menu.close(); preguntarEchar(); return; }
   if (m === 'terminar') {

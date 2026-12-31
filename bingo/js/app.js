@@ -158,7 +158,7 @@ const PAN = (() => {
     } else if (m?.t === 'mando' && R.esMaster(P(), c.id)) mando(m);
   }
   /* Lo que el master hace desde su móvil: lo mismo que los botones de la pantalla. */
-  function mando({ a, k, v, d }) {
+  function mando({ a, k, v, d, fin }) {
     const fase = P().fase;
     if (a === 'empezar' && fase === 'sala') empezar();
     else if (a === 'pausa' && fase === 'juego') pausar(true);
@@ -176,6 +176,7 @@ const PAN = (() => {
     else if (a === 'echar') echar();
     else if (a === 'master' && P().jugadores[d]) hacerMaster(d);
     else if (a === 'terminar' && fase === 'juego') { otra(); toast('Partida terminada'); }
+    else if (a === 'tele') { cambiarTele({ k, v, fin }); contarTele(); }
     else if (a === 'probarVoz') { S.efecto('bola'); S.decir(F.voz(22, { dibujos: R.conDibujos(P()) })); }
   }
   /* Si el móvil del master se apaga o se va y no vuelve en 60 s seguidos, pasa a otro que esté
@@ -195,8 +196,10 @@ const PAN = (() => {
   function apuesta(k, v) { poner(R.ajustar(P(), { apuesta: { [k]: k === 'on' ? !!v : v } })); pintar(); }
   function jugador(d, k, v) { poner(R.ajustarJugador(P(), d, { [k]: k === 'ayuda' ? !!v : +v })); pintar(); }
   function enviarEstado(c) {
-    sala?.enviar(c.id, { t: 'estado', ...R.paraMovil(P(), c.id), codigo: PANT.codigo, pausa: !!PANT.pausa, canto: V.canto ? { tipo: V.canto.tipo, nombre: V.canto.nombre } : null, plazo: hastaPlazo > Date.now() ? hastaPlazo - Date.now() : 0, enLinea: R.esMaster(P(), c.id) ? [...presentes()] : null });
+    sala?.enviar(c.id, { t: 'estado', ...R.paraMovil(P(), c.id), codigo: PANT.codigo, pausa: !!PANT.pausa, canto: V.canto ? { tipo: V.canto.tipo, nombre: V.canto.nombre } : null, plazo: hastaPlazo > Date.now() ? hastaPlazo - Date.now() : 0, enLinea: R.esMaster(P(), c.id) ? [...presentes()] : null, tele: R.esMaster(P(), c.id) ? estadoTele() : null });
   }
+  /* Los volúmenes y la pantalla encendida, al móvil del master, que también los cambia. */
+  const contarTele = SB.tele.espaciar(() => { if (P().master) sala?.enviar(P().master, { t: 'tele', tele: estadoTele() }); });
   function difundir() { (sala?.clientes() || []).forEach(enviarEstado); }
 
   /* ---------- Sacar bolas ----------
@@ -456,7 +459,7 @@ const PAN = (() => {
   function hacerMaster(disp) { poner(R.hacerMaster(P(), disp)); pintar(); }
 
   return {
-    arrancar, echar, conectados, presentes,
+    arrancar, echar, conectados, presentes, contarTele,
     estado: () => estado, ocupado: () => ocupado || procesando, sacando: () => ocupado,
   };
 })();
@@ -481,9 +484,10 @@ const MOV = (() => {
         solo(false);
       },
       alMensaje: m => {
-        if (m.t === 'estado') {
+        if (m.t === 'tele') { if (E?.tele) { E.tele = m.tele; refrescarTele(E.tele); } } else if (m.t === 'estado') {
           const antes = E;
           E = m;
+          refrescarTele(E.tele);
           if (antes && E.sacadas.length > antes.sacadas.length) alSalirBola();
           if (antes && antes.fase !== 'juego' && E.fase === 'juego') { M.marcas = {}; MSTORE.save(M); S.efecto('entra'); SB.pantallaCompleta?.pedir(); }
           if (E.fase !== 'juego') { V.elegir = null; if (V.solo) solo(false); }
@@ -1098,6 +1102,33 @@ const deslizador = (k, t) => { const v = Math.round(S.ajustes[k] * 100); return 
 const interruptorMenu = (m, on, t) => `<button data-m="${m}" role="switch" aria-checked="${on}">${t} <i></i></button>`;
 const menu = $('menu');
 const BOTON_ECHAR = '<button data-m="echar" class="peligro">Echar a todos los jugadores</button>';
+function pintarTele(t) {
+  $('grupoTele').classList.toggle('hide', !t);
+  $('menu').classList.toggle('con-tele', !!t);
+  $('menuTele').innerHTML = t ? SB.tele.html(t) : '';
+}
+/* Ha cambiado lo de la tele con el menú abierto. */
+function refrescarTele(t) {
+  if (!menu.open) return;
+  if (!t !== !$('menuTele').firstChild) pintarTele(t); else if (t) SB.tele.pintar(t);
+}
+/* En la tele: cómo está y lo que pide el móvil que lleva la partida. */
+const estadoTele = () => ({ vol: Object.fromEntries(Object.entries(S.ajustes).map(([k, v]) => [k, Math.round(v * 100)])), luz: hayLuz() ? luzPedida : null });
+function cambiarTele({ k, v, fin }) {
+  if (k === 'luz') luz(!!v);
+  else if (Object.keys(S.ajustes).includes(k) && Number.isFinite(v)) { S.volumen(k, v / 100); if (fin) probarVolumen(k); }
+  else return;
+  verAjustes();
+}
+/* El menú de aquí, al día si lo ha cambiado otro. */
+function verAjustes() {
+  document.querySelectorAll('[data-vol]').forEach(i => {
+    const n = Math.round(S.ajustes[i.dataset.vol] * 100);
+    i.value = n; i.style.setProperty('--v', `${n}%`);
+    i.parentElement.querySelector('output').textContent = pctVol(n);
+  });
+  menu.querySelector('[data-m=luz]')?.setAttribute('aria-checked', luzPedida);
+}
 function pintarMenu() {
   const luzB = hayLuz() ? interruptorMenu('luz', luzPedida, 'Mantener la pantalla encendida') : '';
   const salir = `<a href="../" data-exit>Salir al menú de juegos</a>`;
@@ -1113,27 +1144,32 @@ function pintarMenu() {
   $('menuLuz').innerHTML = luzB;
   $('menuSonido').innerHTML = sonido;
   $('menuPartida').innerHTML = partida.join('');
+  pintarTele(MODO === 'movil' && !MOV.razon() ? MOV.E()?.tele : null);
+}
+/* Al soltar un volumen se oye cómo queda. */
+function probarVolumen(k) {
+  if (k === 'efectos') S.efecto('bola');
+  if (k === 'voz') S.decir(F.voz(15, { dibujos: MODO === 'pantalla' && R.conDibujos(PANT.P) }));
 }
 document.addEventListener('input', e => {
   const t = e.target.closest?.('[data-vol]');
   if (!t) return;
   const v = +t.value, k = t.dataset.vol;
   S.volumen(k, v / 100);
-  t.style.setProperty('--v', `${v}%`);
-  t.parentElement.querySelector('output').textContent = pctVol(v);
+  verAjustes();
+  if (MODO === 'pantalla') PAN.contarTele();
 });
 document.addEventListener('change', e => {
-  const k = e.target.dataset?.vol;
-  if (k === 'efectos') S.efecto('bola');
-  if (k === 'voz') S.decir(F.voz(15, { dibujos: MODO === 'pantalla' && R.conDibujos(PANT.P) }));
+  if (e.target.dataset?.vol) probarVolumen(e.target.dataset.vol);
 });
+SB.tele.escuchar(m => { if (MODO === 'movil') MOV.mando({ a: 'tele', ...m }); });
 $('menuBtn').addEventListener('click', () => { pintarMenu(); menu.showModal(); });
 menu.addEventListener('click', e => {
   if (e.target === menu || e.target.closest('[data-cerrar]')) { menu.close(); return; }
   const b = e.target.closest('[data-m]');
   if (!b) return;
   const m = b.dataset.m;
-  if (m === 'luz') { luz(!luzPedida).then(() => { pintarMenu(); menu.querySelector('[data-m=luz]')?.focus(); }); return; }
+  if (m === 'luz') { luz(!luzPedida).then(() => { pintarMenu(); menu.querySelector('[data-m=luz]')?.focus(); if (MODO === 'pantalla') PAN.contarTele(); }); return; }
   menu.close();
   if (m === 'dejar') { PESTANA.poner('bingo-modo', 'inicio'); location.replace(base); }
   if (m === 'echar') echarATodos();

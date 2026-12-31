@@ -33,6 +33,7 @@ assets/                 Común a todos los juegos
   js/echar.js           Confirmación de «Echar a todos los jugadores» (juegos con tele)
   js/fullscreen.js      Pantalla completa (botones con data-fullscreen)
   js/menu.js            Menús en la tele: flechas del mando y botones «Subir» y «Bajar»
+  js/tele.js            Volúmenes y pantalla encendida de la tele desde el móvil de quien lleva la partida
   js/countdown.js       Cuenta atrás a pantalla completa con sonidos
   js/temporizador.js    Temporizador en línea hacia una hora fija (sobrevive a recargar)
   js/sala.js            Sala de varios móviles con PeerJS: código, latidos y reconexión (con tests)
@@ -67,7 +68,7 @@ La home y cada juego tienen su propio aspecto, pero comparten la misma base:
 - El Bingo es una máquina de chicles retro: rosa chicle, tarjetas blancas de borde grueso, bolas de colores por decenas, menta para lo marcado y amarillo para los botones, con Bungee y DM Sans.
 - Garabatos es vino de fondo con papel blanco, melocotón para los botones y azul pálido para lo elegido, con Baloo 2.
 - Alicatado es una pared de azulejos azules con placas de cerámica crema, letras en azul cobalto, cenefa de colores, amarillo para lo que toca hacer y terracota para los premios grandes, con Bree Serif. Los azulejos y la cenefa se dibujan en `alicatado/js/azulejos.js`.
-- La música de Alicatado (`alicatado/musica/`, 12 canciones hechas con Suno) suena solo en la tele, en orden al azar y con el título, un disco girando y los minutos los 10 primeros y los 10 últimos segundos de cada una (`alicatado/js/musica.js`). El volumen y lo que suena están en el menú de la tele y la lista, para saltar o elegir, en «Canciones», al final de ese menú. Están todas al mismo volumen (-18 LUFS), en MP3 de unos 145 kbps.
+- La música de Alicatado (`alicatado/musica/`, 12 canciones hechas con Suno) suena solo en la tele, en orden al azar y con el título, un disco girando y los minutos los 10 primeros y los 10 últimos segundos de cada una (`alicatado/js/musica.js`). El volumen, lo que suena y la lista («Canciones», para saltar o elegir) están en el menú de la tele y en el del móvil del máster. Están todas al mismo volumen (-18 LUFS), en MP3 de unos 145 kbps.
 
 ## Salir al menú
 
@@ -100,6 +101,10 @@ En muchas teles no se puede deslizar dentro de un cuadro, así que ningún menú
 
 - El menú de cada juego va por grupos (Pantalla, Sonido, Partida…): `<dialog class="hoja sb-menu">` con un `.sb-grupos` y un `<section class="sb-grupo">` por grupo. En una pantalla ancha van en columnas y todo cabe en 960 × 470, que es lo que deja una tele con las barras del navegador; en el móvil van uno debajo de otro.
 - `assets/js/menu.js` lleva las flechas del mando de un botón a otro y, si un cuadro no cabe en una pantalla ancha, le pone abajo «Subir» y «Bajar».
+
+## Los ajustes de la tele, desde el móvil
+
+Quien lleva la partida cambia desde el menú de su móvil lo mismo que se cambia en la tele: en Bingo y El Impostor los volúmenes y «Mantener la tele encendida» (`assets/js/tele.js`), y en Alicatado el volumen y las canciones. La tele le manda cómo está cada vez que algo cambia, así que los dos menús van a la par. La pantalla completa solo se puede poner en la propia tele: el navegador pide un toque allí.
 
 ## Pantalla completa
 
