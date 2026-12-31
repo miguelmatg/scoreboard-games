@@ -26,11 +26,13 @@ assets/                 Común a todos los juegos
   css/escaner.css       Estilos del lector de QR
   css/exit.css          Confirmación al salir al menú
   css/fullscreen.css    Botón y ayuda de pantalla completa
+  css/menu.css          Menú por grupos, en columnas en pantallas anchas
   manifest.json         Nombre e icono al añadir la web a la pantalla de inicio (iconos en img/app-*.png)
   js/core.js            Utilidades (SB): $, esc, toast, guardado en localStorage, partidas a medias
   js/exit.js            Salir de un juego al menú (SB.exitToMenu)
   js/echar.js           Confirmación de «Echar a todos los jugadores» (juegos con tele)
   js/fullscreen.js      Pantalla completa (botones con data-fullscreen)
+  js/menu.js            Menús en la tele: flechas del mando y botones «Subir» y «Bajar»
   js/countdown.js       Cuenta atrás a pantalla completa con sonidos
   js/temporizador.js    Temporizador en línea hacia una hora fija (sobrevive a recargar)
   js/sala.js            Sala de varios móviles con PeerJS: código, latidos y reconexión (con tests)
@@ -91,6 +93,13 @@ La plantilla ya viene así.
 ## Echar a todos los jugadores
 
 Los juegos con tele (Bingo, El Impostor, Garabatos y Alicatado) tienen en su menú «Echar a todos los jugadores», en la tele y en el móvil de quien lleva la partida. Pide confirmación (`assets/js/echar.js`), acaba la partida que haya, conserva los ajustes y abre la sala con un código nuevo (`despedir()` en `assets/js/sala.js`). Con el código cambiado nadie vuelve solo, ni siquiera un móvil que estaba apagado; quien quiera volver escanea el QR nuevo.
+
+## Menús en la tele
+
+En muchas teles no se puede deslizar dentro de un cuadro, así que ningún menú puede depender de eso:
+
+- El menú de cada juego va por grupos (Pantalla, Sonido, Partida…): `<dialog class="hoja sb-menu">` con un `.sb-grupos` y un `<section class="sb-grupo">` por grupo. En una pantalla ancha van en columnas y todo cabe en 960 × 470, que es lo que deja una tele con las barras del navegador; en el móvil van uno debajo de otro.
+- `assets/js/menu.js` lleva las flechas del mando de un botón a otro y, si un cuadro no cabe en una pantalla ancha, le pone abajo «Subir» y «Bajar».
 
 ## Pantalla completa
 

@@ -237,3 +237,6 @@ legend{padding:0 0 5px;font-size:18px}
 .hoja-l>*{min-height:54px;background:var(--ctl);color:var(--ink);border-radius:var(--radius);font-weight:800;font-size:19px;display:flex;align-items:center;justify-content:center;text-decoration:none}
 .hoja-l>.hoja-l{display:grid;align-items:stretch;justify-content:stretch;background:none;min-height:0}
 .hoja-l>.hide{display:none}
+/* En pantalla ancha, el menú por columnas (assets/css/menu.css). */
+@media (min-width:700px){.hoja.sb-menu{width:min(96vw,1000px)}}
+@media (min-width:700px) and (max-height:560px){.hoja.sb-menu{padding-block:14px}}

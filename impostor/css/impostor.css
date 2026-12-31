@@ -110,8 +110,8 @@ main{color:var(--sobre)}
 .fila-aj span,.intr span{display:grid}
 .fila-aj small,.intr small{color:var(--mute);font-size:14px;font-weight:500}
 .intr{width:100%;background:none;border-radius:0;text-align:left;min-height:64px}
-.intr i,#menuL [role=switch] i{flex:none;width:54px;height:32px;border-radius:16px;background:var(--soft);border:2.5px solid var(--borde);box-sizing:border-box;position:relative;transition:background .2s}
-.intr i::after,#menuL [role=switch] i::after{content:"";position:absolute;top:2px;left:2px;width:23px;height:23px;border-radius:50%;background:#fff;border:2.5px solid var(--borde);box-sizing:border-box;transition:transform .2s var(--ease-out)}
+.intr i,#menu [role=switch] i{flex:none;width:54px;height:32px;border-radius:16px;background:var(--soft);border:2.5px solid var(--borde);box-sizing:border-box;position:relative;transition:background .2s}
+.intr i::after,#menu [role=switch] i::after{content:"";position:absolute;top:2px;left:2px;width:23px;height:23px;border-radius:50%;background:#fff;border:2.5px solid var(--borde);box-sizing:border-box;transition:transform .2s var(--ease-out)}
 [aria-checked=true] i{background:var(--accent)!important}
 [aria-checked=true] i::after{transform:translateX(22px)}
 .pasos{display:flex;align-items:center;gap:4px}
@@ -318,3 +318,6 @@ main{color:var(--sobre)}
 .tarj .et{margin-top:14px}
 @media (max-width:400px){.marca{font-size:20px}.cab-b{padding:0 10px 0 6px;font-size:14px}}
 .cab-in:has(#cabChip:not(.hide)) .marca{font-size:18px}
+/* En pantalla ancha, el menú por columnas (assets/css/menu.css). */
+@media (min-width:700px){.hoja.sb-menu{width:min(96vw,1000px)}}
+@media (min-width:700px) and (max-height:560px){.hoja.sb-menu{padding-block:14px}.hoja-l>.vol{padding:6px 14px 2px}.hoja .vol input{height:30px}}

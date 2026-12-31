@@ -87,8 +87,8 @@ main{padding:18px max(16px,env(safe-area-inset-left)) calc(130px + env(safe-area
 .pasos .peq{width:44px;padding:0;flex:none}
 .pasos b{font:400 26px var(--font-display);min-width:1.2em;text-align:center}
 .intr{background:none;border:0;padding:0;min-height:44px;display:flex;align-items:center}
-.intr i,#menuL [role=switch] i{flex:none;width:54px;height:32px;border-radius:16px;background:var(--soft);border:2.5px solid var(--borde);position:relative;transition:background .2s}
-.intr i::after,#menuL [role=switch] i::after{content:"";position:absolute;top:2px;left:2px;width:23px;height:23px;border-radius:50%;background:#fff;border:2.5px solid var(--borde);transition:transform .2s var(--ease-out)}
+.intr i,#menu [role=switch] i{flex:none;width:54px;height:32px;border-radius:16px;background:var(--soft);border:2.5px solid var(--borde);position:relative;transition:background .2s}
+.intr i::after,#menu [role=switch] i::after{content:"";position:absolute;top:2px;left:2px;width:23px;height:23px;border-radius:50%;background:#fff;border:2.5px solid var(--borde);transition:transform .2s var(--ease-out)}
 [aria-checked=true] i{background:var(--menta)!important}
 [aria-checked=true] i::after{transform:translateX(22px)}
 .modos{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:6px}
@@ -436,3 +436,9 @@ ul.mjug.tarj{padding:10px;background:var(--card)}
 .reglas{border-bottom:2px solid var(--soft);padding:4px 0}
 .reglas button{min-height:44px;padding:0;border:0;background:none;font:800 16px var(--font-body);color:#1f5fc4;text-decoration:underline}
 .reglas ul{margin:0 0 10px;padding-left:20px;font-size:15px;color:var(--mute);display:grid;gap:4px}
+/* En pantalla ancha, el menú por columnas (assets/css/menu.css). */
+@media (min-width:700px){.hoja.sb-menu{width:min(96vw,1000px)}}
+@media (min-width:700px) and (max-height:560px){.hoja.sb-menu{padding-block:14px}.hoja-l>.vol{padding:6px 14px 2px}.hoja .vol input{height:30px}}
+/* La sala en la tele: los jugadores de dos en dos y el QR algo menor si hay poca altura, para que quepa sin deslizar. */
+@media (min-width:900px) and (min-aspect-ratio:1/1){.tv-sala .jugadores{grid-template-columns:1fr 1fr}.tv-sala .jugadores .vacio{grid-column:1/-1}}
+@media (min-width:700px) and (max-height:560px){.tv-sala .tarj{padding-block:10px}.tv-sala .qr{width:34vmin}.tv-sala .codigo-g{margin-top:8px}.tv-sala .sala-qr .tit{font-size:30px}}

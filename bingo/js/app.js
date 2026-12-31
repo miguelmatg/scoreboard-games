@@ -1101,14 +1101,18 @@ const BOTON_ECHAR = '<button data-m="echar" class="peligro">Echar a todos los ju
 function pintarMenu() {
   const luzB = hayLuz() ? interruptorMenu('luz', luzPedida, 'Mantener la pantalla encendida') : '';
   const salir = `<a href="../" data-exit>Salir al menú de juegos</a>`;
+  // Primero el sonido; lo demás es de la partida.
   const l = {
-    pantalla: [deslizador('voz', 'Voz'), deslizador('efectos', 'Efectos de sonido'), deslizador('musica', 'Música'), luzB,
+    pantalla: [deslizador('voz', 'Voz') + deslizador('efectos', 'Efectos de sonido') + deslizador('musica', 'Música'),
       PANT && Object.keys(PANT.P.jugadores).length ? BOTON_ECHAR : '', `<button data-m="dejar">Usar como móvil de jugador</button>`, salir],
-    movil: [deslizador('efectos', 'Efectos de sonido'), luzB,
+    movil: [deslizador('efectos', 'Efectos de sonido'),
       PF.nombre ? `<button data-m="editar">Tu nombre</button>` : '', MOV.E()?.soyMaster && !MOV.razon() ? BOTON_ECHAR : '', `<button data-m="salirPartida" class="peligro">Salir de la partida</button>`, salir],
-    inicio: [deslizador('efectos', 'Efectos de sonido'), luzB, salir],
+    inicio: [deslizador('efectos', 'Efectos de sonido'), salir],
   };
-  $('menuL').innerHTML = l[MODO].join('');
+  const [sonido, ...partida] = l[MODO];
+  $('menuLuz').innerHTML = luzB;
+  $('menuSonido').innerHTML = sonido;
+  $('menuPartida').innerHTML = partida.join('');
 }
 document.addEventListener('input', e => {
   const t = e.target.closest?.('[data-vol]');
@@ -1129,7 +1133,7 @@ menu.addEventListener('click', e => {
   const b = e.target.closest('[data-m]');
   if (!b) return;
   const m = b.dataset.m;
-  if (m === 'luz') { luz(!luzPedida).then(pintarMenu); return; }
+  if (m === 'luz') { luz(!luzPedida).then(() => { pintarMenu(); menu.querySelector('[data-m=luz]')?.focus(); }); return; }
   menu.close();
   if (m === 'dejar') { PESTANA.poner('bingo-modo', 'inicio'); location.replace(base); }
   if (m === 'echar') echarATodos();
