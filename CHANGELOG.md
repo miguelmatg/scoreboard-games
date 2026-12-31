@@ -1,5 +1,19 @@
 # Changelog
 
+## [1.28.0](https://github.com/miguelmatg/scoreboard-games/compare/scoreboard-games-v1.27.0...scoreboard-games-v1.28.0) (2026-12-31)
+
+
+### Novedades
+
+* quien lleva la partida cambia desde su móvil los volúmenes, las canciones y la pantalla encendida de la tele ([1af609b](https://github.com/miguelmatg/scoreboard-games/commit/1af609b79bcc5c1fbe1147069e92b419dfdba3e6))
+
+
+### Arreglos
+
+* «Cerrar» a lo ancho en el menú de Garabatos en el móvil ([ef4e6c2](https://github.com/miguelmatg/scoreboard-games/commit/ef4e6c21e4138fff6ef32fff7b6702ea732bb628))
+* los menús de la tele caben enteros, por grupos, y se manejan con las flechas del mando ([4a4c09e](https://github.com/miguelmatg/scoreboard-games/commit/4a4c09ee4088dce2f7a41743eda2ceea48f9a2d2))
+* separación entre los grupos del menú en el móvil ([e56eab8](https://github.com/miguelmatg/scoreboard-games/commit/e56eab823eba5900fe235a8ab467bef35630aed5))
+
 ## [1.27.0](https://github.com/miguelmatg/scoreboard-games/compare/scoreboard-games-v1.26.0...scoreboard-games-v1.27.0) (2026-12-30)
 
 
