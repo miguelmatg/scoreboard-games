@@ -223,7 +223,8 @@ function pantalla() {
     const a = e.target.closest('[data-tv]')?.dataset.tv;
     if (a === 'menu') {
       const vol = Math.round(Musica.volumen() * 100);
-      $('menuL').innerHTML = `<label class="vol"><span>Música <output>${pctVol(vol)}</output></span><input type="range" id="vol" min="0" max="100" step="5" value="${vol}"><span class="sonando" aria-hidden="true">${DISCO}<b data-m-titulo></b><small data-m-tiempo></small></span></label>${v.jugadores.length ? '<button data-tv="echar">Echar a todos los jugadores</button>' : ''}`;
+      $('menuSonido').innerHTML = `<label class="vol"><span>Música <output>${pctVol(vol)}</output></span><input type="range" id="vol" min="0" max="100" step="5" value="${vol}"><span class="sonando" aria-hidden="true">${DISCO}<b data-m-titulo></b><small data-m-tiempo></small></span></label>`;
+      $('menuL').innerHTML = `${v.jugadores.length ? '<button data-tv="echar">Echar a todos los jugadores</button>' : ''}`;
       avanzar();
       $('menu').showModal();
     } else if (a === 'echar') { $('menu').close(); confirmarEchar(v, () => { S.echar(); toast('Sala vacía. Ya puede entrar gente nueva'); }); }
@@ -261,7 +262,7 @@ function pantalla() {
     if (s) Musica.saltar(+s.dataset.salto); else if (c) Musica.poner(+c.dataset.cancion); else return;
     pintarCanciones();
   });
-  $('menuL').addEventListener('input', e => { if (e.target.id === 'vol') e.target.previousElementSibling.querySelector('output').textContent = pctVol(Math.round(Musica.volumen(e.target.value / 100) * 100)); });
+  $('menuSonido').addEventListener('input', e => { if (e.target.id === 'vol') e.target.previousElementSibling.querySelector('output').textContent = pctVol(Math.round(Musica.volumen(e.target.value / 100) * 100)); });
   // La lista de canciones, medio escondida al final del menú.
   $('menu').insertAdjacentHTML('beforeend', '<button class="escondido" data-tv="canciones">Canciones</button>');
   Musica.empezar({ alSonar: c => titulo('Suena', c), alAcabar: c => titulo('Termina', c), alAvanzar: avanzar });

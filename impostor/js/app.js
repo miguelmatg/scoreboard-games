@@ -1124,18 +1124,24 @@ function pintarMenu() {
   const libre = !E.enCurso(P), sonido = controlesSonido(false), musica = deslizador('musica', 'Música');
   const salir = `<a href="../" data-exit>Salir al menú de juegos</a>`;
   const pantallaLuz = hayLuz() ? `<button data-m="luz" role="switch" aria-checked="${luzPedida}">Mantener la pantalla encendida <i></i></button>` : '';
+  const verMas = `<button data-m="stats">Estadísticas</button><button data-m="ayuda">Cómo se juega</button>`;
+  // [juego, sonido, ...partida]
   const l = {
     anfitrion: [
-      libre ? `<button data-m="jugadores">Jugadores</button><button data-m="ajustes">Ajustes</button>` : '',
-      `<button data-m="conexiones">Móviles y pantalla de ayuda</button>`,
-      `<button data-m="stats">Estadísticas</button><button data-m="ayuda">Cómo se juega</button>`, sonido, musica, pantallaLuz,
+      `${libre ? '<button data-m="jugadores">Jugadores</button><button data-m="ajustes">Ajustes</button>' : ''}<button data-m="conexiones">Móviles y pantalla de ayuda</button>${verMas}`,
+      sonido + musica,
       HOST.activa() && P.jugadores.length ? BOTON_ECHAR : '',
       P.ronda || P.historial.length ? `<button data-m="terminar" class="peligro">${V.terminar ? '¿Seguro? Toca otra vez' : 'Terminar la partida'}</button>` : '', salir,
     ],
-    invitado: [`<button data-m="stats">Estadísticas</button><button data-m="ayuda">Cómo se juega</button>`, sonido, pantallaLuz, `<button data-m="salirPartida" class="peligro">Salir de la partida</button>`, salir],
-    ayuda: [sonido, musica, pantallaLuz, AYU.recibido() && P.jugadores.length ? BOTON_ECHAR : '', `<button data-m="dejarAyuda" class="peligro">Dejar de ser pantalla de ayuda</button>`, salir],
+    invitado: [verMas, sonido, `<button data-m="salirPartida" class="peligro">Salir de la partida</button>`, salir],
+    ayuda: ['', sonido + musica, AYU.recibido() && P.jugadores.length ? BOTON_ECHAR : '', `<button data-m="dejarAyuda" class="peligro">Dejar de ser pantalla de ayuda</button>`, salir],
   };
-  $('menuL').innerHTML = l[MODO].join('');
+  const [juego, volumen, ...partida] = l[MODO];
+  $('menuLuz').innerHTML = pantallaLuz;
+  $('menuJuego').innerHTML = juego;
+  $('menuJuego').parentElement.classList.toggle('hide', !juego);
+  $('menuSonido').innerHTML = volumen;
+  $('menuPartida').innerHTML = partida.join('');
 }
 /* Volumen: en el menú y en la pantalla de ajustes. Al soltar el de efectos suena un toque de prueba. */
 document.addEventListener('input', e => {
@@ -1155,11 +1161,11 @@ menu.addEventListener('click', e => {
   const b = e.target.closest('[data-m]');
   if (!b) return;
   const m = b.dataset.m;
-  if (m === 'luz') { luz(!luzPedida).then(pintarMenu); return; }
+  if (m === 'luz') { luz(!luzPedida).then(() => { pintarMenu(); menu.querySelector('[data-m=luz]')?.focus(); }); return; }
   if (m === 'salirPartida' || m === 'dejarAyuda') { menu.close(); ACC[m](); return; }
   if (m === 'echar') { menu.close(); preguntarEchar(); return; }
   if (m === 'terminar') {
-    if (!V.terminar) { V.terminar = true; pintarMenu(); return; }
+    if (!V.terminar) { V.terminar = true; pintarMenu(); menu.querySelector('[data-m=terminar]').focus(); return; }
     const P2 = E.nueva(CATS); P2.jugadores = P.jugadores; P2.ajustes = P.ajustes; P2.sala = P.sala;
     menu.close(); guardar(P2); ir('inicio'); toast('Partida terminada'); return;
   }

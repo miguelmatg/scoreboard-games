@@ -16,6 +16,7 @@
 <link rel="stylesheet" href="css/theme.css">
 <link rel="stylesheet" href="../assets/css/exit.css">
 <link rel="stylesheet" href="../assets/css/fullscreen.css">
+<link rel="stylesheet" href="../assets/css/menu.css">
 <link rel="stylesheet" href="../assets/css/escaner.css">
 <link rel="stylesheet" href="css/alicatado.css">
 </head>
@@ -25,16 +26,16 @@
 <div id="toast" class="hide" role="status"></div>
 <div id="suena" class="hide" aria-live="polite"></div>
 
-<dialog id="menu" class="hoja" aria-labelledby="menuT">
+<dialog id="menu" class="hoja sb-menu" aria-labelledby="menuT">
  <h2 id="menuT">Menú</h2>
- <div class="hoja-l">
-  <button data-fullscreen>Pantalla completa</button>
-  <div class="hoja-l" id="menuL"></div>
-  <a href="../" data-exit>Salir al menú de juegos</a>
-  <button data-cerrar>Cerrar</button>
+ <div class="sb-grupos">
+  <section class="sb-grupo"><h3 class="sb-grupo-t">Pantalla</h3><div class="hoja-l"><button data-fullscreen>Pantalla completa</button></div></section>
+  <section class="sb-grupo"><h3 class="sb-grupo-t">Sonido</h3><div class="hoja-l" id="menuSonido"></div></section>
+  <section class="sb-grupo"><h3 class="sb-grupo-t">Partida</h3><div class="hoja-l"><div class="hoja-l" id="menuL"></div><a href="../" data-exit>Salir al menú de juegos</a></div></section>
  </div>
+ <button class="sec" data-cerrar>Cerrar</button>
 </dialog>
-<dialog id="canciones" class="hoja" aria-labelledby="cancionesT">
+<dialog id="canciones" class="hoja sb-menu" aria-labelledby="cancionesT">
  <h2 id="cancionesT">Canciones</h2>
  <div class="saltos"><button data-salto="-1">Anterior</button><button data-salto="1">Siguiente</button></div>
  <ol id="cancionesL"></ol>
@@ -57,6 +58,7 @@
 <script src="../assets/js/exit.js"></script>
 <script src="../assets/js/echar.js"></script>
 <script src="../assets/js/fullscreen.js"></script>
+<script src="../assets/js/menu.js"></script>
 <script src="../assets/vendor/peerjs.min.js"></script>
 <script src="../assets/vendor/qrcode-generator.js"></script>
 <script src="../assets/js/sala.js"></script>
