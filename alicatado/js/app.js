@@ -116,10 +116,55 @@ function sinApagarse() {
   addEventListener('pointerdown', luz, { passive: true });
 }
 
+/* ---------- Música ----------
+   Solo suena en la tele, pero se maneja igual en su menú y en el del móvil del máster.
+   m = { vol, suena, titulo, t, d, lista }; en el móvil no se cuentan los minutos (t y d). */
+const pctVol = n => (n ? `${n} %` : 'Apagada');
+const minutos = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+const panelMusica = (m, nombre) => `<label class="vol"><span>${nombre} <output>${pctVol(m.vol)}</output></span><input type="range" id="vol" min="0" max="100" step="5" value="${m.vol}"><span class="sonando" aria-hidden="true">${DISCO}<b data-m-titulo></b><small data-m-tiempo></small></span></label>`;
+function pintarMusica(m) {
+  const hora = m.d ? `${minutos(m.t)} / ${minutos(m.d)}` : '';
+  document.querySelectorAll('.sonando').forEach(e => e.classList.toggle('hide', !m.suena));
+  document.querySelectorAll('[data-m-titulo]').forEach(e => { if (e.textContent !== m.titulo) e.textContent = m.titulo; });
+  document.querySelectorAll('[data-m-tiempo]').forEach(e => { if (e.textContent !== hora) e.textContent = hora; });
+  document.querySelectorAll('.avance>i').forEach(e => { e.style.transform = `scaleX(${m.d ? m.t / m.d : 0})`; });
+  document.body.classList.toggle('parada', !m.suena);
+}
+function pintarCanciones(m) {
+  const foco = document.activeElement?.dataset.cancion;
+  $('cancionesL').innerHTML = m.lista.map(c => `<li><button data-cancion="${esc(c.archivo)}"${c.suena ? ' aria-current="true"' : ''}><span>${c.suena ? DISCO : ''}${esc(c.titulo)}${c.version > 1 ? ` <small>Versión ${c.version}</small>` : ''}</span>${c.suena ? '<small data-m-tiempo></small><i class="avance"><i></i></i>' : ''}</button></li>`).join('');
+  pintarMusica(m);
+  if (foco) [...$('cancionesL').querySelectorAll('[data-cancion]')].find(b => b.dataset.cancion === foco)?.focus();
+}
+function abrirCanciones(m) {
+  pintarCanciones(m); $('canciones').showModal();
+  $('cancionesL').querySelector('[aria-current]')?.scrollIntoView({ block: 'center' });
+}
+let volMovido = 0; // si se está moviendo aquí, lo que llegue de la tele ya es viejo
+function ponerVolumen(v) {
+  const i = $('vol');
+  if (!i || Date.now() - volMovido < 1000) return;
+  i.value = v; i.previousElementSibling.querySelector('output').textContent = pctVol(v);
+}
+/* pedir('vol', 0-100), pedir('salto', ±1) o pedir('cancion', archivo) */
+function escucharMusica(pedir) {
+  const poco = SB.tele.espaciar(v => pedir('vol', v));
+  $('menuSonido').addEventListener('input', e => {
+    if (e.target.id !== 'vol') return;
+    const v = +e.target.value;
+    volMovido = 0; ponerVolumen(v); volMovido = Date.now();
+    poco(v);
+  });
+  $('canciones').addEventListener('click', e => {
+    const s = e.target.closest('[data-salto]'), c = e.target.closest('[data-cancion]');
+    if (s) pedir('salto', +s.dataset.salto); else if (c) pedir('cancion', c.dataset.cancion);
+  });
+}
+
 /* ======================================================================
    La sala: quien la abre lleva la partida
    ====================================================================== */
-function abrirSala({ alCambiar, alAvisar = () => {}, local = null }) {
+function abrirSala({ alCambiar, alAvisar = () => {}, local = null, tele = null, alMusica = () => {} }) {
   const guardada = HSTORE.load();
   const P = guardada?.P?.v === 1 ? guardada.P : Juego.nueva();
   P.reservas = {}; // las vuelve a pedir cada móvil al conectarse
@@ -134,6 +179,7 @@ function abrirSala({ alCambiar, alAvisar = () => {}, local = null }) {
   function vista(disp) {
     const v = Juego.vista(P, disp);
     v.codigo = codigo;
+    if (tele && disp && disp === P.master) v.tele = tele(); // la música de la tele, para quien lleva la partida
     v.fuera = P.jugadores.map(j => j.disp).filter(d => ido(d) > 6000);
     return v;
   }
@@ -160,7 +206,9 @@ function abrirSala({ alCambiar, alAvisar = () => {}, local = null }) {
     else if (m.t === 'pasar') si = Juego.pasar(P);
     if (si) cambia();
   }
+  const contarTele = SB.tele.espaciar(() => { if (tele && P.master) sala.enviar(P.master, { t: 'tele', tele: tele() }); });
   function mando({ a, k }) {
+    if (['vol', 'salto', 'cancion'].includes(a)) { alMusica(a, k); return false; } // no cambia la partida
     if (a === 'empezar') {
       P.jugadores.map(j => j.disp).filter(d => ido(d) > 10000).forEach(d => Juego.quitar(P, d)); // los que ya no están
       return Juego.empezar(P) || true;
@@ -206,7 +254,7 @@ function abrirSala({ alCambiar, alAvisar = () => {}, local = null }) {
     // Si el máster se ha ido, que la partida no se quede sin nadie que la lleve.
     if (P.master && ido(P.master) > 60000) { const otro = P.jugadores.find(j => !ido(j.disp)); if (otro && Juego.hacerMaster(P, otro.disp)) cambia(); }
   }, 1000);
-  return { P, vista, cambia, echar, recibir, hola, codigo: () => codigo };
+  return { P, vista, cambia, echar, contarTele, recibir, hola, codigo: () => codigo };
 }
 
 /* ======================================================================
@@ -215,32 +263,28 @@ function abrirSala({ alCambiar, alAvisar = () => {}, local = null }) {
 function pantalla() {
   const app = $('app');
   let v = null, tab = null, puesto = '';
-  const S = abrirSala({ alCambiar: v2 => { v = v2; pintar(); } });
+  const S = abrirSala({ alCambiar: v2 => { v = v2; pintar(); }, tele: () => musica(), alMusica: (a, k) => cambiarMusica(a, k) });
   const cab = `<header class="tv-cab"><h1>${Azulejos.TITULO}</h1><button class="ctl" data-tv="menu" aria-label="Menú" aria-haspopup="dialog">${MENU}</button></header>`;
 
   /* La tele no se toca para jugar; el menú es para lo que no puede esperar a que el máster esté. */
   document.addEventListener('click', e => {
     const a = e.target.closest('[data-tv]')?.dataset.tv;
     if (a === 'menu') {
-      const vol = Math.round(Musica.volumen() * 100);
-      $('menuSonido').innerHTML = `<label class="vol"><span>Música <output>${pctVol(vol)}</output></span><input type="range" id="vol" min="0" max="100" step="5" value="${vol}"><span class="sonando" aria-hidden="true">${DISCO}<b data-m-titulo></b><small data-m-tiempo></small></span></label>`;
+      $('menuSonido').innerHTML = panelMusica(musica(), 'Música');
       $('menuL').innerHTML = `${v.jugadores.length ? '<button data-tv="echar">Echar a todos los jugadores</button>' : ''}`;
       avanzar();
       $('menu').showModal();
     } else if (a === 'echar') { $('menu').close(); confirmarEchar(v, () => { S.echar(); toast('Sala vacía. Ya puede entrar gente nueva'); }); }
-    else if (a === 'canciones') { $('menu').close(); pintarCanciones(); $('canciones').showModal(); $('cancionesL').querySelector('[aria-current]')?.scrollIntoView({ block: 'center' }); }
+    else if (a === 'canciones') { $('menu').close(); abrirCanciones(musica()); }
   });
 
   /* ---------- Música: solo suena aquí ---------- */
-  const pctVol = n => (n ? `${n} %` : 'Apagada');
-  const minutos = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+  const musica = () => ({ ...Musica.tiempo(), vol: Math.round(Musica.volumen() * 100), lista: Musica.lista() });
+  let sonaba = null;
   function avanzar() {
-    const m = Musica.tiempo(), hora = m.d ? `${minutos(m.t)} / ${minutos(m.d)}` : '';
-    document.querySelectorAll('.sonando').forEach(e => e.classList.toggle('hide', !m.suena));
-    document.querySelectorAll('[data-m-titulo]').forEach(e => { if (e.textContent !== m.titulo) e.textContent = m.titulo; });
-    document.querySelectorAll('[data-m-tiempo]').forEach(e => { if (e.textContent !== hora) e.textContent = hora; });
-    document.querySelectorAll('.avance>i').forEach(e => { e.style.transform = `scaleX(${m.d ? m.t / m.d : 0})`; });
-    document.body.classList.toggle('parada', !m.suena);
+    const m = Musica.tiempo();
+    pintarMusica(m);
+    if (sonaba !== m.suena) { sonaba = m.suena; S.contarTele(); }
   }
   let quitarTitulo = null;
   function titulo(que, c) {
@@ -249,20 +293,20 @@ function pantalla() {
     $('suena').classList.remove('hide');
     clearTimeout(quitarTitulo);
     quitarTitulo = setTimeout(() => $('suena').classList.add('hide'), 10000);
-    if ($('canciones').open) pintarCanciones();
+    if ($('canciones').open) pintarCanciones(musica());
+    S.contarTele();
   }
-  function pintarCanciones() {
-    const foco = document.activeElement?.dataset.cancion;
-    $('cancionesL').innerHTML = Musica.lista().map((c, i) => `<li><button data-cancion="${i}"${c.suena ? ' aria-current="true"' : ''}><span>${c.suena ? DISCO : ''}${esc(c.titulo)}${c.version > 1 ? ` <small>Versión ${c.version}</small>` : ''}</span>${c.suena ? '<small data-m-tiempo></small><i class="avance"><i></i></i>' : ''}</button></li>`).join('');
-    avanzar();
-    if (foco != null) $('cancionesL').querySelector(`[data-cancion="${foco}"]`)?.focus();
+  /* Lo que se cambia, aquí o desde el móvil del máster. */
+  function cambiarMusica(a, k) {
+    if (a === 'vol' && Number.isFinite(k)) Musica.volumen(k / 100);
+    else if (a === 'salto' && (k === 1 || k === -1)) Musica.saltar(k);
+    else if (a === 'cancion') { const i = Musica.lista().findIndex(c => c.archivo === k); if (i < 0) return; Musica.poner(i); }
+    else return;
+    ponerVolumen(musica().vol);
+    if ($('canciones').open) pintarCanciones(musica());
+    S.contarTele();
   }
-  $('canciones').addEventListener('click', e => {
-    const s = e.target.closest('[data-salto]'), c = e.target.closest('[data-cancion]');
-    if (s) Musica.saltar(+s.dataset.salto); else if (c) Musica.poner(+c.dataset.cancion); else return;
-    pintarCanciones();
-  });
-  $('menuSonido').addEventListener('input', e => { if (e.target.id === 'vol') e.target.previousElementSibling.querySelector('output').textContent = pctVol(Math.round(Musica.volumen(e.target.value / 100) * 100)); });
+  escucharMusica(cambiarMusica);
   // La lista de canciones, medio escondida al final del menú.
   $('menu').insertAdjacentHTML('beforeend', '<button class="escondido" data-tv="canciones">Canciones</button>');
   Musica.empezar({ alSonar: c => titulo('Suena', c), alAcabar: c => titulo('Termina', c), alAvanzar: avanzar });
@@ -345,7 +389,7 @@ function jugar() {
         }
         if (e === 'expulsado' || !E) pintar();
       },
-      alMensaje: m => { if (m?.t === 'estado') recibirEstado(m.v); else if (m?.t === 'aviso') toast(String(m.texto)); },
+      alMensaje: m => { if (m?.t === 'estado') recibirEstado(m.v); else if (m?.t === 'tele') { if (E?.tele) { E.tele = m.tele; pintarTele(); } } else if (m?.t === 'aviso') toast(String(m.texto)); },
     });
   }
   function recibirEstado(v) {
@@ -354,7 +398,7 @@ function jugar() {
     if (Date.now() - M.visto > 60000) { M.visto = Date.now(); MSTORE.save(M); }
     if (antes && antes.clave !== v.clave) { enviada = ''; $('cambio').close(); }
     syncExit();
-    pintar();
+    pintar(); pintarTele();
     if (antes && antes.clave !== v.clave && miTurno()) navigator.vibrate?.(120);
   }
 
@@ -492,7 +536,18 @@ function jugar() {
   $('cambioSi').addEventListener('click', () => { $('cambio').close(); enviar({ t: 'cambiar', clave: E.clave, letras: [...fuera].map(k => E.atril[k]) }); });
 
   /* ---------- Acciones ---------- */
+  /* La música de la tele, si llevo la partida. Se pone al día aunque el menú ya esté abierto. */
+  function pintarTele() {
+    const t = E?.tele, hueco = $('menuSonido');
+    hueco.parentElement.classList.toggle('hide', !t);
+    if (!t) { hueco.innerHTML = ''; $('canciones').close(); return; }
+    if (!$('vol')) hueco.innerHTML = panelMusica(t, 'Música de la tele') + '<button data-a="canciones">Canciones</button>';
+    ponerVolumen(t.vol);
+    if ($('canciones').open) pintarCanciones({ ...t, d: 0 }); else pintarMusica({ ...t, d: 0 });
+  }
+  escucharMusica(mando);
   function abrirMenu() {
+    pintarTele();
     const jefe = E?.soyMaster, j = E && quien(E, E.turno), ido = E?.fase === 'jugar' ? E.jugadores.filter(x => E.fuera.includes(x.disp) && x.id !== E.yo) : [];
     $('menuL').innerHTML = (jefe && E.fase === 'jugar' ? `${j && j.id !== E.yo ? `<button data-a="saltar" data-k="${j.id}">Pasar el turno de ${esc(j.nombre)}</button>` : ''}${ido.map(x => `<button data-a="quitar" data-k="${esc(x.disp)}">Quitar a ${esc(x.nombre)}</button>`).join('')}<button data-a="terminar">Terminar la partida</button>` : '')
       + (jefe && MODO === 'movil' ? '<button data-a="echar">Echar a todos los jugadores</button>' : '') + `<button data-a="dejar">${MODO === 'anfitrion' ? 'Cerrar la sala' : 'Salir de la partida'}</button>`;
@@ -501,6 +556,7 @@ function jugar() {
   const cerrarMenu = () => { if ($('menu').open) $('menu').close(); };
   const ACC = {
     menu: abrirMenu,
+    canciones: () => { cerrarMenu(); abrirCanciones({ ...E.tele, d: 0 }); },
     azulejo: b => { pedido = +b.dataset.k; enviar({ t: 'reservar', a: pedido, nombre: $('nombre').value }); },
     editar: () => { editar = true; pintar(); },
     master: b => mando('master', b.dataset.k),
