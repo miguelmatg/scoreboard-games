@@ -11,8 +11,8 @@
  .sb-menu>*{grid-column:1/-1}
  .sb-menu>h2{grid-area:1/1;margin:0}
  .sb-menu>[data-cerrar]{grid-area:1/2;width:auto;min-width:130px;margin:0}
- .sb-grupos{display:flex;gap:16px;align-items:flex-start;margin-top:12px}
- .sb-grupo{flex:1 1 0;min-width:0}
+ .sb-grupos{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start;margin-top:12px}
+ .sb-grupo{flex:1 1 180px;min-width:0}
  .sb-grupo-t{display:block;margin:0 0 8px;font-size:18px;color:var(--mute)}
  .sb-menu .sb-version{margin-top:8px}
 }
