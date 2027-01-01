@@ -1,8 +1,12 @@
 {
   "name": "scoreboard-games",
   "private": true,
-  "description": "Marcadores para juegos de mesa y de cartas. Sin dependencias: solo hace falta Node para los tests.",
+  "description": "Marcadores para juegos de mesa y de cartas. Sin dependencias en la web: las de desarrollo solo traducen lo que se publica para navegadores antiguos.",
   "scripts": {
     "test": "node --test"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "lightningcss": "1.33.0"
   }
 }

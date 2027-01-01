@@ -11,6 +11,10 @@
  *    despliegue usa URLs nuevas y el navegador no mezcla archivos de versiones distintas.
  *  - version.json dice cuál es la última; core.js lo consulta sin caché al abrir la página.
  * GitHub Pages no deja cambiar las cabeceras de caché, por eso se hace así.
+ *
+ * Además traduce lo que se publica para navegadores antiguos (ver `traducir`), los de muchas teles.
+ * Es lo único que necesita dependencias (npm ci): el código del repositorio no se toca y se sigue
+ * pudiendo abrir y probar tal cual.
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -48,6 +52,44 @@ export function prepararWeb(destino, { version, build }) {
   return juegos;
 }
 
+/* Chrome 63, Safari 12… Con esto entran las teles Samsung y LG desde 2019-2020. */
+const MOTORES = { js: 'chrome63', css: { chrome: 63 << 16, safari: 12 << 16, ios_saf: 12 << 16, firefox: 68 << 16 } };
+/* clamp(), min() y max() no existen antes de Chrome 79. Cada regla que los usa se queda con un valor
+   aproximado (el del medio, o el que no depende de la pantalla) y la original va detrás, dentro de
+   un @supports. Espera el CSS tal como lo escribe lightningcss: una declaración por línea. */
+export function sinClamp(css) {
+  const partes = s => { const r = ['']; let n = 0; for (const c of s) { if (c === '(') n++; if (c === ')') n--; if (c === ',' && !n) r.push(''); else r[r.length - 1] += c; } return r.map(x => x.trim()); };
+  const aprox = v => {
+    const m = /(^|[^\w-])(clamp|min|max)\(/.exec(v);
+    if (!m) return v;
+    const ini = m.index + m[1].length, abre = m.index + m[0].length;
+    let n = 1, fin = abre;
+    while (fin < v.length && n) { if (v[fin] === '(') n++; if (v[fin] === ')') n--; fin++; }
+    const p = partes(v.slice(abre, fin - 1)), x = m[2] === 'clamp' ? p[1] : p.find(y => /^[\d.]+px$/.test(y)) || p[0];
+    return aprox(`${v.slice(0, ini)}${/[+*/]| - /.test(x) ? `calc(${x})` : x}${v.slice(fin)}`);
+  };
+  return css.replace(/^( *)([^\s@{}][^{}]*) \{\n((?:[^{}]*;\n)+)\1\}/gm, (regla, sangria, selector, cuerpo) => {
+    if (!/[^\w-](clamp|min|max)\(/.test(cuerpo) || /^(from|to|[\d.]+%)/.test(selector)) return regla;
+    return `${sangria}${selector} {\n${aprox(cuerpo)}${sangria}}\n${sangria}@supports (width: min(1px, 1px)) {\n${regla}\n${sangria}}`;
+  });
+}
+
+/* Reescribe en `destino` los scripts y los estilos sin lo que esos navegadores no entienden
+   (?. y ??, light-dark(), inset…). No añade funciones que falten ni arregla maquetación. */
+export async function traducir(destino) {
+  const [{ transform }, css] = await Promise.all([import('esbuild'), import('lightningcss')]);
+  const archivos = fs.readdirSync(destino, { recursive: true }).map(f => path.join(destino, f));
+  await Promise.all(archivos.map(async f => {
+    if (f.endsWith('.js')) {
+      const { code } = await transform(fs.readFileSync(f, 'utf8'), { target: MOTORES.js, charset: 'utf8', legalComments: 'inline' });
+      fs.writeFileSync(f, code);
+    } else if (f.endsWith('.css')) {
+      const { code } = css.transform({ filename: f, code: fs.readFileSync(f), targets: MOTORES.css });
+      fs.writeFileSync(f, sinClamp(code.toString()));
+    }
+  }));
+}
+
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const version = JSON.parse(fs.readFileSync(path.join(RAIZ, '.release-please-manifest.json'), 'utf8'))['.'];
   let commit;
@@ -56,5 +98,6 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const destino = path.resolve(process.argv[2] || '_site');
   const build = process.argv[3] || `${version}-${commit}`;
   const juegos = prepararWeb(destino, { version, build });
+  await traducir(destino);
   console.log(`Web ${build} en ${destino} (home + ${juegos.join(', ')})`);
 }

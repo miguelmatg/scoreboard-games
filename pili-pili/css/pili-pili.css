@@ -8,7 +8,7 @@
 header{position:relative;z-index:1;background:var(--deep);color:#fff;padding:calc(12px + env(safe-area-inset-top)) 0 14px}
 header::after{content:"";position:absolute;left:0;right:0;bottom:-9px;height:10px;background:radial-gradient(circle at 9px 0,var(--deep) 9px,transparent 9.5px) 0 0/18px 10px repeat-x}
 header .top{display:flex;align-items:center;gap:10px;justify-content:space-between}
-header .top .brand{margin-inline-end:auto}
+header .top .brand{margin-right:auto}
 .brand{color:#fff;text-decoration:none;font-size:21px;font-weight:800;display:flex;align-items:center;gap:6px}
 .brand svg{width:24px;height:24px}
 .ghost{background:rgba(255,255,255,.16);color:#fff;padding:0 14px;font-weight:700}
@@ -144,6 +144,7 @@ main.wrap{padding-top:24px;padding-bottom:180px}
 .rr .dl{font-size:14px;font-weight:700;line-height:1.25}
 .rr .tot{--heat:color-mix(in oklab,var(--gold),var(--red) calc(var(--h,0)*100%));font-size:30px;line-height:1;text-align:center;min-width:54px;padding:8px 6px 6px;border-radius:14px;background:var(--heat);color:#2b120c;font-variant-numeric:tabular-nums;box-shadow:inset 0 -3px 0 rgb(0 0 0/.12)}
 .rr .tot.hot{color:#fff}
+@supports not (color:color-mix(in srgb,red,red)){.rr .tot{--heat:var(--gold)}.rr .tot.hot{--heat:var(--red)}}
 .chil{display:flex;flex-wrap:wrap;gap:1px;margin-top:3px}
 .chil svg{width:17px;height:17px;opacity:.18;filter:grayscale(1)}
 .chil svg.on{opacity:1;filter:none}

@@ -54,5 +54,10 @@ body{
  --pared-raya:light-dark(color-mix(in srgb,var(--fase) 26%,#fff),color-mix(in srgb,var(--fase) 42%,#24202f));
  --pared-suelo:light-dark(color-mix(in srgb,var(--fase) 40%,#fff),color-mix(in srgb,var(--fase) 25%,#111));
 }
+/* Navegadores sin color-mix (muchas teles): la misma pared, sin el tono de la fase. */
+@supports not (color:color-mix(in srgb,red,red)){
+ body{--pared-fondo:light-dark(#e6f1ef,#33303f);--pared-raya:light-dark(#cfe3df,#454152);--pared-suelo:light-dark(#b3d3cd,#1f1c29)}
+ :root:not([data-theme=light]) body,:root[data-theme=dark] body{--fase-o:var(--fase)}
+}
 /* En la revelación (fondo casi negro) la pared va en lila claro para que destaque */
 body:is([data-p=revelacion],[data-p=oportunidad]){--pared-fondo:light-dark(#ece6ff,#3a3358);--pared-raya:light-dark(#d9d0fb,#4a4270);--pared-suelo:light-dark(#b9adf0,#221d36)}

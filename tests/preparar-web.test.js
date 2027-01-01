@@ -46,3 +46,26 @@ test('prepararWeb publica la home y los juegos, no la plantilla, y escribe versi
     fs.rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test('sinClamp deja un valor aproximado para navegadores sin clamp(), min() ni max()', async () => {
+  const { sinClamp } = await cargar();
+  const css = '.a {\n  color: red;\n  font: 400 clamp(10px, 3vw + 2px, 40px)/1 var(--f);\n  width: min(94vw, 400px);\n}\n';
+  assert.strictEqual(sinClamp(css), `.a {\n  color: red;\n  font: 400 calc(3vw + 2px)/1 var(--f);\n  width: 400px;\n}\n@supports (width: min(1px, 1px)) {\n${css.trim()}\n}\n`);
+  const igual = '.b {\n  grid-template-columns: repeat(2, minmax(0, 1fr));\n  min-width: 0;\n}\n';
+  assert.strictEqual(sinClamp(igual), igual);
+});
+
+const instalado = fs.existsSync(path.join(__dirname, '..', 'node_modules', 'esbuild')) && fs.existsSync(path.join(__dirname, '..', 'node_modules', 'lightningcss'));
+test('traducir quita lo que no entienden los navegadores antiguos', { skip: !instalado && 'hace falta npm ci' }, async () => {
+  const { prepararWeb, traducir } = await cargar();
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'web-'));
+  try {
+    prepararWeb(dir, { version: '9.9.9', build: '9.9.9-test' });
+    await traducir(dir);
+    const leer = f => fs.readFileSync(path.join(dir, f), 'utf8');
+    for (const f of ['assets/js/core.js', 'assets/js/sala.js', 'bingo/js/app.js', 'assets/vendor/peerjs.min.js']) assert.doesNotMatch(leer(f), /[\w)\]]\?\.[a-zA-Z([]|\?\?[^?]/, f);
+    for (const f of ['assets/css/base.css', 'pili-pili/css/theme.css', 'impostor/css/theme.css']) assert.doesNotMatch(leer(f), /light-dark\(|^\s*inset:/m, f);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});

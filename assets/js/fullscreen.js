@@ -100,7 +100,7 @@
     paint();
   };
 
-  const TEXT = 'input:not([type=range],[type=checkbox],[type=radio],[type=button]),textarea';
+  const TEXT = 'input:not([type=range]):not([type=checkbox]):not([type=radio]):not([type=button]),textarea';
   document.addEventListener('click', e => {
     const b = e.target.closest('[data-fullscreen]');
     if (b) { b.closest('dialog')?.close(); toggle(); return; }

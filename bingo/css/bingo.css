@@ -16,7 +16,7 @@ img,svg{-webkit-user-drag:none}
 #menuBtn{padding:0 14px}
 .cab-b svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
 .marca{font:400 26px/1 var(--font-display);letter-spacing:.04em;color:var(--rosa);margin-left:4px;white-space:nowrap}
-.cab-info{display:flex;align-items:center;gap:14px;margin-inline-start:auto;min-width:0;overflow:hidden;font-weight:700;font-size:15px}
+.cab-info{display:flex;align-items:center;gap:14px;margin-left:auto;min-width:0;overflow:hidden;font-weight:700;font-size:15px}
 .cab-cod{white-space:nowrap}
 .cab-cod b{font:400 20px var(--font-display);letter-spacing:.08em;color:#fff;margin-left:4px}
 .chip{background:var(--menta);color:var(--tinta);border-radius:99px;padding:3px 12px;font-weight:800;font-size:14px;white-space:nowrap}
@@ -224,19 +224,19 @@ body.es-pantalla main{max-width:none;padding:clamp(8px,1.6vmin,22px);height:calc
 .tv-pie{display:flex;align-items:center;gap:1.6vmin}
 .pie-f{display:flex;align-items:center;gap:1.2vmin;flex-wrap:wrap;min-width:0}
 .pie-f:first-child{flex:1}
-.tv-pie .premios{margin-inline-start:0}
+.tv-pie .premios{margin-left:0}
 .tv-pie .estado-tv{display:grid;gap:2px;justify-items:start}
 .tv-pie .estado-tv .bote{margin-top:2px}
 .tv-pie .et{margin:0}
 .anteriores{display:flex;gap:1vmin}
 .anteriores .bola{--s:clamp(34px,5.6vmin,72px)}
-.premios{display:flex;gap:1vmin;margin-inline-start:auto;flex-wrap:wrap}
+.premios{display:flex;gap:1vmin;margin-left:auto;flex-wrap:wrap}
 .premio{border:3px solid var(--borde);border-radius:99px;padding:.6vmin 1.6vmin;background:var(--card);font:800 clamp(14px,2vmin,22px) var(--font-body)}
 .premio.hecho{background:var(--menta)}
 .mandos{display:flex;align-items:center;gap:1.4vmin;flex-wrap:wrap}
 .mandos .pri,.mandos .sec{min-height:clamp(48px,6.4vmin,72px);font-size:clamp(16px,2.4vmin,26px)}
 .ritmo{display:flex;align-items:center;gap:8px;font-weight:800;color:var(--mute)}
-.tv-qr{margin-inline-start:auto;width:clamp(64px,10vmin,130px);flex:none;background:#fff;border:3px solid var(--borde);border-radius:10px;padding:3px;line-height:0}
+.tv-qr{margin-left:auto;width:clamp(64px,10vmin,130px);flex:none;background:#fff;border:3px solid var(--borde);border-radius:10px;padding:3px;line-height:0}
 .tv-qr svg{width:100%;height:auto}
 /* Sala de espera */
 .tv-sala{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}
@@ -324,7 +324,7 @@ body.es-pantalla main{max-width:none;padding:clamp(8px,1.6vmin,22px);height:calc
 .master-b .peq{min-height:44px;font-size:15px;padding:6px 8px;gap:4px}
 .master-b .peq svg{width:18px;height:18px}
 .master-b select{min-height:44px;border:3px solid var(--borde);border-radius:12px;background:var(--card);font:700 15px var(--font-body);padding:0 6px}
-.master-b .ayudas{margin-inline-start:auto}
+.master-b .ayudas{margin-left:auto}
 .master-b .rol{flex:none}
 .master-b>.peq:not(.ayudas){flex:1}
 .modos button>b:only-of-type{margin-top:2px}
@@ -381,7 +381,7 @@ ul.mjug.tarj{padding:10px;background:var(--card)}
 .activar-son svg{width:1.3em;height:1.3em;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 .mjug li.off{opacity:.6}
 .mjug li>b small{font:700 13px var(--font-body);color:var(--mute)}
-.mj-b{display:flex;gap:6px;margin-inline-start:auto}
+.mj-b{display:flex;gap:6px;margin-left:auto}
 .mj-b .corona,.mj-b .x{width:40px;height:40px;border-radius:50%;background:var(--card);border:2.5px solid var(--borde);padding:0;display:grid;place-items:center;font-size:20px;font-weight:800}
 .mj-b .corona svg{width:20px;height:20px}
 
