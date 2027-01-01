@@ -570,8 +570,11 @@ function pintar() {
   const p = pantalla();
   reloj?.parar(); reloj = null;
   const foco = document.activeElement?.id, val = foco && $(foco)?.value, x = document.querySelector('.rueda')?.scrollLeft;
+  const app = $('app'), html = barraFases(p) + P_[p]();
+  // La misma pantalla con algo distinto: solo se cambia eso. La ficha secreta, siempre nueva y tapada.
+  if (document.body.dataset.p === p && !app.querySelector('[data-hold]') && !html.includes('data-hold')) SB.repintar(app, html);
+  else app.innerHTML = html;
   document.body.dataset.p = p;
-  $('app').innerHTML = barraFases(p) + P_[p]();
   if (foco && $(foco) && typeof val === 'string') { const el = $(foco); el.value = val; el.focus(); }
   const rr = document.querySelector('.rueda');
   if (rr && x) rr.scrollLeft = x;

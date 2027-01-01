@@ -29,6 +29,7 @@ assets/                 Común a todos los juegos
   css/menu.css          Menú por grupos, en columnas en pantallas anchas
   manifest.json         Nombre e icono al añadir la web a la pantalla de inicio (iconos en img/app-*.png)
   js/core.js            Utilidades (SB): $, esc, toast, guardado en localStorage, partidas a medias
+  js/repintar.js        Repintar una zona cambiando solo lo distinto (SB.repintar)
   js/exit.js            Salir de un juego al menú (SB.exitToMenu)
   js/echar.js           Confirmación de «Echar a todos los jugadores» (juegos con tele)
   js/fullscreen.js      Pantalla completa (botones con data-fullscreen)
