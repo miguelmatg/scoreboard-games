@@ -65,6 +65,24 @@ const tiempo = s => (s ? `${s} s` : 'Sin límite');
 const enlace = codigo => `${base}?sala=${codigo}`;
 const qr = texto => { const q = qrcode(0, 'M'); q.addData(texto); q.make(); return q.createSvgTag({ cellSize: 4, margin: 0, scalable: true, alt: 'Código QR para entrar' }); };
 const quien = (v, id) => v.jugadores.find(j => j.id === id)?.nombre || '';
+/* Cada jugador lleva una cera de un color, el mismo en la tele y en todos los móviles: sale de su id y,
+   si ya está cogido, es el siguiente libre. */
+const CERAS = ['#e8403a', '#3b9be8', '#ffd23e', '#f08fb8', '#a8d64a', '#8a4fd3', '#f28a30', '#35c4b5', '#a5622a', '#f4efe2', '#4a4653', '#ff9d86'];
+function colores(v) {
+  const c = {}, libres = CERAS.slice();
+  v.jugadores.forEach(j => {
+    let i = ((parseInt(j.id.slice(1), 10) || 1) - 1) % CERAS.length;
+    while (!libres[i] && libres.some(Boolean)) i = (i + 1) % CERAS.length;
+    c[j.id] = CERAS[i]; libres[i] = '';
+  });
+  return c;
+}
+const color = (v, id) => colores(v)[id] || '#f4efe2';
+/* Una cera con el nombre en la etiqueta. resto: lo que va después del nombre, en HTML. */
+const cera = (v, id, resto = '', cls = '', estilo = '') => `<li class="cera ${cls}" style="--c:${color(v, id)};${estilo}"><b>${esc(quien(v, id))}</b>${resto}</li>`;
+/* Una cera suelta, para decir de quién es algo. */
+const suya = (v, id) => `<span class="cera" style="--c:${color(v, id)}"><b>${esc(quien(v, id))}</b></span>`;
+const TITULO = '<img class="titulo" src="img/titulo.svg" alt="Garabatos" width="1018" height="180">';
 const poner = (el, html) => { if (el.__html === html) return false; el.innerHTML = html; el.__html = html; return true; };
 
 /* Un solo reloj en pantalla: cuenta hacia FIN (hora de este aparato). */
@@ -249,12 +267,12 @@ function abrirSala({ alCambiar, alDibujar = () => {}, alVolver = () => {}, local
    La tele
    ====================================================================== */
 /* El alto más grande con el que caben en filas dibujos de estas formas (ancho / alto) en W × H.
-   pie: lo que ocupa cada uno además del dibujo. */
-function altoQueCabe(formas, W, H, hueco, pie, minAncho = 0) {
+   pie: lo que ocupa cada uno a lo alto además del dibujo; lados: lo que ocupa a lo ancho. */
+function altoQueCabe(formas, W, H, hueco, pie, minAncho = 0, lados = 0) {
   const caben = alto => {
     let filas = 1, x = 0;
     for (const r of formas) {
-      const w = Math.max(minAncho, Math.ceil(r * alto));
+      const w = Math.max(minAncho, Math.ceil(r * alto)) + lados;
       if (w > W) return false;
       if (x && x + hueco + w > W) { filas++; x = w; } else x += (x ? hueco : 0) + w;
     }
@@ -294,7 +312,7 @@ function pantalla() {
     alVolver: (disp, P) => { if (P.fase === 'libre') S.enviar(disp, { t: 'pide' }); },
   });
 
-  const marco = (info, cuerpo, cls = '') => `<div class="tv ${cls}"><header class="tv-cab"><h1>Garabatos</h1><p id="tvInfo">${info}</p>${RELOJ}<button class="ctl" data-tv="menu" aria-label="Menú" aria-haspopup="dialog">${Papel.ico('menu')}</button></header>${cuerpo}</div>`;
+  const marco = (info, cuerpo, cls = '') => `<div class="tv ${cls}"><header class="tv-cab"><h1>${TITULO}</h1><p id="tvInfo">${info}</p>${RELOJ}<button class="ctl" data-tv="menu" aria-label="Menú" aria-haspopup="dialog">${Papel.ico('menu')}</button></header>${cuerpo}</div>`;
   /* La tele no se toca para jugar; el menú es para lo que no puede esperar a que el máster esté. */
   document.addEventListener('click', e => {
     const a = e.target.closest('[data-tv]')?.dataset.tv;
@@ -304,7 +322,7 @@ function pantalla() {
       $('menu').showModal();
     } else if (a === 'echar') { $('menu').close(); confirmarEchar(v, () => { S.echar(); toast('Sala vacía. Ya puede entrar gente nueva'); }); }
   });
-  const entra = () => `<aside class="papel entra">${qr(enlace(v.codigo))}<p>Escanéalo o escribe</p><b>${v.codigo}</b></aside>`;
+  const entra = () => `<aside class="papel cuadros entra"><div class="qr">${qr(enlace(v.codigo))}</div><p>Escanéalo o escribe</p><b>${v.codigo}</b></aside>`;
   const maestro = () => v.jugadores.filter(j => j.disp === v.master).map(j => j.nombre);
   const ronda = () => `${MODOS[v.ajustes.modo]}, ronda ${v.n} de ${v.ajustes.rondas}`;
 
@@ -329,86 +347,98 @@ function pantalla() {
   }
   function sala() {
     const a = v.ajustes, m = maestro(), conRondas = a.modo !== 'libre';
-    escena('sala' + v.codigo, marco('', `<div class="tv-cuerpo">${entra()}<section class="tv-sala"><h2 id="cuantos"></h2><ul class="gente" id="gente"></ul><div class="azul" id="plan"></div></section></div>`));
+    escena('sala' + v.codigo, marco('', `<div class="tv-cuerpo">${entra()}<section class="tv-sala"><h2 id="cuantos"></h2><ul class="gente" id="gente"></ul><div class="papel cuadros plan" id="plan"></div></section></div><i class="tijeras"></i>`));
     poner($('cuantos'), v.jugadores.length ? `Ya ${v.jugadores.length === 1 ? 'está 1' : `están ${v.jugadores.length}`}` : 'Escanead el código con el móvil');
+    // Los huecos de las ceras que faltan, para que se vea que cabe más gente.
+    const huecos = Math.max(0, 6 - v.jugadores.length);
+    $('gente').classList.toggle('varios', v.jugadores.length > 6);
+    $('gente').classList.toggle('muchos', v.jugadores.length > 8);
     poner($('gente'), v.jugadores.map(j => {
-      const con = v.jugadores.find(x => x.disp === j.disp && x !== j);
-      return `<li class="papel${v.fuera.includes(j.disp) ? ' off' : ''}"><b>${esc(j.nombre)}</b><small>${v.fuera.includes(j.disp) ? 'Sin conexión' : j.disp === v.master && v.jugadores.find(x => x.disp === j.disp) === j ? 'Máster' : con ? `Con ${esc(con.nombre)}` : ''}</small></li>`;
-    }).join(''));
-    poner($('plan'), `<b>${MODOS[a.modo]}</b><p>${conRondas ? `${plural(a.rondas, 'ronda', 'rondas')}, ${a.tiempo ? `${a.tiempo} segundos por dibujo` : 'sin límite de tiempo'}, frases ${Frases.NOMBRES[a.dificultad].toLowerCase()}` : 'Cada uno dibuja lo que quiera y se ve aquí'}</p><p>${m.length ? `${esc(y(m))} ${m.length > 1 ? 'empiezan' : 'empieza'} la partida desde su móvil.` : 'El primero que entre llevará la partida desde su móvil.'}</p>`);
+      const con = v.jugadores.find(x => x.disp === j.disp && x !== j), fuera = v.fuera.includes(j.disp);
+      return cera(v, j.id, `<small>${fuera ? 'Sin conexión' : j.disp === v.master && v.jugadores.find(x => x.disp === j.disp) === j ? 'Máster' : con ? `Con ${esc(con.nombre)}` : ''}</small>`, fuera ? 'off' : '');
+    }).join('') + '<li class="cera falta" aria-hidden="true"></li>'.repeat(huecos));
+    poner($('plan'), `<i class="dib-${a.modo}"></i><div><b>${MODOS[a.modo]}</b><p>${conRondas ? `${plural(a.rondas, 'ronda', 'rondas')}, ${a.tiempo ? `${a.tiempo} segundos por dibujo` : 'sin límite de tiempo'}, frases ${Frases.NOMBRES[a.dificultad].toLowerCase()}` : 'Cada uno dibuja lo que quiera y se ve aquí'}</p><p>${m.length ? `${esc(y(m))} ${m.length > 1 ? 'empiezan' : 'empieza'} la partida desde su móvil.` : 'El primero que entre llevará la partida desde su móvil.'}</p></div>`);
   }
   function dibujar() {
-    escena('dibujar' + v.clave, marco(ronda(), `<div class="tv-frase"><p>Dibujad todos</p><b>${esc(v.frase)}</b></div><ul class="gente fila" id="gente"></ul>`));
-    poner($('gente'), v.juegan.map(id => { const si = v.hechos.includes(id); return `<li class="papel${si ? ' hecho' : ''}"><b>${esc(quien(v, id))}</b><small>${si ? 'Listo' : 'Dibujando'}</small></li>`; }).join(''));
+    escena('dibujar' + v.clave, marco(ronda(), `<div class="tv-frase"><div class="papel cuadros nota-g"><p>Dibujad todos</p><b>${esc(v.frase)}</b></div></div><ul class="gente fila" id="gente"></ul>`));
+    poner($('gente'), v.juegan.map(id => { const si = v.hechos.includes(id); return cera(v, id, `<small>${si ? 'Listo' : 'Dibujando'}</small>`, si ? 'hecho' : ''); }).join(''));
   }
+  /* El dibujo, grande y pegado con celo a la derecha; a la izquierda, la nota que lo cuenta. */
+  const lado = (nota, pie = '') => `<div class="tv-cuerpo par"><div class="tv-nota"><div class="papel cuadros nota-g">${nota}</div>${pie}</div><div class="gran" id="gran"><span class="folio"><canvas></canvas></span></div></div>`;
+  const enMarco = (c, med) => Papel.encajar(c, med, $('gran').clientWidth - innerHeight * 0.05, $('gran').clientHeight - innerHeight * 0.07);
   function notas() {
     const i = v.g;
-    escena(`notas${v.clave}-${i}`, marco(ronda(), `<div class="tv-frase corta"><b>${esc(v.frase)}</b><p>Dibujo ${i + 1} de ${v.total}</p></div><div class="gran" id="gran"><canvas></canvas></div><p class="cuenta" id="cuenta"></p>`), () => {
+    escena(`notas${v.clave}-${i}`, marco(ronda(), lado(`<p>Dibujo ${i + 1} de ${v.total}</p><b>${esc(v.frase)}</b>`, '<div class="cuenta" id="cuenta"></div>')), () => {
       const d = fotos.lista[i];
       if (!d) return;
       const c = $('gran').querySelector('canvas'), D = L.dibujo(c);
-      Papel.encajar(c, d.med, $('gran').clientWidth, $('gran').clientHeight);
+      enMarco(c, d.med);
       trazar(D, d, 3500, () => foto(i, c));
     });
-    poner($('cuenta'), v.faltan ? `Poned nota en el móvil: ${v.votan - v.faltan} de ${v.votan}` : 'Todas las notas puestas');
+    const van = v.votan - v.faltan;
+    poner($('cuenta'), `<p>${v.faltan ? `Poned nota en el móvil: ${van} de ${v.votan}` : 'Todas las notas puestas'}</p><div class="votos" aria-hidden="true">${Array.from({ length: v.votan }, (_, k) => `<i class="${k < van ? 'si' : ''}"></i>`).join('')}</div>`);
   }
   /* Teléfono roto: a quién le toca, sin enseñar nada de lo que hace. */
   function cadena() {
-    escena('cadena' + v.clave, marco(ronda(), '<div class="tv-frase" id="toca"></div><ul class="gente fila" id="gente"></ul>'));
+    escena('cadena' + v.clave, marco(ronda(), '<div class="hilo"><i class="vaso"></i><div class="papel cuadros nota-g" id="toca"></div><i class="vaso azul-v"></i></div><ol class="gente fila" id="gente"></ol>'));
     const { j, t, estado } = v.toca;
     poner($('toca'), `<p>${estado === 'pasar' ? 'Le toca a' : t === 'd' ? 'Está dibujando' : 'Está adivinando'}</p><b>${esc(quien(v, j))}</b>`);
-    poner($('gente'), v.juegan.map(id => { const si = v.hechos.includes(id); return `<li class="papel${si ? ' hecho' : id === j ? ' toca' : ''}"><b>${esc(quien(v, id))}</b><small>${si ? 'Listo' : v.saltados.includes(id) ? 'Saltado' : id === j ? 'Le toca' : 'Espera'}</small></li>`; }).join(''));
+    poner($('gente'), v.juegan.map(id => { const si = v.hechos.includes(id); return cera(v, id, `<small>${si ? 'Listo' : v.saltados.includes(id) ? 'Saltado' : id === j ? 'Le toca' : 'Espera'}</small>`, si ? 'hecho' : v.saltados.includes(id) ? 'off' : id === j ? 'toca' : ''); }).join(''));
   }
   /* La cadena, paso a paso y, al acabar, entera. */
   function final() {
     if (v.todo) { cadenaEntera(); return; }
     const x = v.cadena[v.ver - 1], antes = v.cadena[v.ver - 2];
-    escena(`final${v.clave}-${v.ver}`, marco(ronda(), !x ? `<div class="tv-frase"><p>La frase era</p><b>${esc(v.frase)}</b></div>`
-      : x.t === 'd' ? `<div class="tv-frase corta"><b>${esc(quien(v, x.j))} lo dibujó así</b></div><div class="gran" id="gran"><canvas></canvas></div>`
-        : `<div class="tv-cuerpo par">${antes ? '<div class="gran" id="gran"><canvas></canvas></div>' : ''}<div class="tv-frase"><p>${esc(quien(v, x.j))} vio</p><b>${esc(x.texto)}</b></div></div>`), () => {
+    escena(`final${v.clave}-${v.ver}`, marco(ronda(), !x ? `<div class="tv-frase"><div class="papel cuadros nota-g"><p>La frase era</p><b>${esc(v.frase)}</b></div></div>`
+      : x.t === 'd' ? lado(`${suya(v, x.j)}<b>lo dibujó así</b>`)
+        : antes ? lado(`${suya(v, x.j)}<p>vio</p><b>${esc(x.texto)}</b>`) : `<div class="tv-frase"><div class="papel cuadros nota-g">${suya(v, x.j)}<p>vio</p><b>${esc(x.texto)}</b></div></div>`), () => {
       const g = x?.t === 'd' ? x.g : antes?.g, d = fotos.lista[g];
       if (!d) return;
       const c = $('gran').querySelector('canvas');
-      Papel.encajar(c, d.med, $('gran').clientWidth, $('gran').clientHeight);
+      enMarco(c, d.med);
       if (x.t === 'd') trazar(L.dibujo(c), d, 5000, () => foto(g, c));
       else { c.dataset.foto = g; pintarFotos(app); }
     });
   }
-  const comoAcaba = () => { const u = v.cadena[v.cadena.length - 1]; return !u ? 'Nadie ha llegado a dibujarla' : v.entera ? '¡Ha llegado entera!' : u.t === 'f' ? `Ha acabado en: ${u.texto}` : `Ha acabado en el dibujo de ${quien(v, u.j)}`; };
+  const comoAcaba = () => { const u = v.cadena[v.cadena.length - 1]; return !u ? ['', 'Nadie ha llegado a dibujarla'] : v.entera ? ['¡Ha llegado entera!', u.texto] : u.t === 'f' ? ['Ha acabado en', u.texto] : ['Ha acabado en', `El dibujo de ${quien(v, u.j)}`]; };
   function cadenaEntera() {
-    escena('entera' + v.clave, marco(ronda(), `<div class="tv-frase corta doble"><p>Empezó en: ${esc(v.frase)}</p><b>${esc(comoAcaba())}</b></div><div class="expo muchos" id="expo"></div>`), () => {
+    const como = comoAcaba();
+    escena('entera' + v.clave, marco(ronda(), `<div class="hilo corto"><i class="vaso"></i><div class="papel cuadros nota-g"><p>Empezó en</p><b>${esc(v.frase)}</b></div><div class="papel cuadros nota-g"><p>${como[0]}</p><b>${esc(como[1])}</b></div><i class="vaso azul-v"></i></div><div class="expo muchos tendido" id="expo"></div>`), () => {
       const caja = $('expo'), formas = v.cadena.map(x => { const m = x.t === 'd' ? fotos.lista[x.g]?.med : null; return m ? m.w / m.h : 1; });
-      const minimo = innerWidth * 0.11, alto = altoQueCabe(formas, caja.clientWidth - 16 * formas.length, caja.clientHeight, 16, innerHeight * 0.044 + 24, minimo);
-      caja.innerHTML = v.cadena.map((x, i) => `<figure class="papel obra" style="width:${Math.max(minimo, Math.floor(alto * formas[i])) + 16}px;--alto:${alto}px;animation-delay:${(i * 0.15).toFixed(2)}s">${x.t === 'd' ? `<canvas data-foto="${x.g}"></canvas>` : `<div class="dicho" style="font-size:${Math.max(16, Math.floor(alto / (x.texto.length > 24 ? 9 : 6)))}px">${esc(x.texto)}</div>`}<p><b>${i + 1}. ${esc(quien(v, x.j))}</b></p></figure>`).join('');
+      const vh = innerHeight / 100, minimo = innerWidth * 0.11, alto = altoQueCabe(formas, caja.clientWidth, caja.clientHeight, 16, 11.5 * vh + 16, minimo, 16);
+      caja.innerHTML = v.cadena.map((x, i) => `<figure class="papel obra" style="width:${Math.max(minimo, Math.floor(alto * formas[i])) + 16}px;--alto:${alto}px;animation-delay:${(i * 0.15).toFixed(2)}s">${x.t === 'd' ? `<canvas data-foto="${x.g}"></canvas>` : `<div class="dicho cuadros" style="font-size:${Math.max(16, Math.floor(alto / (x.texto.length > 24 ? 9 : 6)))}px">${esc(x.texto)}</div>`}${firma(x.j)}</figure>`).join('');
       pintarFotos(caja);
     });
   }
-  const caballete = (x, nombre, pie, ancho, extra = '') => `<figure class="caballete" style="width:${ancho}px;${extra}"><canvas data-foto="${x.g}"></canvas><i></i><figcaption><b>${esc(nombre)}</b>${pie ? `<small>${pie}</small>` : ''}</figcaption><strong class="${x.top ? 'gana' : ''}">${nota1(x.nota)}</strong></figure>`;
-  const obra = (x, nombre, ancho, extra) => `<figure class="papel obra" style="width:${ancho}px;${extra}"><canvas data-foto="${x.g}"></canvas><p><b>${esc(nombre)}</b><strong class="${x.top ? 'gana' : ''}">${nota1(x.nota)}</strong></p></figure>`;
-  /* Hasta seis, en caballetes; si son más, sin ellos, para que los dibujos se vean grandes. */
+  /* El nombre, con el color de su cera delante. */
+  const firma = (id, resto = '') => `<figcaption style="--c:${color(v, id)}"><i></i><b>${esc(quien(v, id))}</b>${resto}</figcaption>`;
+  const obra = (x, pie, ancho, extra = '') => `<figure class="papel obra" style="width:${ancho + 16}px;${extra}"><canvas data-foto="${x.g}"></canvas>${firma(x.j, pie ? `<small>${pie}</small>` : '')}<strong class="pega${x.top ? ' gana' : ''}">${nota1(x.nota)}</strong></figure>`;
+  /* Hasta seis, separados y con los puntos que llevan; si son más, juntos, para que se vean grandes. */
   function resultado() {
     const con = v.resultado.filter(x => x.g >= 0), sin = v.resultado.filter(x => x.g < 0), mejor = con[0]?.nota;
-    escena('resultado' + v.clave, marco(ronda(), `<div class="tv-frase corta"><b>${esc(v.frase)}</b></div><div class="expo" id="expo"></div>`), () => {
+    escena('resultado' + v.clave, marco(ronda(), `<div class="tv-frase corta"><div class="papel cuadros nota-g"><b>${esc(v.frase)}</b></div></div><div class="expo" id="expo"></div>`), () => {
       const caja = $('expo'), formas = con.map(x => { const m = fotos.lista[x.g]?.med || { w: 1, h: 1 }; return m.w / m.h; });
       const muchos = con.length > 6, minimo = muchos ? innerWidth * 0.11 : 150;
-      const alto = muchos ? altoQueCabe(formas, caja.clientWidth - 16 * con.length, caja.clientHeight, 16, innerHeight * 0.044 + 24, minimo) : altoQueCabe(formas, caja.clientWidth, caja.clientHeight, 56, innerHeight * 0.19, minimo);
+      const vh = innerHeight / 100, hueco = muchos ? 2.4 * vh : 5 * vh;
+      const alto = altoQueCabe(formas, caja.clientWidth, caja.clientHeight - 3 * vh, hueco, (muchos ? 5.4 : 6.4) * vh + 16, minimo, 16 + 2 * vh);
       const total = id => v.tabla.find(t => t.j === id)?.puntos ?? 0;
       caja.classList.toggle('muchos', muchos);
       caja.innerHTML = con.map((x, i) => {
         const z = { ...x, top: x.nota === mejor }, ancho = Math.max(minimo, Math.floor(alto * formas[i])), extra = `--alto:${alto}px;animation-delay:${((con.length - 1 - i) * (muchos ? 0.2 : 0.35)).toFixed(2)}s`;
-        return muchos ? obra(z, quien(v, x.j), ancho + 16, extra) : caballete(z, quien(v, x.j), v.n > 1 ? `Lleva ${nota1(total(x.j))}` : '', ancho, extra);
+        return obra(z, !muchos && v.n > 1 ? `Lleva ${nota1(total(x.j))}` : '', ancho, extra);
       }).join('')
         + (sin.length ? `<p class="sin">Sin dibujo: ${esc(y(sin.map(x => quien(v, x.j))))}</p>` : '') || '<p class="sin">Nadie ha dibujado nada.</p>';
       pintarFotos(caja);
     });
   }
-  const PUESTOS = v2 => v2.tabla.map(t => `<li class="papel${t.puesto === 1 ? ' gana' : ''}"><span>${t.puesto}</span><b>${esc(quien(v2, t.j))}</b><em>${nota1(t.puntos)}</em></li>`).join('');
+  /* Las ceras de la clasificación, más largas cuantos más puntos. */
+  const PUESTOS = v2 => { const max = v2.tabla[0]?.puntos || 1; return v2.tabla.map(t => cera(v2, t.j, `<small>${t.puesto}.º</small><em>${nota1(t.puntos)}</em>`, t.puesto === 1 ? 'gana' : '', `width:calc((100% - 1.25em)*${(0.58 + 0.42 * t.puntos / max).toFixed(2)})`)).join(''); };
   function fin() {
     const ganan = v.tabla.filter(t => t.puesto === 1).map(t => quien(v, t.j)), d = fotos.lista[0];
-    escena('fin' + v.clave, marco('Clásico', `<div class="tv-frase"><b>${ganan.length > 1 ? `Empate: ${esc(y(ganan))}` : `Gana ${esc(ganan[0] || '')}`}</b>${d ? `<p>Su mejor dibujo: ${esc(String(d.frase))}</p>` : ''}</div><div class="tv-cuerpo final"><div class="expo" id="expo"></div><ol class="tabla">${PUESTOS(v)}</ol></div>`, 'con-tabla'), () => {
+    escena('fin' + v.clave, marco('Clásico', `<div class="tv-cuerpo final"><div class="tv-nota"><div class="papel cuadros nota-g"><b>${ganan.length > 1 ? `Empate: ${esc(y(ganan))}` : `Gana ${esc(ganan[0] || '')}`}</b>${d ? `<p>Su mejor dibujo: ${esc(String(d.frase))}</p>` : ''}</div><ol class="tabla${v.tabla.length > 6 ? ' larga' : v.tabla.length > 4 ? ' media' : ''}">${PUESTOS(v)}</ol></div><div class="expo" id="expo"></div></div>`, 'con-tabla'), () => {
       if (!d) return;
-      const caja = $('expo'), r = d.med.w / d.med.h, alto = altoQueCabe([r], caja.clientWidth, caja.clientHeight, 0, innerHeight * 0.19, 150);
-      caja.innerHTML = caballete({ g: 0, nota: d.nota, top: true }, ganan[0], '', Math.max(150, Math.floor(alto * r)), `--alto:${alto}px`);
+      const caja = $('expo'), r = d.med.w / d.med.h, vh = innerHeight / 100, alto = altoQueCabe([r], caja.clientWidth - 10 * vh, caja.clientHeight - 8 * vh, 0, 7 * vh + 16, 150);
+      caja.innerHTML = obra({ g: 0, j: v.tabla[0].j, nota: d.nota, top: true }, '', Math.max(150, Math.floor(alto * r)), `--alto:${alto}px`);
       pintarFotos(caja);
     });
   }
@@ -598,6 +628,7 @@ function jugar() {
     else if (j?.ayuda) leer(frase);
   }
 
+  const vasos = '<div class="vasos" aria-hidden="true"><i class="vaso"></i><i class="vaso azul-v"></i></div>';
   const cab = (titulo, sub = '', reloj = false) => `<header class="cab"><div>${sub ? `<small>${sub}</small>` : ''}<h1>${titulo}</h1></div>${reloj ? RELOJ : ''}<button class="ctl" data-a="menu" aria-label="Menú" aria-haspopup="dialog">${Papel.ico('menu')}</button></header>`;
   const vistaNombres = () => `<form class="pag" id="quien"><h1>¿Quién juega en este móvil?</h1>${MODO === 'movil' && !E ? `<p>Vas a entrar en la partida <b>${esc(M.codigo)}</b>.</p>` : ''}
    <label>Jugador 1<input id="n1" maxlength="14" autocomplete="nickname" required value="${esc(M.nombres[0] || '')}"></label>
@@ -611,15 +642,15 @@ function jugar() {
     const jefe = E.jugadores.filter(j => j.disp === E.master).map(j => j.nombre);
     const lleno = !E.tuyos.length;
     return `<div class="pag sala">${cab(E.soyMaster ? 'Nueva partida' : lleno ? 'La mesa está llena' : '¡Estáis dentro!'.replace('Estáis', E.tuyos.length > 1 ? 'Estáis' : 'Estás'), `Partida ${E.codigo}`)}
-    ${MODO === 'anfitrion' ? `<div class="papel entra">${qr(enlace(E.codigo))}<p>Los demás lo escanean o escriben</p><b>${E.codigo}</b></div>` : ''}
+    ${MODO === 'anfitrion' ? `<div class="papel cuadros entra"><div class="qr">${qr(enlace(E.codigo))}</div><p>Los demás lo escanean o escriben</p><b>${E.codigo}</b></div>` : ''}
     ${E.soyMaster ? `${grupo('Modo', 'modo', Juego.OPCIONES.modo, o => MODOS[o])}
      <p class="nota">${a.modo === 'clasico' ? 'La misma frase para todos. Dibujáis a la vez y luego ponéis nota a cada dibujo sin saber de quién es.' : a.modo === 'telefono' ? 'De uno en uno: el primero dibuja una frase, el siguiente ve el dibujo y adivina, el otro dibuja lo que ha adivinado… Al final se ve en qué ha acabado.' : `Cada uno dibuja lo que quiera${MODO === 'anfitrion' ? '.' : ' y se ve en la tele según lo hace.'}`}</p>
      ${conRondas ? grupo('Frases', 'dificultad', Juego.OPCIONES.dificultad, o => Frases.NOMBRES[o]) + grupo('Tiempo por dibujo', 'tiempo', Juego.OPCIONES.tiempo, tiempo) + grupo('Rondas', 'rondas', Juego.OPCIONES.rondas, String) : ''}` : lleno ? `<p>Ya sois ${Juego.MAX_JUGADORES}, que es el máximo.</p>` : `<p>${esc(y(jefe))} ${jefe.length > 1 ? 'preparan' : 'prepara'} la partida: ${MODOS[a.modo]}${conRondas ? `, ${plural(a.rondas, 'ronda', 'rondas')}, ${a.tiempo ? `${a.tiempo} segundos por dibujo` : 'sin límite de tiempo'}` : ''}.</p>`}
     <h2>${plural(E.jugadores.length, 'jugador', 'jugadores')}</h2>
     <ul class="lista">${E.jugadores.map(j => {
       const primero = E.jugadores.find(x => x.disp === j.disp) === j, suyo = j.disp === DISP;
-      return `<li class="${E.fuera.includes(j.disp) ? 'off' : ''}"><b>${esc(j.nombre)}</b><small>${E.fuera.includes(j.disp) ? 'Sin conexión' : [suyo ? 'Tú' : '', j.disp === E.master && primero ? 'Máster' : '', j.ayuda && !E.soyMaster ? 'Con ayuda' : ''].filter(Boolean).join(' · ')}</small>
-      ${E.soyMaster ? `<button class="chico" data-a="ayuda" data-k="${j.id}" aria-pressed="${j.ayuda}">Ayuda</button>${primero && !suyo ? `<button class="chico" data-a="master" data-k="${esc(j.disp)}">Hacer máster</button><button class="chico" data-a="quitar" data-k="${esc(j.disp)}" aria-label="Quitar a ${esc(j.nombre)}">Quitar</button>` : ''}` : ''}</li>`;
+      return `<li class="${E.fuera.includes(j.disp) ? 'off' : ''}"><span class="cera" style="--c:${color(E, j.id)}"><b>${esc(j.nombre)}</b></span><small>${E.fuera.includes(j.disp) ? 'Sin conexión' : [suyo ? 'Tú' : '', j.disp === E.master && primero ? 'Máster' : '', j.ayuda && !E.soyMaster ? 'Con ayuda' : ''].filter(Boolean).join(' · ')}</small>
+      ${E.soyMaster ? `<div class="acc"><button class="chico" data-a="ayuda" data-k="${j.id}" aria-pressed="${j.ayuda}">Ayuda</button>${primero && !suyo ? `<button class="chico" data-a="master" data-k="${esc(j.disp)}">Hacer máster</button><button class="chico" data-a="quitar" data-k="${esc(j.disp)}" aria-label="Quitar a ${esc(j.nombre)}">Quitar</button>` : ''}</div>` : ''}</li>`;
     }).join('')}</ul>
     ${E.soyMaster && conRondas ? '<p class="nota">Ayuda: para los peques. El móvil les lee la frase en voz alta y tienen el doble de tiempo.</p>' : ''}
     ${lleno ? '' : '<button class="sec" data-a="nombres">Cambiar los nombres de este móvil</button>'}
@@ -627,11 +658,12 @@ function jugar() {
   }
   function vistaEspera() {
     const t = E.turno;
-    if (t?.estado === 'pasar') return `<div class="pag centro">${cab('', '', true)}<div class="papel pasa"><p>Dibujo guardado. Ahora pásale el móvil a</p><b>${esc(quien(E, t.j))}</b><p>El dibujo de ${esc(quien(E, t.antes))} está escondido.</p></div><button class="pri" data-a="listo">Soy ${esc(quien(E, t.j))}</button></div>`;
+    if (t?.estado === 'pasar') return `<div class="pag centro">${cab('', '', true)}<div class="papel cuadros pasa"><p>Dibujo guardado. Ahora pásale el móvil a</p><b>${esc(quien(E, t.j))}</b><p>El dibujo de ${esc(quien(E, t.antes))} está escondido.</p></div><button class="pri" data-a="listo">Soy ${esc(quien(E, t.j))}</button></div>`;
     const quedan = (E.juegan || []).filter(id => !E.hechos.includes(id)).map(id => quien(E, id));
     return `<div class="pag">${cab(esc(E.frase || 'Garabatos'), E.n ? `Ronda ${E.n} de ${E.ajustes.rondas}` : '')}
      <p class="gordo">${t ? 'Dibujo entregado.' : 'La ronda ya ha empezado. Entras en la siguiente.'}</p>
      <p>${quedan.length ? `${quedan.length > 1 ? 'Faltan' : 'Falta'} ${esc(y(quedan))}.` : 'Ya están todos.'}</p>
+     ${E.juegan ? `<ul class="ceras">${E.juegan.map(id => { const si = E.hechos.includes(id); return cera(E, id, `<small>${si ? 'Listo' : 'Dibujando'}</small>`, si ? 'hecho' : ''); }).join('')}</ul>` : ''}
      ${E.soyMaster && quedan.length ? '<div class="abajo"><button class="sec" data-a="cerrar">No esperar más</button></div>' : ''}</div>`;
   }
   function vistaNotas() {
@@ -641,18 +673,18 @@ function jugar() {
     return `<div class="pag notas${E.puedo.length > 1 ? ' dos' : ''}">${cab(esc(E.frase), `Dibujo ${E.g + 1} de ${E.total}`, true)}
      <div class="papel marco"><canvas data-foto="${E.g}" data-de="${de}"></canvas></div>
      ${yaNo ? `<p class="gordo">${!E.tuyos.some(id => E.juegan.includes(id)) ? 'Estos dibujos los puntúan los que han jugado la ronda.' : E.mio && E.tuyos.length === 1 ? 'Este es el tuyo. A ver qué nota te ponen.' : 'Notas puestas.'}</p><p>${E.faltan ? `${E.faltan > 1 ? 'Faltan' : 'Falta'} ${plural(E.faltan, 'nota', 'notas')}.` : ''}</p>${E.soyMaster ? '<div class="abajo"><button class="sec" data-a="cerrar">Pasar al siguiente</button></div>' : ''}`
-      : `${E.puedo.map(id => `<fieldset><legend>Nota de ${esc(quien(E, id))}</legend><div class="opc">${[1, 2, 3, 4, 5].map(n => `<button data-a="nota" data-k="${id}" data-v="${n}" aria-pressed="${V.notas[id] === n}">${n}</button>`).join('')}</div></fieldset>`).join('')}
+      : `${E.puedo.map(id => `<fieldset><legend>Nota de ${esc(quien(E, id))}</legend><div class="opc estrellas">${[1, 2, 3, 4, 5].map(n => `<button data-a="nota" class="pega" data-k="${id}" data-v="${n}" aria-pressed="${V.notas[id] === n}">${n}</button>`).join('')}</div></fieldset>`).join('')}
        <div class="abajo"><button class="pri" data-a="notas" ${E.puedo.every(id => V.notas[id]) ? '' : 'disabled'}>${E.puedo.length > 1 ? 'Dar las notas' : 'Dar la nota'}</button></div>`}</div>`;
   }
 
   /* ---------- Teléfono roto ---------- */
   function vistaCadena() {
     const t = E.turno, n = esc(quien(E, E.toca.j)), dos = E.tuyos.length > 1;
-    if (t) return `<div class="pag centro">${cab('', '', true)}<div class="papel pasa"><p>${dos ? 'Pásale el móvil a' : 'Te toca'}</p><b>${n}</b><p>${t.t === 'd' ? 'Vas a dibujar una frase.' : 'Vas a ver un dibujo: escribe o di qué es.'} Que no lo vea nadie más.</p></div><button class="pri" data-a="listo">${dos ? `Soy ${n}` : 'Empezar'}</button></div>`;
+    if (t) return `<div class="pag centro">${cab('', '', true)}${vasos}<div class="papel cuadros pasa"><p>${dos ? 'Pásale el móvil a' : 'Te toca'}</p><b>${n}</b><p>${t.t === 'd' ? 'Vas a dibujar una frase.' : 'Vas a ver un dibujo: escribe o di qué es.'} Que no lo vea nadie más.</p></div><button class="pri" data-a="listo">${dos ? `Soy ${n}` : 'Empezar'}</button></div>`;
     const yo = E.tuyos.filter(id => E.juegan.includes(id)), quedan = yo.filter(id => !E.hechos.includes(id) && !E.saltados.includes(id));
     return `<div class="pag">${cab(`${E.toca.estado === 'pasar' ? 'Le toca a' : E.toca.t === 'd' ? 'Dibuja' : 'Adivina'} ${n}`, `Teléfono roto, ronda ${E.n} de ${E.ajustes.rondas}`, true)}
      <p>${!yo.length ? 'La ronda ya ha empezado. Entras en la siguiente.' : quedan.length ? 'Espera tu turno, y no mires.' : 'Ya has jugado. Al final se ve la cadena entera.'}</p>
-     <ol class="lista">${E.juegan.map(id => `<li class="${id === E.toca.j ? 'toca' : ''}"><b>${esc(quien(E, id))}</b><small>${E.hechos.includes(id) ? 'Listo' : E.saltados.includes(id) ? 'Saltado' : id === E.toca.j ? 'Le toca' : ''}</small></li>`).join('')}</ol>
+     ${vasos}<ol class="ceras">${E.juegan.map(id => { const si = E.hechos.includes(id); return cera(E, id, `<small>${si ? 'Listo' : E.saltados.includes(id) ? 'Saltado' : id === E.toca.j ? 'Le toca' : ''}</small>`, si ? 'hecho' : E.saltados.includes(id) ? 'off' : id === E.toca.j ? 'toca' : ''); }).join('')}</ol>
      ${E.soyMaster ? '<div class="abajo"><button class="sec" data-a="cerrar">Saltar este turno</button></div>' : ''}</div>`;
   }
   /* El dibujo queda a la vista todo el turno, también con el teclado abierto (ver colocarTeclado). Lo
@@ -710,9 +742,9 @@ function jugar() {
   function vistaFinal() {
     const ultima = E.n >= E.ajustes.rondas, u = E.cadena[E.cadena.length - 1];
     return `<div class="pag">${cab(E.todo ? (E.entera ? '¡Ha llegado entera!' : 'Así ha acabado') : 'La cadena', `Teléfono roto, ronda ${E.n} de ${E.ajustes.rondas}`)}
-     <ol class="cadena"><li class="papel"><small>La frase era</small><b>${esc(E.frase)}</b></li>
-     ${E.cadena.map((x, i) => `<li class="papel">${x.t === 'd' ? `<small>${esc(quien(E, x.j))} lo dibujó así</small><canvas data-foto="${x.g}" data-de="${E.clave}-${x.g}"${!E.todo && i === E.cadena.length - 1 ? ' data-traza="1"' : ''}></canvas>` : `<small>${esc(quien(E, x.j))} vio</small><b>${esc(x.texto)}</b>`}</li>`).join('')}</ol>
-     ${E.todo ? `<div class="azul"><p>${u ? 'Empezó en' : 'Nadie ha llegado a dibujar'}</p><b>${esc(E.frase)}</b>${u ? `<p>Ha acabado en</p><b>${u.t === 'f' ? esc(u.texto) : `el dibujo de ${esc(quien(E, u.j))}`}</b>` : ''}</div>${E.saltados.length ? `<p class="nota">Sin jugar esta ronda: ${esc(y(E.saltados.map(id => quien(E, id))))}.</p>` : ''}` : ''}
+     <ol class="cadena"><li class="papel cuadros"><small>La frase era</small><b>${esc(E.frase)}</b></li>
+     ${E.cadena.map((x, i) => `<li class="papel${x.t === 'd' ? '' : ' cuadros'}">${x.t === 'd' ? `<small>${suya(E, x.j)} lo dibujó así</small><canvas data-foto="${x.g}" data-de="${E.clave}-${x.g}"${!E.todo && i === E.cadena.length - 1 ? ' data-traza="1"' : ''}></canvas>` : `<small>${suya(E, x.j)} vio</small><b>${esc(x.texto)}</b>`}</li>`).join('')}</ol>
+     ${E.todo ? `<div class="papel cuadros acaba"><p>${u ? 'Empezó en' : 'Nadie ha llegado a dibujar'}</p><b>${esc(E.frase)}</b>${u ? `<p>Ha acabado en</p><b>${u.t === 'f' ? esc(u.texto) : `el dibujo de ${esc(quien(E, u.j))}`}</b>` : ''}</div>${E.saltados.length ? `<p class="nota">Sin jugar esta ronda: ${esc(y(E.saltados.map(id => quien(E, id))))}.</p>` : ''}` : ''}
      ${E.soyMaster ? seguir('siguiente', !E.todo ? 'Seguir' : ultima ? 'Otra partida' : 'Siguiente ronda') : ''}</div>`;
   }
   /* Baja hasta lo último que ha salido y, si es un dibujo, lo traza. */
@@ -721,7 +753,7 @@ function jugar() {
     const paso = `${E.clave}-${E.ver}`;
     if (V.paso === paso) return;
     V.paso = paso;
-    const l = app.querySelectorAll('.cadena li'), ult = E.todo ? app.querySelector('.azul') : l[l.length - 1];
+    const l = app.querySelectorAll('.cadena li'), ult = E.todo ? app.querySelector('.acaba') : l[l.length - 1];
     if (E.ver > 0) ult?.scrollIntoView({ block: 'center', behavior: SB.reducedMotion ? 'auto' : 'smooth' });
     const c = app.querySelector('canvas[data-traza]'), d = c && fotos.lista[+c.dataset.foto];
     if (!d) return;
@@ -740,11 +772,11 @@ function jugar() {
   function vistaResultado() {
     const ultima = E.n >= E.ajustes.rondas, mejor = E.resultado[0]?.nota;
     return `<div class="pag">${cab(esc(E.frase), `Ronda ${E.n} de ${E.ajustes.rondas}`)}
-     <ul class="expo-m">${E.resultado.map(x => `<li class="papel">${x.g >= 0 ? `<canvas data-foto="${x.g}" data-de="${E.clave}-${x.g}"></canvas>` : '<p>Sin dibujo</p>'}<div><b>${esc(quien(E, x.j))}</b><strong class="${x.g >= 0 && x.nota === mejor ? 'gana' : ''}">${nota1(x.nota)}</strong></div></li>`).join('')}</ul>
+     <ul class="expo-m">${E.resultado.map(x => `<li class="papel">${x.g >= 0 ? `<canvas data-foto="${x.g}" data-de="${E.clave}-${x.g}"></canvas>` : '<p>Sin dibujo</p>'}<div style="--c:${color(E, x.j)}"><i></i><b>${esc(quien(E, x.j))}</b></div><strong class="pega${x.g >= 0 && x.nota === mejor ? ' gana' : ''}">${nota1(x.nota)}</strong></li>`).join('')}</ul>
      ${E.n > 1 ? `<h2>Cómo vais</h2>${tabla()}` : ''}
      ${E.soyMaster ? '' : `<p>${ultima ? 'Ahora, quién gana.' : 'Enseguida empieza la ronda siguiente.'}</p>`}${seguir('siguiente', ultima ? 'Ver quién gana' : 'Siguiente ronda')}</div>`;
   }
-  const tabla = () => `<ol class="tabla">${E.tabla.map(t => `<li class="papel${t.puesto === 1 ? ' gana' : ''}"><span>${t.puesto}</span><b>${esc(quien(E, t.j))}</b><em>${nota1(t.puntos)}</em></li>`).join('')}</ol>`;
+  const tabla = () => { const max = E.tabla[0]?.puntos || 1; return `<ol class="ceras tabla">${E.tabla.map(t => cera(E, t.j, `<small>${t.puesto}.º</small><em>${nota1(t.puntos)}</em>`, t.puesto === 1 ? 'gana' : '', `width:calc((100% - 1.25em)*${(0.62 + 0.38 * t.puntos / max).toFixed(2)})`)).join('')}</ol>`; };
   function vistaFin() {
     const g = E.tabla.filter(t => t.puesto === 1), d = fotos.clave.endsWith('-fin') ? fotos.lista[0] : null;
     const tu = g.length === 1 && E.tuyos.length === 1 && E.tuyos[0] === g[0].j;
@@ -805,11 +837,12 @@ function jugar() {
 function inicio() {
   $('app').innerHTML = `<div class="pag">
   <a class="volver" href="../" data-exit>‹ Juegos</a>
-  <h1 class="marca">Garabatos</h1>
-  <p>Dibujad en el móvil: todos la misma frase, y luego ponéis nota, o de uno en uno al Teléfono roto, a ver en qué acaba.</p>
+  <h1 class="marca">${TITULO}</h1>
+  <p class="lema">Dibujad en el móvil: todos la misma frase, y luego ponéis nota, o de uno en uno al Teléfono roto, a ver en qué acaba.</p>
   <button class="pri" id="soyTele">Esta es la tele</button>
   ${otraPartida}
   <button class="sec" id="crear">Crear partida sin tele</button>
+  <i class="tijeras"></i>
  </div>`;
   SB.exitToMenu({ slug: 'garabatos' });
   // Sin recargar: es la única manera de que el mismo toque ponga la tele a pantalla completa.

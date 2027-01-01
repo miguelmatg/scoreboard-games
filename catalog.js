@@ -25,7 +25,7 @@ const GAMES = [
   },
   {
     slug: 'garabatos', name: 'Garabatos', tagline: 'Dibujar en el móvil: todos la misma frase y a ponerse nota, o de uno en uno al teléfono roto.', players: '2–12', type: 'dibujo',
-    theme: { bg: '#4a1c2f', ink: '#fbeae4', accent: '#f3b189' },
+    theme: { bg: '#17634f', ink: '#ffffff', accent: '#ffd23e' },
   },
   {
     slug: 'alicatado', name: 'Alicatado', tagline: 'Palabras cruzadas con fichas: el tablero en la tele y las tuyas en el móvil.', players: '2–6', type: 'palabras',

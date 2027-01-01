@@ -148,7 +148,7 @@ const Papel = (() => {
       lupa.style.transform = `translate(${lx}px,${arriba ? y - LUPA - 56 : Math.max(6, y - LUPA / 2)}px)`;
       const ctx = lupa.getContext('2d'), z = k * AUMENTO * densidad, m = lupa.width / 2;
       ctx.setTransform(1, 0, 0, 1, 0, 0);
-      ctx.fillStyle = '#4a1c2f'; ctx.fillRect(0, 0, lupa.width, lupa.height);
+      ctx.fillStyle = '#17634f'; ctx.fillRect(0, 0, lupa.width, lupa.height);
       ctx.setTransform(z, 0, 0, z, m - sx * z, m - sy * z);
       ctx.drawImage(c, 0, 0);
     }
