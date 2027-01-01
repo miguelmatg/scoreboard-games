@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.29.0](https://github.com/miguelmatg/scoreboard-games/compare/scoreboard-games-v1.28.2...scoreboard-games-v1.29.0) (2027-01-01)
+
+
+### Novedades
+
+* los juegos funcionan en teles y móviles más antiguos ([c9cdced](https://github.com/miguelmatg/scoreboard-games/commit/c9cdced622171ede1a8786a10cbd35f76bfb6a93))
+
+
+### Arreglos
+
+* el Bingo y el Impostor ya no rehacen la pantalla con cada aviso ([c9cdced](https://github.com/miguelmatg/scoreboard-games/commit/c9cdced622171ede1a8786a10cbd35f76bfb6a93))
+
 ## [1.28.2](https://github.com/miguelmatg/scoreboard-games/compare/scoreboard-games-v1.28.1...scoreboard-games-v1.28.2) (2027-01-01)
 
 
