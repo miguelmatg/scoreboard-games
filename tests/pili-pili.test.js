@@ -94,3 +94,31 @@ test('Carta al azar: se juega una baza más', () => {
   assert.equal(R.tricks(round({ mission: 'azar', cards: 5 })), 6);
   assert.equal(R.tricks(round({ cards: 5 })), 5);
 });
+
+const nueva = over => round({ cards: 3, t: [0, 0, 0], log: [], curse: false, ...over });
+
+test('no se apuntan más bazas que cartas, aunque se siga tocando', () => {
+  const r = nueva();
+  for (let k = 0; k < 9; k++) assert.equal(R.addTrick(r, k % 2), k < 3);
+  assert.deepEqual(r.t, [2, 1, 0]);
+  assert.deepEqual([r.log.length, r.first, r.last], [3, 0, 0]);
+});
+
+test('deshacer una baza quita también la maldita y la última', () => {
+  const r = nueva({ mission: 'malditos', cards: 2, curse: true });
+  R.addTrick(r, 1); R.addTrick(r, 2);
+  assert.deepEqual([r.cursed, r.last], [[0, 1, 0], 2]);
+  R.undoTrick(r);
+  assert.deepEqual([r.t, r.cursed, r.first, r.last], [[0, 1, 0], [0, 1, 0], 1, null]);
+  R.undoTrick(r);
+  assert.deepEqual([r.t, r.cursed, r.first, R.undoTrick(r)], [[0, 0, 0], [0, 0, 0], null, false]);
+});
+
+test('si se vuelve atrás y se bajan las cartas, sobran las últimas bazas', () => {
+  const r = nueva();
+  [0, 1, 2].forEach(i => R.addTrick(r, i));
+  r.cards = 2; R.fitLog(r);
+  assert.deepEqual([r.t, r.first, r.last], [[1, 1, 0], 0, 1]);
+  r.cards = 3; R.fitLog(r);
+  assert.equal(r.last, null);
+});

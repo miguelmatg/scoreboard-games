@@ -145,15 +145,17 @@ function runTimer(){
  if(m?.timer)Countdown.start({...m.timer,seconds:timerSecs(c),delay:1500});
 }
 
+/* El aviso de baza ganada tapa la pantalla y se quita solo o al tocarlo. Un toque de más justo
+   después caería en un jugador y le apuntaría otra baza: se ignora hasta que haya una pausa. */
+const CALMA=350;
+let calmaHasta=0;
+const calma=()=>{calmaHasta=Date.now()+CALMA};
+
 function winTrick(i){
+ if(Date.now()<calmaHasta){calma();return}
  const c=S.cur,k=c.log.length;
- c.log.push({w:i,cu:c.mission==='malditos'&&c.curse});
- c.t[i]++;
- if(c.log[k].cu)c.cursed[i]++;
- if(k===0)c.first=i;
+ if(!R_.addTrick(c,i))return;
  const T=R_.tricks(c);
- if(k===T-1)c.last=i;
- c.curse=false;
  const extras=[];
  if(c.mission==='primera'&&k===0)extras.push('+1 chili por la primera baza');
  if(c.mission==='primera'&&k===T-1)extras.push('+1 chili por la última baza');
@@ -169,18 +171,18 @@ function showBig(i,h,p,extras){
  const e=$('big');e.style.setProperty('--c',P(i).c);
  e.innerHTML=`<div class="in">${av(i)}<h2>${nm(i)}</h2><p>${h}</p><p>${p}</p>${extras.map(x=>`<span class="plus">${x}</span>`).join('<br>')}</div>`;
  e.classList.remove('hide');navigator.vibrate?.(40);
- clearTimeout(bigT);bigT=setTimeout(()=>e.classList.add('hide'),RM?900:1500);
+ clearTimeout(bigT);bigT=setTimeout(hideBig,RM?900:1500);
 }
-$('big').addEventListener('click',()=>{clearTimeout(bigT);$('big').classList.add('hide')});
+function hideBig(){clearTimeout(bigT);$('big').classList.add('hide');calma()}
+$('big').addEventListener('click',hideBig);
 function undoTrick(){
- const c=S.cur,l=c.log.pop();if(!l)return;
- c.t[l.w]--;if(l.cu)c.cursed[l.w]--;
- const k=c.log.length;if(k===0)c.first=null;if(k===R_.tricks(c)-1)c.last=null;
- render();
+ if(R_.undoTrick(S.cur))render();
 }
 function finishRound(){S.rounds.push(JSON.parse(JSON.stringify(S.cur)));animateResult=true;go('result')}
 
 let animateResult=false;
+/* Número y dibujos suben a la vez, y por muchos chilis que caigan no tardan más de un segundo. */
+const ESPERA=450,paso=d=>Math.min(160,900/Math.max(1,Math.abs(d)));
 function renderResult(){
  const t=totals(),prevT=totals(S.rounds.slice(0,-1)),r=S.rounds[S.rounds.length-1];
  const rank=tt=>S.players.map((_,i)=>i).sort((a,b)=>tt[a]-tt[b]||a-b);
@@ -190,7 +192,7 @@ function renderResult(){
   const parts=[];
   if(r){parts.push(`apostó ${r.b[i]}, hizo ${r.t[i]}`);if(r.mission==='pareja'&&r.pair[i]!=null)parts.push(`${Math.max(0,own(r,r.pair[i]))} de ${nm(r.pair[i])}`)}
   let ch='';
-  for(let j=0;j<S.limit;j++)ch+=CHILI.replace('<svg',`<svg class="${j<t[i]?'on':''} ${animateResult&&j>=prevT[i]&&j<t[i]?'new':''}" style="animation-delay:${(j-prevT[i])*.12+.5}s"`);
+  for(let j=0;j<S.limit;j++)ch+=CHILI.replace('<svg',`<svg class="${j<t[i]?'on':''} ${animateResult&&j>=prevT[i]&&j<t[i]?'new':''}" style="animation-delay:${((j-prevT[i])*paso(t[i]-prevT[i])+ESPERA)/1000}s"`);
   const left=S.limit-t[i],danger=!o&&left<=2;
   return `<div class="rr ${t[i]===min?'lead1':''} ${danger?'danger':''}" data-from="${prevOrd.indexOf(i)}" data-to="${k}"><span class="pos">${k+1}</span>${av(i)}<div><div class="nm">${nm(i)}${danger?`<span class="tag">a ${left} del final</span>`:''}</div><div class="dl ${d>0?'bad':'ok'}">${d>0?'+'+d:d===0?'Sin chilis':d} · ${parts.join(' · ')}</div><div class="chil">${ch}</div></div><span class="tot ${t[i]/S.limit>=.7?'hot':''}" style="--h:${Math.min(1,t[i]/S.limit).toFixed(2)}" data-to="${t[i]}" data-from="${prevT[i]}">${animateResult&&!RM?prevT[i]:t[i]}</span></div>`;
  }).join('');
@@ -199,7 +201,7 @@ function renderResult(){
   rows.forEach(e=>{e.style.transition='none';e.style.transform=`translateY(${(e.dataset.from-e.dataset.to)*h}px)`});
   $('resRows').offsetWidth;
   setTimeout(()=>rows.forEach(e=>{e.style.transition='';e.style.transform=''}),350);
-  rows.forEach(e=>{const el=e.querySelector('.tot'),a=+el.dataset.from,b=+el.dataset.to;if(a===b)return;let k=0;const iv=setInterval(()=>{k++;el.textContent=a+Math.sign(b-a)*k;if(k>=Math.abs(b-a))clearInterval(iv)},180)});
+  rows.forEach(e=>{const el=e.querySelector('.tot'),a=+el.dataset.from,b=+el.dataset.to;for(let k=1;k<=Math.abs(b-a);k++)setTimeout(()=>{el.textContent=a+Math.sign(b-a)*k},ESPERA+(k-1)*paso(b-a))});
  }
  $('winBox').className=o?'win':'hide';
  if(o){
@@ -240,7 +242,13 @@ function confetti(){
  setTimeout(()=>box.innerHTML='',5000);
 }
 
+/* Un segundo toque en el botón de abajo caería en la pantalla siguiente: se saltaría el resultado
+   o, al acabar la partida, empezaría la revancha y la borraría. */
+let movedAt=0;
+const tooSoon=()=>Date.now()-movedAt<(S.step==='result'?800:300);
+
 function go(s,back){
+ movedAt=Date.now();
  S.step=s;render();scrollTo({top:0});
  const e=$('stage');e.classList.remove('in','inb');e.offsetWidth;e.classList.add(back?'inb':'in');
 }
@@ -271,30 +279,40 @@ document.addEventListener('visibilitychange',()=>{if(wantLock&&!lock&&document.v
 $('wlBtn').addEventListener('click',()=>setLock(!lock));
 
 /* Navegación */
-let editBackup=null;
 $('nextBtn').addEventListener('click',()=>{
+ if(tooSoon())return;
  const st=S.step,c=S.cur;
  if(st==='names')go('table');
  else if(st==='table')go('limit');
  else if(st==='limit'){S.rounds=[];S.cur=blank();go('round');if(!lock&&'wakeLock' in navigator)setLock(true)}
  else if(st==='round')go('mission');
- else if(st==='mission'){c.bt=c.b.findIndex(v=>v==null)<0?-1:order(c).findIndex(i=>c.b[i]==null);go('bet')}
- else if(st==='bet'){c.paired=c.mission!=='pareja'||!c.pair.some(p=>p==null)&&c.paired;go('play')}
+ else if(st==='mission'){c.b=c.b.map(v=>v>R_.tricks(c)?null:v);c.bt=c.b.findIndex(v=>v==null)<0?-1:order(c).findIndex(i=>c.b[i]==null);go('bet')}
+ else if(st==='bet'){R_.fitLog(c);c.paired=c.mission!=='pareja'||!c.pair.some(p=>p==null)&&c.paired;go('play')}
  else if(st==='play')finishRound();
  else if(st==='result'){if(over())S.rounds=[];S.cur=blank();go('round')}
- else if(st==='edit'){S.rounds[S.rounds.length-1]=JSON.parse(JSON.stringify(c));editBackup=null;animateResult=false;go('result');toast('Ronda corregida')}
+ else if(st==='edit'){S.rounds[S.rounds.length-1]=JSON.parse(JSON.stringify(c));animateResult=false;closeEdit();toast('Ronda corregida')}
 });
 $('backBtn').addEventListener('click',()=>{
+ if(tooSoon())return;
  const st=S.step,prev={table:'names',limit:'table',mission:'round',bet:'mission'}[st];
  if(prev)go(prev,1);
  else if(st==='round')go(S.rounds.length?'result':'limit',1);
  else if(st==='play'){if(S.cur.log.length&&!confirmBack())return;go('bet',1)}
  else if(st==='result')openEdit();
- else if(st==='edit'){S.cur=editBackup;go('result',1)}
+ else if(st==='edit')closeEdit(1)
 });
 let backArmed=0;
 function confirmBack(){if(Date.now()-backArmed<3000)return true;backArmed=Date.now();toast('Pulsa otra vez Atrás para volver a las apuestas');return false}
-function openEdit(){editBackup=S.cur;S.cur=JSON.parse(JSON.stringify(S.rounds[S.rounds.length-1]));go('edit')}
+/* Corregir la última ronda. Si se abre desde el menú a mitad de otra, esa otra se guarda en
+   S.pending (también si se recarga la página) y al terminar se sigue por donde iba. */
+const MID=['round','mission','bet','play'];
+function openEdit(){
+ if(S.step==='edit')return;
+ S.pending=MID.includes(S.step)?{step:S.step,cur:S.cur}:null;
+ S.cur=JSON.parse(JSON.stringify(S.rounds[S.rounds.length-1]));go('edit');
+}
+function resume(){const p=S.pending;S.pending=null;if(p)S.cur=p.cur;return p&&!over()?p.step:'result'}
+function closeEdit(back){go(resume(),back)}
 
 $('addForm').addEventListener('submit',e=>{
  e.preventDefault();
@@ -363,9 +381,16 @@ $('menuBtn').addEventListener('click',()=>{hist();wl();menu.showModal()});
 $('mClose').addEventListener('click',()=>menu.close());
 $('mEdit').addEventListener('click',()=>{menu.close();openEdit()});
 $('mCopy').addEventListener('click',()=>{menu.close();copyResult()});
-$('mUndo').addEventListener('click',()=>{S.rounds.pop();menu.close();S.cur=blank();go(S.rounds.length?'result':'round',1);toast('Ronda borrada')});
-$('mAgain').addEventListener('click',()=>{S.rounds=[];S.cur=blank();menu.close();go('round')});
-$('mReset').addEventListener('click',()=>{S.rounds=[];S.cur=null;menu.close();go('names',1)});
+$('mUndo').addEventListener('click',()=>{
+ menu.close();
+ const k=S.rounds.length;S.rounds.pop();
+ const st=S.step==='edit'?resume():S.step;
+ if(MID.includes(st)&&st!=='round')go(st,1); // la ronda que se está jugando no se pierde
+ else{S.cur=blank();go(S.rounds.length?'result':'round',1)}
+ toast(`Ronda ${k} borrada`);
+});
+$('mAgain').addEventListener('click',()=>{S.rounds=[];S.pending=null;S.cur=blank();menu.close();go('round')});
+$('mReset').addEventListener('click',()=>{S.rounds=[];S.pending=null;S.cur=null;menu.close();go('names',1)});
 
 function start(d){
  S=d&&Array.isArray(d.players)?d:null;
@@ -377,7 +402,7 @@ function start(d){
  }
  if(ROUND.includes(S.step)&&S.step!=='result'&&(!S.cur||S.cur.b.length!==n()))S.cur=blank();
  if(['result','edit'].includes(S.step)&&!S.rounds.length)S.step=n()>=2?'limit':'names';
- if(S.step==='edit')S.step='result';
+ if(S.step==='edit')S.step=resume();
  render();
  if(restored&&(S.rounds.length||!SETUP.includes(S.step)))toast(`Partida recuperada · ${STEPS[S.step].lbl.toLowerCase()}`);
 }

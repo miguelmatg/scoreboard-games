@@ -47,6 +47,37 @@ const PiliRules = (() => {
   /* Chilis de la ronda para i, sumando los del jugador elegido en «Pareja» (nunca resta). */
   const roundPoints = (r, i) => own(r, i) + (r.mission === 'pareja' && r.pair[i] != null && r.pair[i] !== i ? Math.max(0, own(r, r.pair[i])) : 0);
 
+  /* Primera y última baza según lo apuntado (la última, solo con la ronda completa). */
+  function ends(r) {
+    r.first = r.log.length ? r.log[0].w : null;
+    r.last = r.log.length && r.log.length === tricks(r) ? r.log[r.log.length - 1].w : null;
+  }
+  /* Apunta una baza a i. Con todas las bazas ya jugadas no apunta nada y devuelve false. */
+  function addTrick(r, i) {
+    if (r.log.length >= tricks(r)) return false;
+    const cu = r.mission === 'malditos' && !!r.curse;
+    r.log.push({ w: i, cu });
+    r.t[i]++;
+    if (cu) r.cursed[i]++;
+    r.curse = false;
+    ends(r);
+    return true;
+  }
+  /* Quita la última baza apuntada; false si no había ninguna. */
+  function undoTrick(r) {
+    const l = r.log.pop();
+    if (!l) return false;
+    r.t[l.w]--;
+    if (l.cu) r.cursed[l.w]--;
+    ends(r);
+    return true;
+  }
+  /* Tras volver atrás y cambiar las cartas o la misión: quita las bazas que ya no caben. */
+  function fitLog(r) {
+    while (r.log.length > tricks(r)) undoTrick(r);
+    ends(r);
+  }
+
   /* Total acumulado tras varias rondas. Nadie baja de 0 chilis. */
   function totals(rounds, n) {
     const t = Array(n).fill(0);
@@ -81,7 +112,7 @@ const PiliRules = (() => {
     return sumBan != null ? { [sumBan]: `la suma daría ${r.cards}` } : {};
   }
 
-  return { MISSIONS, MISSION, order, tricks, own, roundPoints, totals, isOver, bannedBets };
+  return { MISSIONS, MISSION, order, tricks, addTrick, undoTrick, fitLog, own, roundPoints, totals, isOver, bannedBets };
 })();
 
 if (typeof module !== 'undefined') module.exports = PiliRules;
