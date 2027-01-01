@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.28.2](https://github.com/miguelmatg/scoreboard-games/compare/scoreboard-games-v1.28.1...scoreboard-games-v1.28.2) (2027-01-01)
+
+
+### Arreglos
+
+* si un móvil no puede conectar con la partida, lo sigue intentando y dice qué probar ([fcbb322](https://github.com/miguelmatg/scoreboard-games/commit/fcbb32251eab72a094e814afdfa41a9d9376891b))
+
 ## [1.28.1](https://github.com/miguelmatg/scoreboard-games/compare/scoreboard-games-v1.28.0...scoreboard-games-v1.28.1) (2027-01-01)
 
 
