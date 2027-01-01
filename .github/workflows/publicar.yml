@@ -86,9 +86,10 @@ jobs:
       # pone la versión en cada página y versiona las URLs de scripts y estilos para que
       # nadie se quede con archivos viejos en caché. También traduce el código para los
       # navegadores antiguos de muchas teles (ver scripts/preparar-web.mjs).
-      - run: npm ci
+      # Los pasos van en package.json y no aquí: el código es siempre el último de main, pero
+      # este archivo es el del push que lo lanzó, que puede ser anterior.
       - name: Preparar la web
-        run: node scripts/preparar-web.mjs _site
+        run: npm run preparar-web
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
