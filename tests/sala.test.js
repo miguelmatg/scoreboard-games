@@ -7,7 +7,7 @@ const T = { latido: 20, sinLatido: 120, ocupada: 40, abrir: 200, maxEspera: 60 }
 const espera = ms => new Promise(r => setTimeout(r, ms));
 
 function red() {
-  const peers = new Map();
+  const peers = new Map(), r = { caido: false };
   let n = 0;
   class Emisor {
     constructor() { this.oy = {}; }
@@ -41,10 +41,15 @@ function red() {
       }, 2);
       return a;
     }
-    reconnect() {}
+    /* Se corta con el servidor; vuelve al reconectar, si ya no está caído. */
+    cortar() { this.open = false; this.disconnected = true; this.emit('error', { type: 'network' }); this.emit('disconnected'); }
+    reconnect() {
+      this.intentos = (this.intentos || 0) + 1; this.disconnected = false;
+      setTimeout(() => { if (r.caido) this.cortar(); else { this.open = true; this.emit('open', this.id); } }, 1);
+    }
     destroy() { this.destroyed = true; this.open = false; if (peers.get(this.id) === this) peers.delete(this.id); this.conns.forEach(c => c.close()); }
   }
-  return { transporte: id => new P(id), peers, caer: id => peers.get(id)?.destroy() };
+  return Object.assign(r, { transporte: id => new P(id), peers, caer: id => peers.get(id)?.destroy() });
 }
 
 test('códigos: 6 caracteres sin vocales ni confusos y limpieza de lo escrito', () => {
@@ -242,4 +247,25 @@ test('despedir: salen todos, nadie vuelve solo y la pantalla de ayuda pasa a la 
   await espera(40);
   assert.deepEqual(despues, ['tele', 'm1']);
   [inv, otra, tele, nueva].forEach(x => x.cerrar());
+});
+
+test('si se cae el servidor de presentarse, quien ya está dentro ni se entera', async () => {
+  const r = red(), estados = [], recibidos = [];
+  let holas = 0;
+  const anf = Sala.anfitrion({ id: 'sala-S', transporte: r.transporte, tiempos: T, alHola: () => holas++ });
+  const inv = Sala.invitado({ destino: 'sala-S', id: 'm1', transporte: r.transporte, tiempos: T, alEstado: e => estados.push(e), alMensaje: m => recibidos.push(m) });
+  await espera(30);
+  assert.deepEqual([holas, estados], [1, ['conectando', 'conectado']]);
+  r.caido = true;
+  const todos = [...r.peers.values()];
+  todos.forEach(p => p.cortar());
+  await espera(400);
+  assert.ok(todos.every(p => p.intentos >= 2 && p.intentos <= 8), 'insiste, pero con esperas: ' + todos.map(p => p.intentos));
+  r.caido = false;
+  await espera(150);
+  assert.ok(todos.every(p => p.open));
+  anf.aTodos('sigue');
+  await espera(10);
+  assert.deepEqual([holas, estados, recibidos], [1, ['conectando', 'conectado'], ['sigue']]);
+  inv.cerrar(); anf.cerrar();
 });
