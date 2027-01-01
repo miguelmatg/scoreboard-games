@@ -556,13 +556,16 @@ function jugar() {
     else if (papel) quitarPapel();
     if (t?.estado !== 'adivinando') callar();
     const html = t?.estado === 'adivinando' ? vistaAdivinar() : E.fase === 'cadena' ? vistaCadena() : E.fase === 'final' ? vistaFinal() : E.fase === 'sala' ? vistaSala() : E.fase === 'dibujar' || E.fase === 'libre' ? vistaEspera() : E.fase === 'notas' ? vistaNotas() : E.fase === 'resultado' ? vistaResultado() : vistaFin();
-    if (poner(app, html)) scrollTo(0, V.arriba === E.fase + E.g ? scrollY : 0);
+    if (poner(app, html)) {
+      scrollTo(0, V.arriba === E.fase + E.g ? scrollY : 0);
+      if ($('resp')) $('resp').value = V.texto;
+    }
     V.arriba = E.fase + E.g;
     pintarFotos(app);
     if (E.fase === 'final') alUltimo();
     pintarRelojes();
   }
-  const escribiendo = () => document.activeElement?.id === 'codSala';
+  const escribiendo = () => ['codSala', 'resp'].includes(document.activeElement?.id);
   function vistaBuscando() {
     const vieja = estado === 'muda', no = perdida && !vieja;
     return `<div class="pag"><h1>${no ? `No encuentro la partida ${esc(M.codigo)}` : vieja ? 'La tele no contesta' : `Buscando la partida ${esc(M.codigo)}…`}</h1>
@@ -652,13 +655,15 @@ function jugar() {
      <ol class="lista">${E.juegan.map(id => `<li class="${id === E.toca.j ? 'toca' : ''}"><b>${esc(quien(E, id))}</b><small>${E.hechos.includes(id) ? 'Listo' : E.saltados.includes(id) ? 'Saltado' : id === E.toca.j ? 'Le toca' : ''}</small></li>`).join('')}</ol>
      ${E.soyMaster ? '<div class="abajo"><button class="sec" data-a="cerrar">Saltar este turno</button></div>' : ''}</div>`;
   }
-  /* El dibujo queda a la vista todo el turno, también con el teclado abierto (ver colocarTeclado). */
+  /* El dibujo queda a la vista todo el turno, también con el teclado abierto (ver colocarTeclado). Lo
+     escrito no va en este HTML: si cambiara con cada letra, el siguiente aviso de la sala repintaría
+     la página y se cerraría el teclado. Lo pone pintar(). */
   function vistaAdivinar() {
     const de = `${E.clave}-${E.turno.j}`;
     if (V.de !== de) { V.de = de; V.texto = M.texto?.clave === de ? M.texto.v : ''; }
     return `<form class="adivina" id="adivina"><header class="cab"><div><small>${esc(quien(E, E.turno.j))}, adivina</small><h1>¿Qué es?</h1></div>${RELOJ}<button class="ctl" type="button" data-a="menu" aria-label="Menú" aria-haspopup="dialog">${Papel.ico('menu')}</button></header>
      <div class="papel marco"><canvas data-foto="0" data-de="${de}"></canvas></div>
-     <div class="dice"><input id="resp" maxlength="60" autocomplete="off" enterkeyhint="send" aria-label="Qué es el dibujo" placeholder="Escribe qué es" value="${esc(V.texto)}">${Oido ? `<button class="ctl" type="button" data-a="hablar" id="hablar" aria-label="Decirlo con la voz" aria-pressed="false">${Papel.ico('micro')}</button>` : ''}</div>
+     <div class="dice"><input id="resp" maxlength="60" autocomplete="off" enterkeyhint="send" aria-label="Qué es el dibujo" placeholder="Escribe qué es">${Oido ? `<button class="ctl" type="button" data-a="hablar" id="hablar" aria-label="Decirlo con la voz" aria-pressed="false">${Papel.ico('micro')}</button>` : ''}</div>
      <button class="pri">Enviar</button></form>`;
   }
   function apuntar(v) { V.texto = v; M.texto = { clave: V.de, v }; MSTORE.save(M); }
