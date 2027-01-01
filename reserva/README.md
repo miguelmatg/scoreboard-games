@@ -26,9 +26,13 @@ Aun así, alguien con ganas puede gastar el cupo de un día. Lo peor que pasa es
 2. En **Workers & Pages**, **Create application**, conecta GitHub y elige solo el repositorio `scoreboard-games`.
 3. Nombre `salas`, directorio raíz (**Root directory**) `reserva`, sin comando de build y con `npx wrangler deploy` para desplegar.
 4. Despliega y copia la dirección, `https://salas.<cuenta>.workers.dev`. Al abrirla dice «Repetidor de las salas en marcha».
-5. Ponla en `DIRECCION` de `assets/js/reserva.js`, con `wss://` en vez de `https://`.
+5. En **Settings → Build → Branch control**, desmarca las compilaciones de otras ramas («Builds for Preview branches»): Cloudflare comenta en los PR, que son públicos, y podría poner ahí la dirección.
+6. En GitHub, **Settings → Secrets and variables → Actions → New repository secret**: nombre `SALA_RESERVA` y, como valor, esa dirección.
+7. Lanza **Actions → publicar → Run workflow**. La publicación la mete en la web.
 
-Para apagarlo, deja `DIRECCION` vacía.
+La dirección no va en el repositorio, ni en commits, PR o comentarios. Aun así no es un secreto de verdad: el móvil la necesita, así que se puede ver en la web publicada. Por eso la protección son los topes de arriba. El Worker no necesita ningún token; el de desplegar lo guarda Cloudflare.
+
+Para apagarlo, borra el secreto y vuelve a publicar.
 
 ## Probarlo
 

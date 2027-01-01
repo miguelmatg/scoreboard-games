@@ -69,3 +69,20 @@ test('traducir quita lo que no entienden los navegadores antiguos', { skip: !ins
     fs.rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test('ponerReserva mete la dirección del repetidor solo al publicar y solo si lo parece', async () => {
+  const { ponerReserva } = await cargar();
+  const origen = path.join(__dirname, '../assets/js/reserva.js'), dir = fs.mkdtempSync(path.join(os.tmpdir(), 'web-')), f = path.join(dir, 'assets/js/reserva.js');
+  assert.match(fs.readFileSync(origen, 'utf8'), /const DIRECCION = '';/); // en el repositorio, nunca
+  fs.mkdirSync(path.dirname(f), { recursive: true });
+  try {
+    for (const v of ['salas.ejemplo.workers.dev', 'https://salas.ejemplo.workers.dev/', ' wss://Salas.ejemplo.workers.dev\n']) {
+      fs.copyFileSync(origen, f);
+      assert.ok(ponerReserva(dir, v));
+      assert.match(fs.readFileSync(f, 'utf8'), /const DIRECCION = 'wss:\/\/salas\.ejemplo\.workers\.dev';/);
+    }
+    fs.copyFileSync(origen, f);
+    for (const v of [undefined, '', 'hola', "x.dev';alert(1)//"]) assert.equal(ponerReserva(dir, v), false);
+    assert.equal(fs.readFileSync(f, 'utf8'), fs.readFileSync(origen, 'utf8'));
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});

@@ -89,6 +89,8 @@ jobs:
       # Los pasos van en package.json y no aquí: el código es siempre el último de main, pero
       # este archivo es el del push que lo lanzó, que puede ser anterior.
       - name: Preparar la web
+        env:
+          SALA_RESERVA: ${{ secrets.SALA_RESERVA }}
         run: npm run preparar-web
       - uses: actions/upload-pages-artifact@v3
         with:

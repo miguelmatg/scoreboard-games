@@ -52,6 +52,17 @@ export function prepararWeb(destino, { version, build }) {
   return juegos;
 }
 
+/* Dirección del repetidor de las salas (ver reserva/README.md): viene del entorno y no está en el
+   repositorio. Vale con https://, con wss:// o sin nada. Devuelve si la ha puesto; los avisos no la enseñan. */
+export function ponerReserva(destino, valor) {
+  const m = /^(?:(?:https|wss):\/\/)?([a-z0-9-]+(?:\.[a-z0-9-]+)+)\/?$/i.exec((valor || '').trim());
+  if (!m) return false;
+  const f = path.join(destino, 'assets/js/reserva.js'), antes = fs.readFileSync(f, 'utf8');
+  const despues = antes.replace("const DIRECCION = '';", `const DIRECCION = 'wss://${m[1].toLowerCase()}';`);
+  fs.writeFileSync(f, despues);
+  return despues !== antes;
+}
+
 /* Chrome 63, Safari 12… Con esto entran las teles Samsung y LG desde 2019-2020. */
 const MOTORES = { js: 'chrome63', css: { chrome: 63 << 16, safari: 12 << 16, ios_saf: 12 << 16, firefox: 68 << 16 } };
 /* clamp(), min() y max() no existen antes de Chrome 79. Cada regla que los usa se queda con un valor
@@ -98,6 +109,9 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const destino = path.resolve(process.argv[2] || '_site');
   const build = process.argv[3] || `${version}-${commit}`;
   const juegos = prepararWeb(destino, { version, build });
+  const valor = process.env.SALA_RESERVA;
+  if (ponerReserva(destino, valor)) console.log('Conexión de reserva encendida.');
+  else console.log(valor ? '::warning::SALA_RESERVA no parece una dirección: la web sale sin conexión de reserva.' : 'Sin SALA_RESERVA: la web sale sin conexión de reserva.');
   await traducir(destino);
   console.log(`Web ${build} en ${destino} (home + ${juegos.join(', ')})`);
 }
