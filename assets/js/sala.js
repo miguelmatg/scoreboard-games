@@ -51,6 +51,21 @@ const Sala = (() => {
   const mandar = (conn, m) => { if (conn && conn.open) try { conn.send(m); } catch (e) { /* se cerró */ } };
   const nada = () => {};
 
+  /* Si se corta con el servidor de presentarse, vuelve a él con esperas cada vez más largas: sin
+     ellas se intenta decenas de veces por segundo. Las conversaciones ya abiertas no pasan por él
+     y siguen igual; solo hace falta para las nuevas. */
+  function seguirEnServidor(peer, T, parado) {
+    let n = 0, espera = null;
+    peer.on('open', () => { n = 0; });
+    peer.on('disconnected', () => {
+      if (parado() || peer.destroyed) return;
+      clearTimeout(espera);
+      espera = setTimeout(() => {
+        if (!parado() && !peer.destroyed && peer.disconnected) try { peer.reconnect(); } catch (e) { /* ya está en ello */ }
+      }, Math.min(T.maxEspera, 500 * 2 ** n++));
+    });
+  }
+
   /* Abre un Peer con id fijo y lo reintenta si ese id aún está ocupado (la misma página recién
      recargada o abierta en otra pestaña). */
   function abrirFijo(id, transporte, T, { alAbrir, alConexion, alEstado }) {
@@ -60,7 +75,8 @@ const Sala = (() => {
       const p = (peer = transporte(id));
       p.on('open', () => { ocupada = 0; alEstado('lista'); alAbrir?.(); });
       p.on('connection', alConexion);
-      p.on('disconnected', () => { if (cerrado || p.destroyed) return; alEstado('sin-servidor'); try { p.reconnect(); } catch (e) { /* lo reintenta PeerJS */ } });
+      p.on('disconnected', () => { if (!cerrado && !p.destroyed) alEstado('sin-servidor'); });
+      seguirEnServidor(p, T, () => cerrado);
       p.on('error', e => {
         if (e?.type === 'unavailable-id') {
           try { p.destroy(); } catch (x) { /* ya cerrado */ }
@@ -247,14 +263,15 @@ const Sala = (() => {
     function crearPeer() {
       peer = transporte(null);
       peer.on('open', conectar);
-      peer.on('disconnected', () => { if (!parado && !peer.destroyed) try { peer.reconnect(); } catch (x) { /* nada */ } });
-      peer.on('error', x => reintentar(x?.type === 'peer-unavailable' ? 'sin-anfitrion' : 'conectando'));
+      seguirEnServidor(peer, T, () => parado);
+      // Si ya se habla con el anfitrión, un fallo del servidor no es motivo para volver a entrar.
+      peer.on('error', x => { if (!e.conectado()) reintentar(x?.type === 'peer-unavailable' ? 'sin-anfitrion' : 'conectando'); });
     }
     function conectar() {
-      if (parado || e.fuera()) return;
+      if (parado || e.fuera() || e.conectado()) return; // 'open' también salta al volver al servidor
       clearTimeout(espera); clearTimeout(plazo);
       if (!peer || peer.destroyed) { crearPeer(); return; }
-      if (!peer.open) { if (peer.disconnected) try { peer.reconnect(); } catch (x) { /* nada */ } espera = setTimeout(conectar, 1000); return; }
+      if (!peer.open) { espera = setTimeout(conectar, 1000); return; }
       const c = peer.connect(destino, { reliable: true });
       const este = plazo = setTimeout(() => { if (!c.open) { try { c.close(); } catch (x) { /* nada */ } reintentar('sin-anfitrion'); } }, T.abrir);
       c.on('open', () => { clearTimeout(este); intentos = 0; e.escuchar(c); e.usar(c); });
