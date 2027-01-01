@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.28.1](https://github.com/miguelmatg/scoreboard-games/compare/scoreboard-games-v1.28.0...scoreboard-games-v1.28.1) (2027-01-01)
+
+
+### Arreglos
+
+* el teclado ya no se cierra al adivinar en Garabatos ([9ae1342](https://github.com/miguelmatg/scoreboard-games/commit/9ae13425494c6522e722324b82fcfb8a7334cec6))
+* los móviles ya no vuelven a entrar cada vez que falla el servidor de presentarse ([6dbe7f1](https://github.com/miguelmatg/scoreboard-games/commit/6dbe7f1a29099a39e10b155e781cd5b5e611a0d4))
+
 ## [1.28.0](https://github.com/miguelmatg/scoreboard-games/compare/scoreboard-games-v1.27.0...scoreboard-games-v1.28.0) (2026-12-31)
 
 
