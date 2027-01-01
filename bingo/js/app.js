@@ -595,7 +595,7 @@ function pintar() {
   pintarLuego = false;
   const app = $('app');
   if (MODO === 'pantalla') pintarPantalla(app);
-  else if (MODO === 'movil') app.innerHTML = vistaMovil();
+  else if (MODO === 'movil') SB.repintar(app, vistaMovil());
   else app.innerHTML = vistaInicio();
 }
 
