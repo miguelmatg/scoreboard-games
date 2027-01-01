@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.32.1](https://github.com/miguelmatg/scoreboard-games/compare/scoreboard-games-v1.32.0...scoreboard-games-v1.32.1) (2027-01-01)
+
+
+### Arreglos
+
+* **pili-pili:** un toque de más ya no apunta otra baza ni se salta pantallas ([aa4aa20](https://github.com/miguelmatg/scoreboard-games/commit/aa4aa2093f67f0868b421d5b61121c0e8c3878d4))
+
 ## [1.32.0](https://github.com/miguelmatg/scoreboard-games/compare/scoreboard-games-v1.31.0...scoreboard-games-v1.32.0) (2027-01-01)
 
 
