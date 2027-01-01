@@ -119,7 +119,7 @@ La home tiene un botón «Pantalla completa» y cada juego lo lleva en su menú.
 
 ## Navegadores antiguos (teles)
 
-El navegador de una tele no se actualiza como el de un móvil: las Samsung de 2021 llevan un Chrome 76 y las LG de 2021, un 79. Al publicar, `scripts/preparar-web.mjs` traduce los scripts (esbuild) y los estilos (lightningcss) para Chrome 63 y posteriores. El código del repositorio no cambia y se puede abrir tal cual, pero en un navegador antiguo hay que probar lo publicado: `npm ci && node scripts/preparar-web.mjs _site`.
+El navegador de una tele no se actualiza como el de un móvil: las Samsung de 2021 llevan un Chrome 76 y las LG de 2021, un 79. Al publicar, `scripts/preparar-web.mjs` traduce los scripts (esbuild) y los estilos (lightningcss) para Chrome 63 y posteriores. El código del repositorio no cambia y se puede abrir tal cual, pero en un navegador antiguo hay que probar lo publicado: `npm run preparar-web`.
 
 Lo que no se traduce y hay que cuidar al escribir:
 

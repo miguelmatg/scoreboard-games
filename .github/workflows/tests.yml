@@ -1,8 +1,12 @@
 name: tests
 
 # En main los tests los pasa el workflow «publicar» antes de publicar.
+# El PR de release se fusiona solo en segundos: sin esto dejaba siempre una comprobación fallida.
 on:
   pull_request:
+    paths-ignore:
+      - CHANGELOG.md
+      - .release-please-manifest.json
 
 permissions:
   contents: read

@@ -3,7 +3,8 @@
   "private": true,
   "description": "Marcadores para juegos de mesa y de cartas. Sin dependencias en la web: las de desarrollo solo traducen lo que se publica para navegadores antiguos.",
   "scripts": {
-    "test": "node --test"
+    "test": "node --test",
+    "preparar-web": "npm ci && node scripts/preparar-web.mjs _site"
   },
   "devDependencies": {
     "esbuild": "0.28.2",
