@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.30.0](https://github.com/miguelmatg/scoreboard-games/compare/scoreboard-games-v1.29.0...scoreboard-games-v1.30.0) (2027-01-01)
+
+
+### Novedades
+
+* nuevo aspecto de Garabatos, la mesa de manualidades ([1d30f75](https://github.com/miguelmatg/scoreboard-games/commit/1d30f757978cc699acc928a2a2cae94dcfe6de31))
+* nuevo aspecto de Garabatos, la mesa de manualidades ([5e562d7](https://github.com/miguelmatg/scoreboard-games/commit/5e562d7523f2b7ccaf7cfa13ac571144678c1930))
+
+
+### Arreglos
+
+* repaso de Garabatos en móviles estrechos, textos pequeños de la tele y foco del teclado ([d105a2a](https://github.com/miguelmatg/scoreboard-games/commit/d105a2a231e8225c124d0ac52116b02f4d9ac76b))
+
 ## [1.29.0](https://github.com/miguelmatg/scoreboard-games/compare/scoreboard-games-v1.28.2...scoreboard-games-v1.29.0) (2027-01-01)
 
 
