@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.31.0](https://github.com/miguelmatg/scoreboard-games/compare/scoreboard-games-v1.30.0...scoreboard-games-v1.31.0) (2027-01-01)
+
+
+### Novedades
+
+* conexión de reserva por internet para los móviles que no llegan directos a la tele ([54f9fe7](https://github.com/miguelmatg/scoreboard-games/commit/54f9fe788216600c8314523826dca97495d4c9af))
+* conexión de reserva por internet para los móviles que no llegan directos a la tele ([717de5c](https://github.com/miguelmatg/scoreboard-games/commit/717de5cdc1e0433ee502a5bbec8207283f665e10))
+
 ## [1.30.0](https://github.com/miguelmatg/scoreboard-games/compare/scoreboard-games-v1.29.0...scoreboard-games-v1.30.0) (2027-01-01)
 
 
