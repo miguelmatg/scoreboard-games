@@ -23,6 +23,7 @@ El master elige el tipo de partida antes de empezar. En el **clásico**, el bing
 - **Cada número del cartón** que ha salido vale más cuanto antes salió: 90 puntos la primera bola, 89 la segunda, 88 la tercera…
 - **Línea**: 500. **Bingo**: 1500. Si lo cantan varios con la misma bola, cada uno se lleva los puntos enteros.
 - **Casi**: cuando otro canta bingo, 500 a quien le falta 1 número y 250 a quien le faltan 2.
+- **Cantar en falso**: cada vez, −100 por la línea y −300 por el bingo. Se ve en el momento, y se resta en el recuento (en una ronda nadie baja de 0). No se le resta a quien juega con la **Ayuda**, ni a quien tenía una línea y señaló otra fila. Para no cantar sin querer, el bingo se confirma tocando el cartón.
 
 Se cuenta con las bolas que han salido, no con lo marcado en el móvil. Durante la ronda no se ve ningún punto, para no dar pistas. Al cerrarse el bingo, la pantalla hace el **recuento**: enseña los cartones uno a uno, del que menos puntos ha sacado al que más, y la clasificación se va moviendo. Los móviles reciben los puntos cuando termina. El master puede saltarse el recuento y empieza la siguiente ronda desde su móvil. Con apuesta, el bote entero es para quien gane al final (a repartir si empatan).
 

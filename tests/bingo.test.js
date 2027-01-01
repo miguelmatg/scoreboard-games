@@ -366,3 +366,34 @@ test('competitivo: las rondas suman, gana quien más tiene y el bote es suyo', (
   assert.deepEqual(R.clasificacion(P).map(x => x.puesto), [1, 1]);
   assert.equal(R.premioFinal(P), 2);
 });
+
+test('competitivo: cantar en falso resta, salvo con la ayuda o si tenía línea en otra fila', () => {
+  let P = rondaPreparada(competitiva(), 1);
+  const limpio = R.puntosRonda(P)['m-lucia'];
+  let res = R.cantar(P, 'm-lucia', 'bingo');
+  assert.deepEqual([res.ok, res.motivo, res.resta], [false, 'no-tiene', 300]);
+  P = R.cantar(res.P, 'm-lucia', 'bingo').P;
+  const r = R.puntosRonda(P)['m-lucia'];
+  assert.equal(r.falso, 600);
+  assert.equal(r.total, limpio.total - 600);
+  // Le falta una sola fila: cantar la mala, teniendo otras buenas, no resta.
+  const c = P.jugadores['m-lucia'].cartones[0], mala = [0, 1, 2].find(f => !R.lineas(c, P.sacadas).includes(f));
+  res = R.cantar(P, 'm-lucia', 'linea', { carton: c.id, fila: mala });
+  assert.equal(res.motivo, 'no-tiene');
+  assert.equal(res.resta, undefined);
+  // Con la ayuda no se resta, y cantar tarde tampoco.
+  P = R.ajustarJugador(P, 'm-lucia', { ayuda: true });
+  assert.equal(R.cantar(P, 'm-lucia', 'bingo').resta, undefined);
+  // Nunca se baja de 0 en la ronda.
+  P.falsos['m-lucia'] = 99999;
+  assert.equal(R.puntosRonda(P)['m-lucia'].total, 0);
+  // La línea en falso, 100; la ronda siguiente empieza limpia y en el clásico no se resta.
+  let Q = competitiva();
+  Q = R.sacar(Q);
+  res = R.cantar(Q, 'm-ana', 'linea');
+  assert.equal(res.resta, 100);
+  Q = rondaPreparada(res.P, 1);
+  Q = R.siguienteRonda(R.cerrarBingo(R.cantar(Q, 'm-ana', 'bingo').P));
+  assert.equal(Q.falsos, undefined);
+  assert.equal(R.cantar(R.sacar(R.empezar(partida())), 'm-ana', 'bingo').resta, undefined);
+});
