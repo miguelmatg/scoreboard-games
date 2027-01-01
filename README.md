@@ -38,6 +38,7 @@ assets/                 Común a todos los juegos
   js/countdown.js       Cuenta atrás a pantalla completa con sonidos
   js/temporizador.js    Temporizador en línea hacia una hora fija (sobrevive a recargar)
   js/sala.js            Sala de varios móviles con PeerJS: código, latidos y reconexión (con tests)
+  js/reserva.js         Camino de reserva de la sala por un repetidor en internet (ver reserva/)
   js/escaner.js         Lector de QR dentro de la página (BarcodeDetector o jsQR)
   vendor/               Librerías de terceros con sus licencias (PeerJS, qrcode-generator, jsQR)
   js/home.js            Pinta el listado a partir del catálogo
@@ -50,6 +51,7 @@ pili-pili/              Un juego por carpeta, colgando de la raíz
   js/icons.js           Dibujos SVG
   js/app.js             Pantallas y navegación
 scripts/                Herramientas de desarrollo (no se publican): preparar la web, palabras y kit de dibujos del Impostor, dibujos, sonidos y textos de voz del Bingo, y diccionario de Alicatado
+reserva/                Repetidor en Cloudflare para los móviles que no llegan directos a la tele (no va en la web)
 _plantilla/             Punto de partida para un juego nuevo (no se publica)
 tests/                  Tests de las reglas de cada juego (node --test)
 ```
