@@ -513,7 +513,7 @@ function jugar() {
       alEstado: (e, motivo) => {
         estado = e;
         conexion({ conectando: 'Conectando…', 'sin-anfitrion': E && !perdida ? 'No encuentro la partida. Sigo buscándola…' : '', fuera: 'Garabatos se ha abierto en otra pestaña' }[e] || '');
-        if (e === 'sin-anfitrion' && !E) perdida = true;
+        if (['sin-anfitrion', 'sin-paso', 'sin-servidor'].includes(e) && !E) perdida = true;
         else if (!['conectado', 'expulsado', 'fuera'].includes(e) && !perdida) esperarla(E ? 20000 : 6000);
         if (e === 'conectado') { clearTimeout(muda); muda = setTimeout(() => { if (!E) { estado = 'muda'; perdida = true; pintar(); } }, 8000); }
         if (e === 'expulsado') {
@@ -567,9 +567,9 @@ function jugar() {
   }
   const escribiendo = () => ['codSala', 'resp'].includes(document.activeElement?.id);
   function vistaBuscando() {
-    const vieja = estado === 'muda', no = perdida && !vieja;
-    return `<div class="pag"><h1>${no ? `No encuentro la partida ${esc(M.codigo)}` : vieja ? 'La tele no contesta' : `Buscando la partida ${esc(M.codigo)}…`}</h1>
-     ${no ? '<p>¿Es ese el código que sale ahora en la tele? Si lo es, sigo buscando y entras en cuanto aparezca.</p>' : vieja ? '<p>Seguramente tiene abierta una versión anterior del juego. Recarga la página en la tele y entras sin hacer nada más.</p>' : ''}
+    const vieja = estado === 'muda', pega = Sala.ayuda(estado), no = perdida && !vieja;
+    return `<div class="pag"><h1>${pega ? pega.titulo : no ? `No encuentro la partida ${esc(M.codigo)}` : vieja ? 'La tele no contesta' : `Buscando la partida ${esc(M.codigo)}…`}</h1>
+     ${pega ? Sala.ayudaHtml(estado) : no ? '<p>¿Es ese el código que sale ahora en la tele? Si lo es, sigo buscando y entras en cuanto aparezca.</p>' : vieja ? '<p>Seguramente tiene abierta una versión anterior del juego. Recarga la página en la tele y entras sin hacer nada más.</p>' : ''}
      ${perdida ? otraPartida : ''}<button class="sec" data-a="dejar">Volver al inicio</button></div>`;
   }
   function ponerPapel(clave) {
