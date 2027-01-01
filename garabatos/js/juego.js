@@ -20,17 +20,27 @@
  *              r.estado = 'pasar' (aún no ha tocado «Empezar») | 'jugando'
  *   final      se enseña la cadena paso a paso: r.ver = 0 (la frase original), 1… (cada eslabón)
  *              y, al acabar, uno más: la cadena entera
+ *
+ * Teléfono por equipos: sala → equipos → comparar → equipos … → fin → sala. Todos los equipos salen de la
+ * misma palabra (Frases.PALABRAS) y cada uno hace su cadena, todas a la vez:
+ *   equipos    r.equipos = [cadena con eq], como la de arriba, pero se responde con palabras de la
+ *              lista y el último siempre adivina. Para que salga la cuenta, si en la cadena quedan
+ *              pares con un dibujo delante, al que le toca lo mira (estado 'mirar'), se esconde y lo
+ *              vuelve a dibujar de memoria (c.t = 'c').
+ *   comparar   la cadena de cada equipo, r.ver = 0, 1… y, al acabar, cómo van. Un punto por acertar.
+ * Los de un mismo móvil van siempre en el mismo equipo (j.eq): así no les toca a la vez.
  */
 const Juego = (() => {
   const F = typeof Frases !== 'undefined' ? Frases : require('./frases.js');
   const MAX_JUGADORES = 12, MIN_JUGADORES = 2, POR_MOVIL = 2;
-  const OPCIONES = { modo: ['clasico', 'telefono', 'libre'], dificultad: Object.keys(F.LISTAS), rondas: [1, 2, 3, 4, 5], tiempo: [30, 60, 90, 0] };
+  const OPCIONES = { modo: ['clasico', 'telefono', 'equipos', 'libre'], equipos: [2, 3, 4, 5, 6], dificultad: Object.keys(F.LISTAS), rondas: [1, 2, 3, 4, 5], tiempo: [30, 60, 90, 0] };
   /* En ms. entrada: para leer la frase antes de que corra el reloj. pasar: para pasarse el móvil.
      margen: lo que se espera a que llegue un dibujo tras acabar el tiempo. ida: lo que se espera a
      un móvil que se ha ido; al votar se espera menos (idaNotas), que un voto que falta no importa.
-     Teléfono roto: adivinar, para escribir la respuesta; ver*, lo que dura cada paso del final. */
-  const T = { entrada: 4000, pasar: 30000, notas: 45000, margen: 8000, ida: 60000, idaNotas: 10000, adivinar: 30000, verDibujo: 7000, verFrase: 4000 };
-  const minimo = P => (P.ajustes.modo === 'telefono' ? 3 : MIN_JUGADORES);
+     Teléfono roto: adivinar, para escribir la respuesta; mirar, el dibujo que hay que copiar de
+     memoria; ver*, lo que dura cada paso del final. */
+  const T = { entrada: 4000, pasar: 30000, notas: 45000, margen: 8000, ida: 60000, idaNotas: 10000, adivinar: 30000, mirar: 8000, verDibujo: 7000, verFrase: 4000, verEquipo: 5000, verEslabon: 2500 };
+  const minimo = P => (P.ajustes.modo === 'telefono' ? 3 : P.ajustes.modo === 'equipos' ? 2 * P.ajustes.equipos : MIN_JUGADORES);
 
   const entero = (n, azar) => Math.floor(azar() * n);
   function barajar(l, azar) {
@@ -39,7 +49,15 @@ const Juego = (() => {
     return r;
   }
 
-  const nueva = () => ({ v: 1, ajustes: { modo: 'clasico', dificultad: 'normal', rondas: 3, tiempo: 60 }, jugadores: [], master: null, usadas: [], fase: 'sala', ronda: null, puntos: {}, mejores: {}, id: 0 });
+  const nueva = () => ({ v: 1, ajustes: { modo: 'clasico', equipos: 2, dificultad: 'normal', rondas: 3, tiempo: 60 }, jugadores: [], master: null, usadas: [], fase: 'sala', ronda: null, puntos: {}, mejores: {}, id: 0 });
+
+  /* Una partida guardada por una versión anterior. */
+  function recuperar(P) {
+    P.ajustes = { ...nueva().ajustes, ...P.ajustes };
+    if (P.fase === 'cadena' && !P.ronda.t) P.ronda.t = tarea(P, P.ronda);
+    colocar(P);
+    return P;
+  }
 
   /* ---------- Quién juega ---------- */
   const de = (P, disp) => P.jugadores.filter(j => j.disp === disp);
@@ -77,15 +95,46 @@ const Juego = (() => {
       }
     }
     if (!P.master && de(P, disp).length) { P.master = disp; cambia = true; }
+    colocar(P);
     return cambia;
   }
+
+  /* ---------- Equipos ---------- */
+  const miembros = (P, eq) => P.jugadores.filter(j => j.eq === eq);
+  const numeros = P => Array.from({ length: P.ajustes.equipos }, (_, i) => i);
+  /* Quien no tiene equipo va al que menos gente tiene, con los de su móvil. */
+  function colocar(P) {
+    for (const { disp } of P.jugadores) {
+      const suyos = de(P, disp), ya = suyos.find(j => numeros(P).includes(j.eq))?.eq;
+      const eq = ya ?? numeros(P).reduce((a, b) => (miembros(P, b).length < miembros(P, a).length ? b : a));
+      suyos.forEach(j => { j.eq = eq; });
+    }
+  }
+  /* Equipos nuevos, al azar o por orden de llegada, lo más igualados que se pueda. */
+  function repartir(P, azar) {
+    if (P.fase !== 'sala') return false;
+    const disps = [...new Set(P.jugadores.map(j => j.disp))], l = azar ? barajar(disps, azar) : disps;
+    const antes = P.jugadores;
+    antes.forEach(j => { j.eq = null; });
+    P.jugadores = l.slice().sort((a, b) => de(P, b).length - de(P, a).length).flatMap(d => de(P, d));
+    colocar(P);
+    P.jugadores = antes;
+    return true;
+  }
+  function cambiarEquipo(P, disp, eq) {
+    if (P.fase !== 'sala' || !numeros(P).includes(eq) || !de(P, disp).length) return false;
+    de(P, disp).forEach(j => { j.eq = eq; });
+    return true;
+  }
+  /* Los equipos que no llegan a dos jugadores. */
+  const cortos = P => numeros(P).filter(eq => miembros(P, eq).length < 2);
   function quitar(P, disp, ahora) {
     if (!de(P, disp).length) return false;
-    const r = P.ronda;
+    const r = P.ronda, c = enCadena(P) && suCadena(P, disp);
     P.jugadores = P.jugadores.filter(j => j.disp !== disp);
     if (P.master === disp) P.master = P.jugadores[0]?.disp ?? null;
     if (r?.turnos) { delete r.turnos[disp]; avanzar(P, ahora, () => 0); }
-    else if (P.fase === 'cadena' && r.orden[r.i] && !jugador(P, r.orden[r.i])) otroTurno(P, ahora);
+    else if (c) otroTurno(P, c, ahora);
     return true;
   }
   /* Fuera todos y a la sala. Se quedan los ajustes y las frases que ya han salido. */
@@ -103,6 +152,7 @@ const Juego = (() => {
   function ajustar(P, k, v) {
     if (P.fase !== 'sala' || !Array.isArray(OPCIONES[k]) || !OPCIONES[k].includes(v)) return false;
     P.ajustes[k] = v;
+    if (k === 'equipos') repartir(P);
     return true;
   }
 
@@ -111,12 +161,18 @@ const Juego = (() => {
     if (P.fase !== 'sala') return false;
     if (P.ajustes.modo === 'libre') { if (!P.jugadores.length) return false; P.fase = 'libre'; return true; }
     if (P.jugadores.length < minimo(P)) return false;
+    if (P.ajustes.modo === 'equipos') {
+      colocar(P);
+      if (cortos(P).length) repartir(P); // alguno se ha ido al empezar
+      if (cortos(P).length) return false;
+    }
     P.puntos = {}; P.mejores = {}; P.partida = entero(1e9, azar); P.ronda = null;
     P.mesa = barajar(P.jugadores.map(j => j.id), azar); // el orden del Teléfono roto
     nuevaRonda(P, ahora, azar);
     return true;
   }
   function nuevaRonda(P, ahora, azar) {
+    if (P.ajustes.modo === 'equipos') { nuevosEquipos(P, F.sacar(F.PALABRAS, P.usadas, azar), ahora); return; }
     const frase = F.siguiente(P.ajustes.dificultad, P.usadas, azar);
     if (P.ajustes.modo === 'telefono') { nuevaCadena(P, frase, ahora); return; }
     const turnos = {};
@@ -135,9 +191,10 @@ const Juego = (() => {
 
   /* El segundo de un móvil compartido ya lo tiene en la mano. */
   function listo(P, disp, ahora) {
-    if (P.fase === 'cadena') {
-      if (P.ronda.estado !== 'pasar' || jugador(P, P.ronda.orden[P.ronda.i])?.disp !== disp) return false;
-      aJugar(P, ahora);
+    if (enCadena(P)) {
+      const c = suCadena(P, disp);
+      if (!c || c.estado === 'jugando') return false;
+      empiezaTurno(P, c, ahora);
       return true;
     }
     const t = P.fase === 'dibujar' && P.ronda.turnos[disp];
@@ -147,7 +204,7 @@ const Juego = (() => {
   }
   /* Llega un dibujo ({ med, pasos } ya limpio). Uno en blanco no entra en la galería. */
   function entregar(P, disp, id, dibujo, ahora, azar = Math.random) {
-    if (P.fase === 'cadena') return enlazar(P, disp, id, dibujo, ahora);
+    if (enCadena(P)) return enlazar(P, disp, id, dibujo, ahora);
     const t = P.fase === 'dibujar' && P.ronda.turnos[disp];
     if (!t || t.estado !== 'dibujando' || t.cola[t.i] !== id) return false;
     if (dibujo?.pasos.length) P.ronda.dibujos[id] = dibujo;
@@ -195,54 +252,89 @@ const Juego = (() => {
   }
 
   /* ---------- Teléfono roto ---------- */
-  function nuevaCadena(P, frase, ahora) {
-    // Cada ronda empieza el siguiente; quien ha llegado tarde se pone al final.
-    const n = (P.ronda?.n || 0) + 1, estan = P.jugadores.map(j => j.id);
+  /* Las cadenas en marcha: una (la ronda misma) o una por equipo. */
+  const enCadena = P => P.fase === 'cadena' || P.fase === 'equipos';
+  const cadenas = P => P.ronda.equipos || [P.ronda];
+  const toca = (P, c) => (c.hecha ? null : jugador(P, c.orden[c.i]));
+  /* La cadena en la que le toca a ese móvil. */
+  const suCadena = (P, disp) => (disp ? cadenas(P).find(c => toca(P, c)?.disp === disp) : null);
+  const ultimo = c => c.cadena[c.cadena.length - 1];
+  const nuevaDe = orden => ({ orden, i: -1, estado: 'pasar', fin: null, cadena: [], saltados: [] });
+
+  function ponerMesa(P) { // quien ha llegado tarde se pone al final
+    const estan = P.jugadores.map(j => j.id);
     P.mesa = P.mesa.filter(id => estan.includes(id)).concat(estan.filter(id => !P.mesa.includes(id)));
-    if (n > 1) P.mesa.push(P.mesa.shift());
-    P.ronda = { n, frase, orden: P.mesa.slice(), i: -1, estado: 'pasar', fin: null, cadena: [], saltados: [], ver: 0 };
-    P.fase = 'cadena';
-    otroTurno(P, ahora);
   }
-  /* Qué le toca hacer al siguiente: 'd', dibujar; 'f', adivinar la frase. */
-  const tarea = r => (r.cadena[r.cadena.length - 1]?.t === 'd' ? 'f' : 'd');
-  function otroTurno(P, ahora) {
+  function nuevaCadena(P, frase, ahora) {
+    const n = (P.ronda?.n || 0) + 1;
+    ponerMesa(P);
+    if (n > 1) P.mesa.push(P.mesa.shift()); // cada ronda empieza el siguiente
+    P.ronda = { n, frase, ver: 0, ...nuevaDe(P.mesa.slice()) };
+    P.fase = 'cadena';
+    otroTurno(P, P.ronda, ahora);
+  }
+  function nuevosEquipos(P, frase, ahora) {
+    const n = (P.ronda?.n || 0) + 1;
+    ponerMesa(P);
+    const equipos = numeros(P).filter(eq => miembros(P, eq).length > 1).map(eq => {
+      const l = P.mesa.filter(id => jugador(P, id).eq === eq), k = (n - 1) % l.length;
+      return { eq, ...nuevaDe(l.slice(k).concat(l.slice(0, k))) };
+    });
+    P.ronda = { n, frase, ver: 0, fin: null, equipos };
+    P.fase = 'equipos';
+    equipos.forEach(c => otroTurno(P, c, ahora));
+  }
+  /* Qué le toca hacer al siguiente: 'd', dibujar; 'f', adivinar; 'c', copiar de memoria; null, nada. */
+  function tarea(P, c) {
+    const dibujo = ultimo(c)?.t === 'd';
+    if (!P.ronda.equipos) return dibujo ? 'f' : 'd';
+    const quedan = c.orden.slice(c.i).filter(id => jugador(P, id)).length;
+    return dibujo ? (quedan % 2 ? 'f' : 'c') : quedan > 1 ? 'd' : null; // un dibujo que nadie va a ver, no
+  }
+  function otroTurno(P, c, ahora) {
+    do c.i++; while (c.i < c.orden.length && !jugador(P, c.orden[c.i]));
+    c.corta = false;
+    c.t = c.i < c.orden.length ? tarea(P, c) : null;
+    if (c.t) { c.estado = 'pasar'; c.fin = ahora + T.pasar; return; }
+    c.hecha = true; c.fin = null;
+    if (cadenas(P).some(x => !x.hecha)) return;
     const r = P.ronda;
-    do r.i++; while (r.i < r.orden.length && !jugador(P, r.orden[r.i]));
-    r.corta = false;
-    if (r.i < r.orden.length) { r.estado = 'pasar'; r.fin = ahora + T.pasar; return; }
-    P.fase = 'final';
+    P.fase = r.equipos ? 'comparar' : 'final';
+    if (r.equipos) r.equipos.forEach(x => { P.puntos[x.eq] = (P.puntos[x.eq] || 0) + (acierta(r, x) ? 1 : 0); });
     r.ver = -1;
     otroPaso(P, ahora);
   }
-  function aJugar(P, ahora) {
-    const r = P.ronda, ms = P.ajustes.tiempo && (tarea(r) === 'f' ? T.adivinar : P.ajustes.tiempo * 1000);
-    r.estado = 'jugando';
-    r.fin = ms ? ahora + ms * (jugador(P, r.orden[r.i])?.ayuda ? 2 : 1) : null;
+  /* Ha tocado «Empezar», o «Ya lo tengo» si estaba mirando un dibujo para copiarlo. */
+  function empiezaTurno(P, c, ahora) {
+    const doble = toca(P, c)?.ayuda ? 2 : 1, s = P.ajustes.tiempo;
+    if (c.t === 'c' && c.estado === 'pasar') { c.estado = 'mirar'; c.fin = s ? ahora + T.mirar * doble : null; return; }
+    c.estado = 'jugando';
+    c.fin = s ? ahora + (c.t === 'f' ? T.adivinar : s * 1000) * doble : null;
   }
-  function saltar(P, ahora) { P.ronda.saltados.push(P.ronda.orden[P.ronda.i]); otroTurno(P, ahora); }
+  function saltar(P, c, ahora) { c.saltados.push(c.orden[c.i]); otroTurno(P, c, ahora); }
   /* Llega un dibujo { med, pasos } o una respuesta { texto }. */
   function enlazar(P, disp, id, m, ahora) {
-    const r = P.ronda;
-    if (r.estado !== 'jugando' || r.orden[r.i] !== id || jugador(P, id)?.disp !== disp) return false;
-    const t = tarea(r), texto = t === 'f' ? limpiarTexto(m?.texto) : '';
-    if (t === 'f' && texto) r.cadena.push({ j: id, t, texto });
-    else if (t === 'd' && m?.pasos?.length) r.cadena.push({ j: id, t, med: m.med, pasos: m.pasos });
-    else { saltar(P, ahora); return true; }
-    otroTurno(P, ahora);
+    const c = suCadena(P, disp);
+    if (!c || c.estado !== 'jugando' || c.orden[c.i] !== id) return false;
+    const texto = c.t !== 'f' ? '' : P.ronda.equipos ? F.exacta(m?.texto || '') : limpiarTexto(m?.texto);
+    if (texto) c.cadena.push({ j: id, t: 'f', texto });
+    else if (c.t !== 'f' && m?.pasos?.length) c.cadena.push({ j: id, t: 'd', med: m.med, pasos: m.pasos, ...(c.t === 'c' ? { copia: true } : {}) });
+    else { saltar(P, c, ahora); return true; }
+    otroTurno(P, c, ahora);
     return true;
   }
   function otroPaso(P, ahora) {
     const r = P.ronda;
+    if (r.equipos) {
+      const c = r.equipos[++r.ver];
+      r.fin = c ? ahora + T.verEquipo + T.verEslabon * c.cadena.length : null;
+      return;
+    }
     r.ver = r.cadena.length ? r.ver + 1 : 1;
     r.fin = r.ver > r.cadena.length ? null : ahora + (r.cadena[r.ver - 1]?.t === 'd' ? T.verDibujo : T.verFrase);
   }
   /* ¿Ha llegado la frase como salió? Sin contar mayúsculas, tildes, signos ni el artículo. */
-  const pelada = s => clave(s).replace(/[^a-z0-9 ]/g, '').replace(/^(un|una|unos|unas|el|la|los|las) /, '').trim();
-  function entera(r) {
-    const u = r.cadena[r.cadena.length - 1];
-    return u?.t === 'f' && pelada(u.texto) === pelada(r.frase);
-  }
+  const acierta = (r, c) => ultimo(c)?.t === 'f' && F.pelada(ultimo(c).texto) === F.pelada(r.frase);
 
   /*
    * Lo que cambia solo con el paso del tiempo; se llama cada segundo. ido(disp): ms que lleva ese
@@ -263,19 +355,25 @@ const Juego = (() => {
     } else if (P.fase === 'notas') {
       const quedan = faltan(P).filter(id => ido(jugador(P, id).disp) <= T.idaNotas);
       if (!quedan.length || ahora > r.fin) { otroDibujo(P, ahora); cambia = true; }
-    } else if (P.fase === 'cadena') {
-      const fuera = ido(jugador(P, r.orden[r.i])?.disp), tarde = r.fin && ahora > r.fin + (r.estado === 'jugando' ? T.margen : 0);
-      if (fuera > T.ida || (r.corta && tarde)) { saltar(P, ahora); cambia = true; }
-      else if (!fuera && tarde) { if (r.estado === 'pasar') aJugar(P, ahora); else saltar(P, ahora); cambia = true; }
-    } else if (P.fase === 'final' && r.fin && ahora > r.fin) { otroPaso(P, ahora); cambia = true; }
+    } else if (enCadena(P)) {
+      for (const c of cadenas(P)) {
+        if (c.hecha) continue;
+        const fuera = ido(toca(P, c)?.disp), tarde = c.fin && ahora > c.fin + (c.estado === 'jugando' ? T.margen : 0);
+        if (fuera > T.ida || (c.corta && tarde)) { saltar(P, c, ahora); cambia = true; }
+        else if (!fuera && tarde) { if (c.estado === 'jugando') saltar(P, c, ahora); else empiezaTurno(P, c, ahora); cambia = true; }
+      }
+    } else if ((P.fase === 'final' || P.fase === 'comparar') && r.fin && ahora > r.fin) { otroPaso(P, ahora); cambia = true; }
     return cambia;
   }
-  /* El máster no espera más: se recogen los dibujos como estén, o se pasa de dibujo. */
-  function cerrar(P, ahora, azar = Math.random) {
+  /* El máster no espera más: se recogen los dibujos como estén, o se pasa de dibujo.
+     eq: en el Teléfono por equipos, el equipo al que no se espera. */
+  function cerrar(P, ahora, azar = Math.random, eq = null) {
     if (P.fase === 'notas') { otroDibujo(P, ahora); return true; }
-    if (P.fase === 'cadena') {
-      if (P.ronda.estado === 'pasar') saltar(P, ahora);
-      else { P.ronda.fin = ahora; P.ronda.corta = true; } // el móvil manda lo que tenga
+    if (enCadena(P)) {
+      const c = P.ronda.equipos ? P.ronda.equipos.find(x => x.eq === eq) : P.ronda;
+      if (!c || c.hecha) return false;
+      if (c.estado !== 'jugando') saltar(P, c, ahora);
+      else { c.fin = ahora; c.corta = true; } // el móvil manda lo que tenga
       return true;
     }
     if (P.fase !== 'dibujar') return false;
@@ -292,6 +390,12 @@ const Juego = (() => {
       if (P.ronda.n < P.ajustes.rondas && P.jugadores.length >= minimo(P)) { nuevaRonda(P, ahora, azar); return true; }
       return aLaSala(P);
     }
+    if (P.fase === 'comparar') {
+      if (P.ronda.ver < P.ronda.equipos.length) otroPaso(P, ahora);
+      else if (P.ronda.n < P.ajustes.rondas && cortos(P).length <= P.ajustes.equipos - 2) nuevaRonda(P, ahora, azar);
+      else P.fase = 'fin';
+      return true;
+    }
     if (P.fase !== 'resultado') return false;
     if (P.ronda.n < P.ajustes.rondas && P.jugadores.length >= MIN_JUGADORES) nuevaRonda(P, ahora, azar);
     else P.fase = 'fin';
@@ -306,9 +410,10 @@ const Juego = (() => {
   /* De más a menos puntos; los empatados comparten puesto. */
   function clasificacion(P) {
     const l = P.jugadores.filter(j => j.id in P.puntos).map(j => ({ j: j.id, puntos: Math.round(P.puntos[j.id] * 10) / 10 })).sort((a, b) => b.puntos - a.puntos);
-    l.forEach((x, i) => { x.puesto = i && l[i - 1].puntos === x.puntos ? l[i - 1].puesto : i + 1; });
-    return l;
+    return conPuesto(l);
   }
+  function conPuesto(l) { l.forEach((x, i) => { x.puesto = i && l[i - 1].puntos === x.puntos ? l[i - 1].puesto : i + 1; }); return l; }
+  const marcador = P => conPuesto(numeros(P).filter(eq => eq in P.puntos).map(eq => ({ eq, puntos: P.puntos[eq] })).sort((a, b) => b.puntos - a.puntos));
 
   /* ---------- Lo que ve cada uno ---------- */
   /*
@@ -319,25 +424,34 @@ const Juego = (() => {
     const r = P.ronda, quedan = fin => (fin ? Math.max(0, fin - ahora) : null);
     const v = {
       fase: P.fase, ajustes: P.ajustes, master: P.master, soyMaster: !!disp && P.master === disp,
-      jugadores: P.jugadores.map(({ id, nombre, ayuda, disp: d }) => ({ id, nombre, ayuda, disp: d })),
+      jugadores: P.jugadores.map(({ id, nombre, ayuda, disp: d, eq }) => ({ id, nombre, ayuda, disp: d, eq })),
       tuyos: disp ? de(P, disp).map(j => j.id) : [],
     };
+    if (P.fase === 'sala' && P.ajustes.modo === 'equipos') v.cortos = cortos(P);
     if (!r || P.fase === 'sala' || P.fase === 'libre') return v;
     const esta = id => !!jugador(P, id);
-    if (P.fase === 'cadena') {
+    if (enCadena(P)) {
       // Lo que se dibuja o se adivina solo lo sabe el móvil al que le toca, y cuando ya ha empezado.
-      const j = r.orden[r.i], mio = !!disp && jugador(P, j)?.disp === disp, t = tarea(r);
-      Object.assign(v, { clave: `${P.partida}-${r.n}`, n: r.n, juegan: r.orden.filter(esta), hechos: r.orden.slice(0, r.i).filter(id => esta(id) && !r.saltados.includes(id)), saltados: r.saltados, toca: { j, t, estado: r.estado }, quedan: r.estado === 'jugando' ? quedan(r.fin) : null });
-      if (mio) {
-        v.turno = { j, t, estado: r.estado === 'pasar' ? 'pasar' : t === 'd' ? 'dibujando' : 'adivinando', quedan: quedan(r.fin) };
-        if (v.turno.estado === 'dibujando') v.frase = r.cadena[r.cadena.length - 1]?.texto ?? r.frase;
+      const cuenta = c => ({ juegan: c.orden.filter(esta), hechos: c.orden.slice(0, c.i).filter(id => esta(id) && !c.saltados.includes(id)), saltados: c.saltados, toca: c.hecha ? null : { j: c.orden[c.i], t: c.t, estado: c.estado } });
+      Object.assign(v, { clave: `${P.partida}-${r.n}`, n: r.n }, r.equipos ? { equipos: r.equipos.map(c => ({ eq: c.eq, ...cuenta(c) })) } : { ...cuenta(r), quedan: r.estado === 'jugando' ? quedan(r.fin) : null });
+      const c = suCadena(P, disp);
+      if (c) {
+        v.turno = { j: c.orden[c.i], t: c.t, estado: c.estado === 'pasar' ? 'pasar' : c.estado === 'mirar' ? 'mirando' : c.t === 'f' ? 'adivinando' : 'dibujando', quedan: quedan(c.fin) };
+        if (c.estado === 'jugando' && c.t === 'd') v.frase = ultimo(c)?.texto ?? r.frase;
       }
       return v;
     }
+    if (P.fase === 'comparar') {
+      let g = 0;
+      const todos = r.equipos.map(c => ({ eq: c.eq, saltados: c.saltados.filter(esta), bien: acierta(r, c), cadena: c.cadena.map(({ j, t, texto, copia }) => (t === 'd' ? { j, t, copia, g: g++ } : { j, t, texto })) }));
+      const todo = r.ver >= todos.length;
+      return Object.assign(v, { clave: `${P.partida}-${r.n}`, n: r.n, frase: r.frase, ver: r.ver, todo, equipos: todos.slice(0, r.ver + 1) }, todo ? { tabla: marcador(P) } : {});
+    }
+    if (P.fase === 'fin' && P.ajustes.modo === 'equipos') return Object.assign(v, { clave: `${P.partida}-${r.n}`, tabla: marcador(P) });
     if (P.fase === 'final') {
       let g = 0;
       const cadena = r.cadena.map(({ j, t, texto }) => (t === 'd' ? { j, t, g: g++ } : { j, t, texto }));
-      return Object.assign(v, { clave: `${P.partida}-${r.n}`, n: r.n, frase: r.frase, ver: r.ver, todo: r.ver > cadena.length, cadena: cadena.slice(0, r.ver), entera: r.ver > cadena.length && entera(r), saltados: r.saltados.filter(esta) });
+      return Object.assign(v, { clave: `${P.partida}-${r.n}`, n: r.n, frase: r.frase, ver: r.ver, todo: r.ver > cadena.length, cadena: cadena.slice(0, r.ver), entera: r.ver > cadena.length && acierta(r, r), saltados: r.saltados.filter(esta) });
     }
     Object.assign(v, { clave: `${P.partida}-${r.n}`, n: r.n, frase: r.frase, juegan: juegan(P).filter(esta) });
     if (P.fase === 'dibujar') {
@@ -359,14 +473,18 @@ const Juego = (() => {
   /* Los dibujos que necesita el aparato `disp` para pintar la fase, sin autor: { clave, lista } o null. */
   function dibujos(P, disp = null) {
     const r = P.ronda;
-    if (P.fase === 'cadena') return r.estado === 'jugando' && tarea(r) === 'f' && disp && jugador(P, r.orden[r.i])?.disp === disp ? { clave: `${P.partida}-${r.n}-${r.i}`, lista: [r.cadena[r.cadena.length - 1]] } : null;
+    if (enCadena(P)) {
+      const c = suCadena(P, disp);
+      return c && (c.estado === 'mirar' || (c.estado === 'jugando' && c.t === 'f')) ? { clave: `${P.partida}-${r.n}-${c.eq ?? ''}-${c.i}`, lista: [ultimo(c)] } : null;
+    }
+    if (P.fase === 'comparar') return { clave: `${P.partida}-${r.n}-equipos`, lista: r.equipos.flatMap(c => c.cadena.filter(x => x.t === 'd')) };
     if (P.fase === 'final') return { clave: `${P.partida}-${r.n}-final`, lista: r.cadena.filter(x => x.t === 'd') };
     if (P.fase === 'notas' || P.fase === 'resultado') return { clave: `${P.partida}-${r.n}`, lista: r.galeria.map(id => r.dibujos[id]) };
-    if (P.fase === 'fin') { const m = P.mejores[clasificacion(P)[0]?.j]; return { clave: `${P.partida}-fin`, lista: m ? [m] : [] }; }
+    if (P.fase === 'fin' && P.ajustes.modo !== 'equipos') { const m = P.mejores[clasificacion(P)[0]?.j]; return { clave: `${P.partida}-fin`, lista: m ? [m] : [] }; }
     return null;
   }
 
-  return { OPCIONES, MAX_JUGADORES, T, minimo, nueva, limpiarNombre, limpiarTexto, unir, quitar, vaciar, hacerMaster, ayudar, ajustar, empezar, listo, entregar, faltan, puntuar, avanzar, cerrar, siguiente, aLaSala, clasificacion, vista, dibujos };
+  return { OPCIONES, MAX_JUGADORES, T, minimo, nueva, recuperar, limpiarNombre, limpiarTexto, unir, quitar, vaciar, repartir, cambiarEquipo, hacerMaster, ayudar, ajustar, empezar, listo, entregar, faltan, puntuar, avanzar, cerrar, siguiente, aLaSala, clasificacion, vista, dibujos };
 })();
 
 if (typeof module !== 'undefined') module.exports = Juego;

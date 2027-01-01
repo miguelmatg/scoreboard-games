@@ -250,3 +250,127 @@ test('vaciar: fuera todos en cualquier fase, y se puede volver a empezar con otr
     assert.ok(J.empezar(P, 0, azar));
   }
 });
+
+/* ---------- Teléfono por equipos ---------- */
+function equipos(n, tamanos, ajustes = {}) {
+  const P = J.nueva();
+  J.ajustar(P, 'modo', 'equipos'); J.ajustar(P, 'equipos', n);
+  Object.entries(ajustes).forEach(([k, v]) => J.ajustar(P, k, v));
+  tamanos.forEach((t, eq) => { for (let i = 0; i < t; i++) { J.unir(P, `${eq}${i}`, [{ nombre: `J${eq}${i}` }]); J.cambiarEquipo(P, `${eq}${i}`, eq); } });
+  return P;
+}
+const turnoDe = (P, k) => { const c = P.ronda.equipos[k]; return { c, id: c.orden[c.i], disp: P.jugadores.find(j => j.id === c.orden[c.i])?.disp }; };
+/* Hace el turno del equipo k; m puede ser lo que se entrega o una función del turno. */
+function pasa(P, k, palabra, ahora = 0) {
+  const { c, id, disp } = turnoDe(P, k), t = c.t;
+  J.listo(P, disp, ahora);
+  if (t === 'c') { assert.equal(J.vista(P, disp, ahora).turno.estado, 'mirando'); J.listo(P, disp, ahora); }
+  assert.ok(J.entregar(P, disp, id, t === 'f' ? { texto: palabra } : D, ahora));
+  return t;
+}
+
+test('palabras por equipos: la lista se filtra y solo vale lo que está en ella', () => {
+  assert.equal(new Set(F.PALABRAS.map(F.pelada)).size, F.PALABRAS.length);
+  assert.deepEqual(F.buscar('montan'), ['Montaña', 'Montaña rusa']);
+  assert.deepEqual(F.buscar('la jir'), ['Jirafa']);
+  assert.deepEqual(F.buscar('nieve'), ['Muñeco de nieve']);
+  assert.deepEqual([F.buscar(''), F.buscar('xyz')], [[], []]);
+  assert.deepEqual([F.exacta(' un AVION '), F.exacta('avio'), F.exacta('')], ['Avión', '', '']);
+});
+
+test('por equipos: todos la misma palabra, a la vez, y el último siempre adivina', () => {
+  for (const [n, pasos] of [[2, 'df'], [3, 'dcf'], [4, 'dfdf'], [5, 'dcfdf'], [6, 'dfdfdf']]) {
+    const P = equipos(2, [n, 2]);
+    assert.ok(J.empezar(P, 0, azar));
+    assert.equal(P.fase, 'equipos');
+    const w = P.ronda.frase, a = turnoDe(P, 0), b = turnoDe(P, 1);
+    for (const x of [a, b]) { J.listo(P, x.disp, 0); assert.equal(J.vista(P, x.disp, 0).frase, w); }
+    assert.ok(!JSON.stringify(J.vista(P, null, 0)).includes(`"${w}"`));
+    let hecho = '';
+    while (!P.ronda.equipos[0].hecha) hecho += pasa(P, 0, w);
+    assert.equal(hecho, pasos);
+    assert.equal(P.fase, 'equipos'); // falta el otro equipo
+    pasa(P, 1, w); pasa(P, 1, F.PALABRAS.find(x => x !== w));
+    assert.equal(P.fase, 'comparar');
+    while (!J.vista(P, null, 0).todo) { assert.equal(J.vista(P, null, 0).tabla, undefined); J.siguiente(P, 0); }
+    const v = J.vista(P, null, 0);
+    assert.deepEqual(v.equipos.map(e => e.bien), [true, false]);
+    assert.deepEqual(v.tabla, [{ eq: 0, puntos: 1, puesto: 1 }, { eq: 1, puntos: 0, puesto: 2 }]);
+    assert.equal(J.dibujos(P).lista.length, v.equipos.flatMap(e => e.cadena).filter(x => x.t === 'd').length);
+  }
+});
+
+test('por equipos: quien copia mira unos segundos y luego ya no ve el dibujo', () => {
+  const P = equipos(2, [3, 2]);
+  J.empezar(P, 0, azar);
+  pasa(P, 0);
+  const { id, disp } = turnoDe(P, 0);
+  assert.equal(J.dibujos(P, disp), null);
+  J.listo(P, disp, 1000);
+  assert.equal(J.dibujos(P, disp).lista.length, 1);
+  assert.equal(J.entregar(P, disp, id, D, 1000), false); // aún está mirando
+  J.avanzar(P, 1000 + J.T.mirar + 1, aqui);
+  const v = J.vista(P, disp, 1000 + J.T.mirar + 1);
+  assert.deepEqual([v.turno.estado, v.turno.quedan, v.frase, J.dibujos(P, disp)], ['dibujando', 60000, undefined, null]);
+});
+
+test('por equipos: si alguien falta, la cadena se rehace y una respuesta inventada no cuenta', () => {
+  const P = equipos(2, [4, 2]);
+  J.empezar(P, 0, azar);
+  const w = P.ronda.frase;
+  pasa(P, 0);
+  J.cerrar(P, 0, azar, 0); // se salta a quien iba a adivinar
+  assert.equal(turnoDe(P, 0).c.t, 'c');
+  pasa(P, 0);
+  assert.equal(pasa(P, 0, w), 'f');
+  pasa(P, 1);
+  J.quitar(P, turnoDe(P, 1).disp, 0); // el último del otro se va
+  assert.equal(P.fase, 'comparar');
+  while (!J.vista(P, null, 0).todo) J.siguiente(P, 0);
+  assert.deepEqual(J.vista(P, null, 0).equipos.map(e => [e.bien, e.cadena.length]), [[true, 3], [false, 1]]);
+  J.siguiente(P, 0); // ya no hay dos equipos de dos
+  assert.equal(P.fase, 'fin');
+  assert.equal(J.vista(P, null, 0).tabla[0].eq, 0);
+  J.siguiente(P, 0); J.aLaSala(P);
+  assert.equal(P.fase, 'sala');
+
+  const Q = equipos(2, [2, 2]);
+  J.empezar(Q, 0, azar);
+  pasa(Q, 0);
+  pasa(Q, 0, 'algo que no está');
+  assert.deepEqual([Q.ronda.equipos[0].hecha, Q.ronda.equipos[0].saltados.length], [true, 1]);
+});
+
+test('por equipos: reparto igualado, el móvil compartido va junto y cada ronda empieza otro', () => {
+  const P = J.nueva();
+  J.ajustar(P, 'modo', 'equipos');
+  J.unir(P, 'A', [{ nombre: 'Ana' }, { nombre: 'Leo' }]);
+  J.unir(P, 'B', [{ nombre: 'Eva' }]);
+  assert.equal(J.empezar(P, 0, azar), false); // tres para dos equipos
+  assert.deepEqual(J.vista(P, null, 0).cortos, [1]);
+  J.unir(P, 'C', [{ nombre: 'Pau' }]);
+  const eqs = () => P.jugadores.map(j => j.eq).join('');
+  assert.equal(eqs(), '0011');
+  J.cambiarEquipo(P, 'B', 0);
+  assert.equal(eqs(), '0001');
+  for (let i = 0; i < 20; i++) { J.repartir(P, Math.random); assert.ok(['0011', '1100'].includes(eqs()), eqs()); assert.deepEqual(P.jugadores.map(j => j.nombre), ['Ana', 'Leo', 'Eva', 'Pau']); }
+  J.ajustar(P, 'rondas', 2);
+  assert.ok(J.empezar(P, 0, azar));
+  assert.equal(J.cambiarEquipo(P, 'B', 0), false);
+  const empieza = P.ronda.equipos.map(c => c.orden[0]);
+  for (const k of [0, 1]) { pasa(P, k); pasa(P, k, P.ronda.frase); }
+  J.unir(P, 'D', [{ nombre: 'Noa' }]); // llega tarde: entra en la siguiente
+  while (P.fase === 'comparar') J.siguiente(P, 0, azar);
+  assert.equal(P.ronda.n, 2);
+  assert.ok(P.ronda.equipos.every((c, k) => c.orden[0] !== empieza[k]));
+  assert.equal(P.ronda.equipos.flatMap(c => c.orden).length, 5);
+});
+
+test('una partida guardada por la versión anterior sigue', () => {
+  const P = mesa({ modo: 'telefono' });
+  J.empezar(P, 0, azar);
+  delete P.ajustes.equipos; delete P.ronda.t; P.jugadores.forEach(j => delete j.eq);
+  J.recuperar(P);
+  jugarTurno(P, D);
+  assert.equal(J.vista(P, null, 0).toca.t, 'f');
+});
