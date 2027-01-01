@@ -57,3 +57,5 @@ a{text-underline-offset:.18em}
 @keyframes zoom{from{opacity:0;transform:scale(.4)}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 .sb-version{margin:14px 0 0;font-size:12px;line-height:1.4;color:var(--mute);text-align:center;font-variant-numeric:tabular-nums}
+/* Qué probar si un móvil no consigue entrar (Sala.ayudaHtml). */
+.sala-ayuda{margin:8px 0 16px;padding-left:1.4em;display:grid;gap:10px;font-size:17px;line-height:1.35;text-align:left}

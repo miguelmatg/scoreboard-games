@@ -476,6 +476,7 @@ const MOV = (() => {
       hola: () => ({ nombre: PF.nombre, cartones: PF.cartones }),
       alEstado: (e, motivo) => {
         estado = e; pintarConex();
+        if (!E) pintar();
         if (e !== 'expulsado') return;
         razon = motivo === 'todos' ? 'todos' : 'expulsado';
         // Que al recargar o al volver otro día no intente entrar solo.
@@ -546,7 +547,7 @@ function pintarConex() {
   let t = '';
   if (MODO === 'movil' && PF.nombre) {
     const s = MOV.estado();
-    t = s === 'conectando' ? 'Conectando con la pantalla…' : s === 'sin-anfitrion' ? 'No encuentro la pantalla. ¿Está abierta? Si ahora tiene otro código, escanéalo. Sigo intentándolo…' : s === 'fuera' ? 'Este móvil se ha abierto en otra pestaña' : '';
+    t = s === 'conectando' ? 'Conectando con la pantalla…' : s === 'sin-anfitrion' ? 'No encuentro la pantalla. ¿Está abierta? Si ahora tiene otro código, escanéalo. Sigo intentándolo…' : s === 'fuera' ? 'Este móvil se ha abierto en otra pestaña' : Sala.ayuda(s) && MOV.E() ? `${Sala.ayuda(s).titulo}. Sigo intentándolo…` : '';
   } else if (MODO === 'pantalla') {
     const s = PAN.estado();
     t = s === 'sin-servidor' ? 'Sin conexión a internet: los móviles no pueden unirse. Reintentando…' : s === 'error' ? 'Problema de conexión. Reintentando…' : '';
@@ -811,6 +812,8 @@ function vistaMovil() {
   if (MOV.razon() === 'expulsado') return `<section class="tarj"><h1 class="tit">Fuera de la partida</h1><p class="sub">El master te ha quitado de la partida.</p><button class="pri ancho" data-a="salir">Volver al inicio</button></section>`;
   if (!PF.nombre || V.editar) return perfilMovil();
   const E = MOV.E();
+  const pega = !E && Sala.ayuda(MOV.estado());
+  if (pega) return `<section class="tarj"><h1 class="tit">${pega.titulo}</h1>${Sala.ayudaHtml(MOV.estado())}<button class="sec ancho" data-a="salir">Volver al inicio</button></section>`;
   if (!E || !E.yo) return `<section class="tarj centro-t"><h1 class="tit">Hola, ${esc(PF.nombre)}</h1><p class="sub">Conectando con la pantalla del bingo (código ${esc(M.codigo)})…</p><div class="carga">${Gancho.html({ quedan: 40 })}</div></section>`;
   if (E.fase === 'sala') return `${E.soyMaster ? masterSala(E) : ''}<section class="tarj centro-t">
    <h1 class="tit">¡Estás dentro!</h1>

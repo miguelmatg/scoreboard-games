@@ -33,6 +33,7 @@ function red() {
       a.otro = b; b.otro = a;
       setTimeout(() => {
         const t = peers.get(destino);
+        if (r.sinPaso && t) { a.emit('error', { type: 'negotiation-failed' }); return; }
         if (!t || t.destroyed) { this.emit('error', { type: 'peer-unavailable' }); return; }
         a.open = b.open = true;
         this.conns.push(a); t.conns.push(b);
@@ -267,5 +268,22 @@ test('si se cae el servidor de presentarse, quien ya está dentro ni se entera',
   anf.aTodos('sigue');
   await espera(10);
   assert.deepEqual([holas, estados, recibidos], [1, ['conectando', 'conectado'], ['sigue']]);
+  inv.cerrar(); anf.cerrar();
+});
+
+test('si la red no deja pasar, se dice por qué, se sigue intentando y al permitirlo entra', async () => {
+  const r = red(), estados = [];
+  r.sinPaso = true;
+  const anf = Sala.anfitrion({ id: 'sala-P', transporte: r.transporte, tiempos: T });
+  await espera(10);
+  const inv = Sala.invitado({ destino: 'sala-P', id: 'm1', transporte: r.transporte, tiempos: T, alEstado: e => estados.push(e) });
+  await espera(150);
+  assert.ok(estados.filter(e => e === 'sin-paso').length >= 2, 'reintenta: ' + estados);
+  assert.ok(!estados.includes('sin-anfitrion'));
+  assert.ok(Sala.ayuda('sin-paso').pasos.length);
+  assert.equal(Sala.ayuda('conectado'), null);
+  r.sinPaso = false;
+  await espera(150);
+  assert.equal(estados[estados.length - 1], 'conectado');
   inv.cerrar(); anf.cerrar();
 });

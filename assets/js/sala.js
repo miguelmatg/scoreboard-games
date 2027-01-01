@@ -26,8 +26,9 @@ const Sala = (() => {
   const LETRAS = 'BCDFGHJKMNPQRSTVWXZ23456789', LARGO = 6;
   /* sinLatido: con la pantalla apagada o la pestaña en segundo plano, el navegador retrasa los
      temporizadores; 20 s dan margen antes de dar a alguien por ido. abrir: lo que se espera a
-     que se abra una conexión (en redes lentas, WebRTC puede tardar). */
-  const TIEMPOS = { latido: 3000, sinLatido: 20000, ocupada: 4000, abrir: 20000, maxEspera: 10000 };
+     que se abra una conexión (en redes lentas, WebRTC puede tardar). avisar: a partir de ahí ya se
+     cuenta qué probar, aunque se siga esperando. */
+  const TIEMPOS = { latido: 3000, sinLatido: 20000, ocupada: 4000, avisar: 10000, abrir: 20000, maxEspera: 10000 };
 
   function nuevoCodigo() {
     const n = new Uint32Array(LARGO);
@@ -50,6 +51,7 @@ const Sala = (() => {
   const peerjs = id => { const o = { debug: 0, ...globalThis.SALA_PEER }; return id ? new Peer(id, o) : new Peer(o); };
   const mandar = (conn, m) => { if (conn && conn.open) try { conn.send(m); } catch (e) { /* se cerró */ } };
   const nada = () => {};
+  const SIN_SERVIDOR = ['network', 'server-error', 'socket-error', 'socket-closed'];
 
   /* Si se corta con el servidor de presentarse, vuelve a él con esperas cada vez más largas: sin
      ellas se intenta decenas de veces por segundo. Las conversaciones ya abiertas no pasan por él
@@ -64,6 +66,38 @@ const Sala = (() => {
         if (!parado() && !peer.destroyed && peer.disconnected) try { peer.reconnect(); } catch (e) { /* ya está en ello */ }
       }, Math.min(T.maxEspera, 500 * 2 ** n++));
     });
+  }
+
+  /*
+   * Por qué no se entra y qué puede hacer la persona: { titulo, pasos } o null.
+   *   'sin-paso'      la sala existe, pero este móvil y ella no consiguen hablarse. Van directos por la
+   *                   wifi, así que suele ser un permiso o una red que separa a los aparatos.
+   *   'sin-servidor'  ni siquiera se llega al servidor que los presenta.
+   * Desde Android 17 un navegador no ve la red local sin el permiso «Dispositivos cercanos», y ni lo
+   * pide ni avisa: https://developer.android.com/privacy-and-security/local-network-permission
+   */
+  const nav = globalThis.navigator;
+  let android = /Android/.test(nav?.userAgent || '') ? 1 : 0; // 1: no se sabe cuál
+  // Chrome dice «Android 10» en todos los móviles; la versión de verdad hay que pedírsela.
+  if (android) nav.userAgentData?.getHighEntropyValues?.(['platformVersion']).then(v => { android = parseInt(v.platformVersion, 10) || 1; }).catch(nada);
+  const iOS = /iPhone|iPad/.test(nav?.userAgent || ''), safari = iOS && !/CriOS|FxiOS|EdgiOS|GSA/.test(nav.userAgent);
+  function ayuda(estado) {
+    if (estado === 'sin-servidor') return { titulo: 'No llego a internet', pasos: ['Comprueba que el móvil tiene conexión.', 'Si usas VPN o un bloqueador de anuncios, apágalo un momento.'] };
+    if (estado !== 'sin-paso') return null;
+    return {
+      titulo: 'No puedo conectar con la partida',
+      pasos: [
+        ...(android === 1 || android >= 17 ? ['En los ajustes de Android, entra en Aplicaciones, Chrome (o tu navegador), Permisos, Dispositivos cercanos y elige Permitir. Luego cierra el navegador del todo y vuelve a entrar.'] : []),
+        ...(iOS && !safari ? ['En los ajustes del iPhone, entra en Privacidad y seguridad, Red local y activa tu navegador. O abre el juego con Safari.'] : []),
+        'Pon el móvil en la misma wifi que la partida, sin VPN y que no sea la de invitados.',
+        'Si sigue igual, prueba con otro navegador.',
+      ],
+    };
+  }
+  /* Lo mismo como HTML, para ponerlo en la página (solo lleva textos de aquí). */
+  function ayudaHtml(estado) {
+    const a = ayuda(estado);
+    return a ? `<p>Sigo intentándolo. Mientras, prueba esto:</p><ol class="sala-ayuda">${a.pasos.map(p => `<li>${p}</li>`).join('')}</ol>` : '';
   }
 
   /* Abre un Peer con id fijo y lo reintenta si ese id aún está ocupado (la misma página recién
@@ -253,41 +287,44 @@ const Sala = (() => {
 
   /*
    * Invitado: se conecta a la sala `destino` y se presenta con { id, ...hola() }.
-   * alEstado: 'conectando' | 'conectado' | 'sin-anfitrion' | 'fuera' | 'expulsado' (con el motivo:
+   * alEstado: 'conectando' | 'conectado' | 'sin-anfitrion' (no hay sala con ese código) |
+   * 'sin-paso' | 'sin-servidor' (ver ayuda()) | 'fuera' | 'expulsado' (con el motivo:
    * 'todos' si se ha vaciado la sala)
    */
   function invitado({ destino, id, hola = () => ({}), transporte = peerjs, tiempos, alMensaje = nada, alEstado = nada }) {
     const T = { ...TIEMPOS, ...tiempos };
-    let peer = null, intentos = 0, espera = null, plazo = null, parado = false; // plazo: el del intento en marcha
+    let peer = null, intentos = 0, espera = null, plazo = null, aviso = null, parado = false; // plazo y aviso: los del intento en marcha
     const e = enlace({ id, hola, alMensaje, alEstado, T, alCaer: () => reintentar('conectando') });
     function crearPeer() {
       peer = transporte(null);
       peer.on('open', conectar);
       seguirEnServidor(peer, T, () => parado);
       // Si ya se habla con el anfitrión, un fallo del servidor no es motivo para volver a entrar.
-      peer.on('error', x => { if (!e.conectado()) reintentar(x?.type === 'peer-unavailable' ? 'sin-anfitrion' : 'conectando'); });
+      peer.on('error', x => { if (!e.conectado()) reintentar(x?.type === 'peer-unavailable' ? 'sin-anfitrion' : SIN_SERVIDOR.includes(x?.type) ? 'sin-servidor' : 'conectando'); });
     }
     function conectar() {
       if (parado || e.fuera() || e.conectado()) return; // 'open' también salta al volver al servidor
-      clearTimeout(espera); clearTimeout(plazo);
+      clearTimeout(espera); clearTimeout(plazo); clearTimeout(aviso);
       if (!peer || peer.destroyed) { crearPeer(); return; }
       if (!peer.open) { espera = setTimeout(conectar, 1000); return; }
       const c = peer.connect(destino, { reliable: true });
-      const este = plazo = setTimeout(() => { if (!c.open) { try { c.close(); } catch (x) { /* nada */ } reintentar('sin-anfitrion'); } }, T.abrir);
-      c.on('open', () => { clearTimeout(este); intentos = 0; e.escuchar(c); e.usar(c); });
-      c.on('error', () => clearTimeout(este));
+      aviso = setTimeout(() => { if (!c.open && !e.conectado()) alEstado('sin-paso'); }, T.avisar);
+      const este = plazo = setTimeout(() => { if (!c.open) { try { c.close(); } catch (x) { /* nada */ } reintentar('sin-paso'); } }, T.abrir);
+      c.on('open', () => { clearTimeout(este); clearTimeout(aviso); intentos = 0; e.escuchar(c); e.usar(c); });
+      // La red no deja pasar: PeerJS lo dice aquí y no avisa de nada más, así que hay que reintentarlo.
+      c.on('error', () => { if (este === plazo && !c.open && !e.conectado()) reintentar('sin-paso'); });
     }
     function reintentar(estado) {
       if (parado || e.fuera()) return;
       alEstado(estado);
-      clearTimeout(espera); clearTimeout(plazo);
+      clearTimeout(espera); clearTimeout(plazo); clearTimeout(aviso);
       espera = setTimeout(conectar, Math.min(T.maxEspera, 500 * 2 ** intentos++));
     }
     alEstado('conectando');
     crearPeer();
     return {
       enviar: e.enviar, conectado: e.conectado, presentarse: e.presentarse,
-      cerrar() { parado = true; clearTimeout(espera); clearTimeout(plazo); e.parar(); try { peer?.destroy(); } catch (x) { /* nada */ } },
+      cerrar() { parado = true; clearTimeout(espera); clearTimeout(plazo); clearTimeout(aviso); e.parar(); try { peer?.destroy(); } catch (x) { /* nada */ } },
     };
   }
 
@@ -309,7 +346,7 @@ const Sala = (() => {
     return { enviar: e.enviar, conectado: e.conectado, cerrar() { e.parar(); sala.cerrar(); } };
   }
 
-  return { LETRAS, LARGO, TIEMPOS, nuevoCodigo, limpiarCodigo, codigoDeUrl, anfitrion, invitado, pantalla };
+  return { ayuda, ayudaHtml, LETRAS, LARGO, TIEMPOS, nuevoCodigo, limpiarCodigo, codigoDeUrl, anfitrion, invitado, pantalla };
 })();
 
 if (typeof module !== 'undefined') module.exports = Sala;

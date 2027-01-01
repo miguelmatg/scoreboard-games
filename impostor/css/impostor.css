@@ -239,7 +239,7 @@ main{color:var(--sobre)}
 .faltan .fila-n{font-size:17px;flex:1;min-width:0}
 .faltan .disp{margin-left:0}
 .conex{position:sticky;top:calc(56px + env(safe-area-inset-top));z-index:4;background:var(--sello);color:#fff;border-block:3px solid var(--borde);font-weight:800;text-align:center;padding:8px 16px;font-size:15px}
-.conex-t.sin-anfitrion,.conex-t.expulsado,.conex-t.fuera{color:var(--bad)}
+.conex-t.sin-anfitrion,.conex-t.sin-paso,.conex-t.sin-servidor,.conex-t.expulsado,.conex-t.fuera{color:var(--bad)}
 
 /* Pantalla de ayuda: la partida en grande para que la vea toda la mesa */
 .es-ayuda main.wrap,.es-ayuda .cab .wrap{max-width:min(1500px,96vw)}
