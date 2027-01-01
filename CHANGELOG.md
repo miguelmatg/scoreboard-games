@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.32.0](https://github.com/miguelmatg/scoreboard-games/compare/scoreboard-games-v1.31.0...scoreboard-games-v1.32.0) (2027-01-01)
+
+
+### Novedades
+
+* encender la conexión de reserva con la dirección guardada en un secreto ([288080f](https://github.com/miguelmatg/scoreboard-games/commit/288080f568cb6036ab86838387127e83dceccfc1))
+* la dirección de la conexión de reserva se pone al publicar, desde un secreto de GitHub ([07bc3cd](https://github.com/miguelmatg/scoreboard-games/commit/07bc3cd24081b2c6d7183f07b662c26a6e408e7e))
+
 ## [1.31.0](https://github.com/miguelmatg/scoreboard-games/compare/scoreboard-games-v1.30.0...scoreboard-games-v1.31.0) (2027-01-01)
 
 
