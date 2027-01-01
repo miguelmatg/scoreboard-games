@@ -11,8 +11,9 @@
  *   Reserva.escuchar(id, alConexion)        el anfitrión abre su sala: { abrir(), cerrar() }
  */
 const Reserva = (() => {
-  /* Dirección del repetidor ('wss://salas.<cuenta>.workers.dev'). No es un secreto: lo protegen sus topes.
-     Para probar se puede definir antes globalThis.SALA_RESERVA. */
+  /* Dirección del repetidor. Aquí va vacía a propósito: la pone scripts/preparar-web.mjs al publicar, desde
+     el secreto SALA_RESERVA de GitHub, para que no esté en el repositorio. Quien abra la web puede verla,
+     porque el móvil la necesita; lo que protege al repetidor son sus topes. Para probar se puede definir antes globalThis.SALA_RESERVA. */
   const DIRECCION = '';
   const base = () => globalThis.SALA_RESERVA ?? DIRECCION;
   const T = { abrir: 15000, pulso: 25000, minEspera: 1000, maxEspera: 60000 };
