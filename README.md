@@ -1,6 +1,6 @@
 # scoreboard-games
 
-Marcadores para juegos de mesa y de cartas, pensados para usarlos en el móvil durante la partida. Cada juego vive en su propia carpeta en la raíz (`/pili-pili/`, …) y la home (`/`) los lista todos. No hay dependencias ni paso de compilación: son páginas estáticas que guardan la partida en el propio navegador (`localStorage`) para recuperarla si se cierra la ventana.
+Marcadores para juegos de mesa y de cartas, pensados para usarlos en el móvil durante la partida. Cada juego vive en su propia carpeta en la raíz (`/pili-pili/`, …) y la home (`/`) los lista todos. La web no usa dependencias y el código se abre tal cual, sin compilar (solo al publicar se traduce para navegadores antiguos): son páginas estáticas que guardan la partida en el propio navegador (`localStorage`) para recuperarla si se cierra la ventana.
 
 ## Juegos
 
@@ -117,11 +117,21 @@ La home tiene un botón «Pantalla completa» y cada juego lo lleva en su menú.
 - **iPhone:** Safari no permite pantalla completa para páginas, solo para vídeos, así que allí solo sale el botón de la pantalla de inicio, con los pasos. Esa app guarda sus partidas aparte de Safari.
 - La app de la pantalla de inicio no usa service worker, así que sigue cargando siempre la última versión (ver «Versión visible y sin caché»).
 
+## Navegadores antiguos (teles)
+
+El navegador de una tele no se actualiza como el de un móvil: las Samsung de 2021 llevan un Chrome 76 y las LG de 2021, un 79. Al publicar, `scripts/preparar-web.mjs` traduce los scripts (esbuild) y los estilos (lightningcss) para Chrome 63 y posteriores. El código del repositorio no cambia y se puede abrir tal cual, pero en un navegador antiguo hay que probar lo publicado: `npm ci && node scripts/preparar-web.mjs _site`.
+
+Lo que no se traduce y hay que cuidar al escribir:
+
+- **Funciones que faltan** (`Array.prototype.at`, `structuredClone`, `Object.hasOwn`…) y **selectores dentro de JS** (`:is()`, `:not()` con una lista): mejor no usarlos.
+- **`color-mix()` con variables:** pon una alternativa en `@supports not (color:color-mix(in srgb,red,red))`.
+- **`gap` en flex** (Chrome 84) y **`aspect-ratio`** (88): se ve más apretado, pero funciona.
+
 ## Usarlo
 
 - **En línea:** se publica en GitHub Pages en cada push a `main`: `https://miguelmatg.github.io/scoreboard-games/`.
 - **En local:** abre `index.html` en el navegador.
-- **Tests:** `npm test` (solo hace falta Node 18 o superior; no hay dependencias que instalar).
+- **Tests:** `npm test` (hace falta Node 20 o superior). Con `npm ci` antes, prueban también la traducción para navegadores antiguos.
 
 ## Añadir un juego
 
