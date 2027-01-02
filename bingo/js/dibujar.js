@@ -49,9 +49,10 @@ const Dibujar = (() => {
    *   ult       última bola (si está señalada, además salta)
    *   fila      índice de fila ganadora a resaltar
    *   tocar     las casillas son botones (data-n)
+   *   veto      fila => true si no se puede cantar hasta la siguiente bola (en el bingo, fila es null)
    *   elegir    'linea' | 'bingo': encima, botones para decir qué fila (o qué cartón) se canta
    */
-  function carton(c, { vista = 'numeros', marcadas = new Set(), senal = null, ult = null, fila = -1, tocar = false, cabecera = '', elegir = null } = {}) {
+  function carton(c, { vista = 'numeros', marcadas = new Set(), senal = null, ult = null, fila = -1, tocar = false, cabecera = '', elegir = null, veto = () => false } = {}) {
     const dib = vista === 'dibujos';
     const filas = c.filas.map((f, i) => f.map(n => {
       if (n == null) return `<span class="cas hueco"></span>`;
@@ -64,8 +65,8 @@ const Dibujar = (() => {
     }).join('')).join('');
     const llena = f => f.every(n => n == null || marcadas.has(n));
     const capa = elegir === 'linea'
-      ? `<div class="elige">${c.filas.map((f, i) => `<button type="button" class="elige-b${llena(f) ? ' llena' : ''}" data-a="cantarEn:linea" data-c="${c.id}" data-f="${i}" aria-label="Cantar la línea ${i + 1} del cartón ${c.id}"><span>Línea ${i + 1}</span></button>`).join('')}</div>`
-      : elegir === 'bingo' ? `<div class="elige uno"><button type="button" class="elige-b${c.filas.every(llena) ? ' llena' : ''}" data-a="cantarEn:bingo" data-c="${c.id}" aria-label="Cantar bingo con el cartón ${c.id}"><span>Bingo con este</span></button></div>` : '';
+      ? `<div class="elige">${c.filas.map((f, i) => `<button type="button" class="elige-b${llena(f) ? ' llena' : ''}" data-a="cantarEn:linea" data-c="${c.id}" data-f="${i}"${veto(i) ? ' disabled' : ''} aria-label="Cantar la línea ${i + 1} del cartón ${c.id}"><span>${veto(i) ? 'Espera otra bola' : `Línea ${i + 1}`}</span></button>`).join('')}</div>`
+      : elegir === 'bingo' ? `<div class="elige uno"><button type="button" class="elige-b${c.filas.every(llena) ? ' llena' : ''}" data-a="cantarEn:bingo" data-c="${c.id}"${veto(null) ? ' disabled' : ''} aria-label="Cantar bingo con el cartón ${c.id}"><span>${veto(null) ? 'Espera otra bola' : 'Bingo con este'}</span></button></div>` : '';
     return `<div class="carton${dib ? ' dibujos' : ''}${elegir ? ' eligiendo' : ''}"><div class="carton-c"><span>Bingo</span><span>${cabecera || `Nº ${c.id}`}</span></div><div class="carton-g">${filas}${capa}</div></div>`;
   }
 

@@ -232,6 +232,11 @@ const BingoRules = (() => {
   const cerrarLinea = P => (P.lineas.length ? { ...copia(P), lineaCerrada: true } : P);
   const lineaAbierta = P => P.fase === 'juego' && P.ajustes.linea && !lineaCantada(P) && !P.bingos.length;
 
+  /* Lo que se ha cantado en falso no se puede volver a cantar hasta que salga otra bola: esa fila de
+     ese cartón o, en el bingo, ese cartón. Se apunta en `P.vetos`: [{ disp, tipo, carton, fila, bola }]. */
+  const vetosDe = (P, disp) => (P.vetos || []).filter(v => v.disp === disp && v.bola === P.sacadas.length);
+  const vetado = (P, disp, tipo, { carton = null, fila = null } = {}) => vetosDe(P, disp).some(v => v.tipo === tipo
+    && (v.carton == null || v.carton === carton) && (v.fila == null || v.fila === fila));
   /* Competitivo: lo que pierde quien canta sin tenerlo. Con la ayuda (los peques), nada; y tampoco
      quien sí tenía una línea pero ha señalado otra fila. */
   function castigo(P, j, tipo) {
@@ -242,7 +247,8 @@ const BingoRules = (() => {
   /*
    * Alguien canta línea o bingo. Devuelve { P, ok, carton, motivo }:
    *   ok       true si es buena (ya queda apuntada)
-   *   motivo   si no vale: 'no-toca' (no se juega o ya se cantó), 'no-tiene' (le falta algo)
+   *   motivo   si no vale: 'no-toca' (no se juega o ya se cantó), 'no-tiene' (le falta algo; queda
+   *            vetado en P hasta la siguiente bola), 'espera' (ya lo ha cantado en falso con esta bola)
    *   resta    en el competitivo, los puntos que pierde por cantar en falso (ya apuntados en P)
    * Quien canta dice qué cartón (y, en la línea, qué fila): solo se comprueba eso. Sin decirlo, vale
    * con cualquiera de sus cartones. Si dos lo cantan con la misma bola, ganan los dos.
@@ -255,15 +261,16 @@ const BingoRules = (() => {
     if (tipo === 'linea' && !lineaAbierta(P)) return { P, ok: false, motivo: 'no-toca' };
     if (tipo === 'bingo' && P.bingos.length && P.bingos[0].bola < n) return { P, ok: false, motivo: 'no-toca' };
     if (lista.some(x => x.disp === disp)) return { P, ok: true, carton: lista.find(x => x.disp === disp).carton, repetido: true };
+    if (vetado(P, disp, tipo, { carton, fila })) return { P, ok: false, motivo: 'espera' };
     const s = new Set(P.sacadas);
     const prueba = tipo === 'bingo' ? (c => tieneBingo(c, P.sacadas))
       : fila != null ? (c => (c.filas[fila] || []).filter(x => x != null).every(x => s.has(x)) && fila >= 0 && fila < 3)
         : (c => tieneLinea(c, P.sacadas));
     const c = j.cartones.filter(c => carton == null || c.id === carton).find(prueba);
     if (!c) {
-      const resta = castigo(P, j, tipo);
-      if (!resta) return { P, ok: false, motivo: 'no-tiene' };
-      const P2 = copia(P);
+      const resta = castigo(P, j, tipo), P2 = copia(P);
+      P2.vetos = [...(P2.vetos || []).filter(v => v.bola === n), { disp, tipo, carton, fila: tipo === 'linea' ? fila : null, bola: n }];
+      if (!resta) return { P: P2, ok: false, motivo: 'no-tiene' };
       P2.falsos = { ...P2.falsos, [disp]: (P2.falsos?.[disp] || 0) + resta };
       return { P: P2, ok: false, motivo: 'no-tiene', resta };
     }
@@ -389,7 +396,7 @@ const BingoRules = (() => {
       bingos: P.bingos.map(x => ({ ...x, nombre: P.jugadores[x.disp]?.nombre ?? '?' })),
       jugadores: Object.values(P.jugadores).map(x => x.nombre),
       master: P.jugadores[P.master]?.nombre ?? null, soyMaster: esMaster(P, disp),
-      yo: j ? { nombre: j.nombre, pide: P.fase === 'sala' ? cartonesDe(P, j) : j.pide, ayuda: !!j.ayuda, cartones: j.cartones } : null,
+      yo: j ? { nombre: j.nombre, pide: P.fase === 'sala' ? cartonesDe(P, j) : j.pide, ayuda: !!j.ayuda, cartones: j.cartones, vetos: vetosDe(P, disp).map(({ tipo, carton, fila }) => ({ tipo, carton, fila })) } : null,
       torneo,
       bote: bote(P), premio: { linea: premio(P, 'linea'), bingo: premio(P, 'bingo') },
       // El master ve a todos para poder repartir cartones y ayudas.
@@ -401,7 +408,7 @@ const BingoRules = (() => {
     MODOS, TIPOS, RONDAS, PUNTOS, MAX_CARTONES, RITMOS, NUMEROS, ICONOS_APUESTA, REPARTOS, limpiarApuesta, bote, premio, ajustarJugador, entero, barajar, columna,
     nuevoCarton, casillas, lineas, tieneLinea, tieneBingo, faltan,
     nueva, unir, quitar, hacerMaster, esMaster, empezar, otra, ajustar, conDibujos, sacar, actual, cantar, revisar, puede, cerrarLinea,
-    lineaAbierta, lineaCantada, paraMovil, limpiarNombre, otroBingo, cerrarBingo,
+    lineaAbierta, lineaCantada, vetado, paraMovil, limpiarNombre, otroBingo, cerrarBingo,
     competitivo, cartonesDe, quedanRondas, siguienteRonda, valorBola, puntosRonda, clasificacion, marcarVisto, torneoAcabado, campeones, premioFinal,
   };
 })();
