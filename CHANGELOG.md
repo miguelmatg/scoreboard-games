@@ -1,5 +1,23 @@
 # Changelog
 
+## [1.34.0](https://github.com/miguelmatg/scoreboard-games/compare/scoreboard-games-v1.33.0...scoreboard-games-v1.34.0) (2027-01-02)
+
+
+### Novedades
+
+* **impostor:** la tele enseña una cosa cada vez, en grande y sin que nada se salga ([27abcfe](https://github.com/miguelmatg/scoreboard-games/commit/27abcfe267b50a23d3c27369fcfa0779c15e005b))
+* **impostor:** modo competitivo con puntos y clasificación en la tele ([2cd365b](https://github.com/miguelmatg/scoreboard-games/commit/2cd365b209769c9fa9372bf0e26c6a6b169083f2))
+
+
+### Arreglos
+
+* en el Bingo solo se puede cantar cuando toca, y no se repite un canto en falso hasta la siguiente bola ([82b75a4](https://github.com/miguelmatg/scoreboard-games/commit/82b75a454198c1decd4d3d0f52d665ee083bbc17))
+* **impostor:** la clasificación cabe también con nombres muy largos ([ab375cd](https://github.com/miguelmatg/scoreboard-games/commit/ab375cd06977f75a371940f1fe433e744b06bb25))
+* **impostor:** los mensajes ya no crecen con cada ronda y la música no suena en dos sitios ([b664432](https://github.com/miguelmatg/scoreboard-games/commit/b6644321eabe4c720267cb68fd913af911b05283))
+* **impostor:** los títulos de la clasificación no se pisan ([1407c4f](https://github.com/miguelmatg/scoreboard-games/commit/1407c4f157a1c5369b5d15dad62b59afc165a412))
+* la música ya no se entrecorta tras horas de juego ([ba44b66](https://github.com/miguelmatg/scoreboard-games/commit/ba44b66c21b6ee2b8c7bfa5e365089ba1bc9c8cf))
+* **sala:** no se acumulan conexiones a medias de un móvil que no consigue entrar ([eed658a](https://github.com/miguelmatg/scoreboard-games/commit/eed658a82f621c58e635c1926830b3c7aad8b093))
+
 ## [1.33.0](https://github.com/miguelmatg/scoreboard-games/compare/scoreboard-games-v1.32.1...scoreboard-games-v1.33.0) (2027-01-02)
 
 
