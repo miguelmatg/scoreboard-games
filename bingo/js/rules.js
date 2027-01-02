@@ -36,13 +36,16 @@
  *   { ronda (1…), rondas: [{ [disp]: puntos de esa ronda, ver puntosRonda }], visto: la pantalla ya
  *     ha enseñado el recuento de la última }
  * Con apuesta, en el competitivo el bote entero es para quien gana al final.
+ * Cantar en falso resta (PUNTOS.falso) cada vez, salvo a quien juega con la ayuda. Se apunta en
+ * `P.falsos` ({ [disp]: puntos que pierde en la ronda }); nadie baja de 0 en una ronda.
  * `bola` en lineas y bingos es cuántas bolas habían salido: si dos cantan con la misma, ganan los dos.
  */
 const BingoRules = (() => {
   const MODOS = ['numeros', 'dibujos'];
   const TIPOS = ['clasico', 'competitivo'];
   const RONDAS = [3, 5, 10];
-  const PUNTOS = { linea: 500, bingo: 1500, casi: [500, 250] }; // casi: faltándole 1, faltándole 2
+  /* casi: faltándole 1, faltándole 2. falso: lo que se resta por cantar línea o bingo sin tenerlo. */
+  const PUNTOS = { linea: 500, bingo: 1500, casi: [500, 250], falso: { linea: 100, bingo: 300 } };
   const MAX_CARTONES = 3;
   const RITMOS = [4, 6, 8, 11, 15]; // segundos que tarda el gancho en sacar y abrir cada bola
 
@@ -229,10 +232,18 @@ const BingoRules = (() => {
   const cerrarLinea = P => (P.lineas.length ? { ...copia(P), lineaCerrada: true } : P);
   const lineaAbierta = P => P.fase === 'juego' && P.ajustes.linea && !lineaCantada(P) && !P.bingos.length;
 
+  /* Competitivo: lo que pierde quien canta sin tenerlo. Con la ayuda (los peques), nada; y tampoco
+     quien sí tenía una línea pero ha señalado otra fila. */
+  function castigo(P, j, tipo) {
+    if (!competitivo(P) || j.ayuda || (tipo === 'linea' && j.cartones.some(c => tieneLinea(c, P.sacadas)))) return 0;
+    return PUNTOS.falso[tipo];
+  }
+
   /*
    * Alguien canta línea o bingo. Devuelve { P, ok, carton, motivo }:
    *   ok       true si es buena (ya queda apuntada)
    *   motivo   si no vale: 'no-toca' (no se juega o ya se cantó), 'no-tiene' (le falta algo)
+   *   resta    en el competitivo, los puntos que pierde por cantar en falso (ya apuntados en P)
    * Quien canta dice qué cartón (y, en la línea, qué fila): solo se comprueba eso. Sin decirlo, vale
    * con cualquiera de sus cartones. Si dos lo cantan con la misma bola, ganan los dos.
    */
@@ -249,7 +260,13 @@ const BingoRules = (() => {
       : fila != null ? (c => (c.filas[fila] || []).filter(x => x != null).every(x => s.has(x)) && fila >= 0 && fila < 3)
         : (c => tieneLinea(c, P.sacadas));
     const c = j.cartones.filter(c => carton == null || c.id === carton).find(prueba);
-    if (!c) return { P, ok: false, motivo: 'no-tiene' };
+    if (!c) {
+      const resta = castigo(P, j, tipo);
+      if (!resta) return { P, ok: false, motivo: 'no-tiene' };
+      const P2 = copia(P);
+      P2.falsos = { ...P2.falsos, [disp]: (P2.falsos?.[disp] || 0) + resta };
+      return { P: P2, ok: false, motivo: 'no-tiene', resta };
+    }
     const P2 = copia(P);
     (tipo === 'bingo' ? P2.bingos : P2.lineas).push({ disp, carton: c.id, bola: n });
     return { P: P2, ok: true, carton: c.id };
@@ -310,7 +327,7 @@ const BingoRules = (() => {
   /* ---------- Puntos (competitivo) ---------- */
   const valorBola = pos => NUMEROS.length + 1 - pos; // pos: 1 para la primera que salió
   /* Lo que saca cada uno en la ronda: { [disp]: { bolas: { [número]: puntos }, numeros (su suma),
-     falta, linea, bingo, casi, total } }. Quien tenía el bingo y no lo cantó cuenta como el que le falta 1. */
+     falta, linea, bingo, casi, falso (lo que se le resta), total } }. Quien tenía el bingo y no lo cantó cuenta como el que le falta 1. */
   function puntosRonda(P) {
     const pos = new Map(P.sacadas.map((n, i) => [n, i + 1])), out = {};
     for (const [d, j] of Object.entries(P.jugadores)) {
@@ -321,7 +338,8 @@ const BingoRules = (() => {
       const numeros = Object.values(bolas).reduce((a, b) => a + b, 0), falta = faltan(c, P.sacadas);
       const linea = P.lineas.some(x => x.disp === d) ? PUNTOS.linea : 0, bingo = P.bingos.some(x => x.disp === d) ? PUNTOS.bingo : 0;
       const casi = bingo ? 0 : PUNTOS.casi[Math.max(0, falta - 1)] || 0;
-      out[d] = { bolas, numeros, falta, linea, bingo, casi, total: numeros + linea + bingo + casi };
+      const suma = numeros + linea + bingo + casi, falso = Math.min(suma, P.falsos?.[d] || 0);
+      out[d] = { bolas, numeros, falta, linea, bingo, casi, falso, total: suma - falso };
     }
     return out;
   }
@@ -361,7 +379,7 @@ const BingoRules = (() => {
     const torneo = T ? {
       ronda: T.ronda, de: P.ajustes.rondas, visto: T.visto, acabado: T.visto && torneoAcabado(P),
       tabla: clasificacion(P, T.visto ? undefined : T.rondas.length - 1).map(({ disp: d, nombre, puesto, total, ronda }) => ({
-        nombre, puesto, total, yo: d === disp, ronda: ronda && { numeros: ronda.numeros, linea: ronda.linea, bingo: ronda.bingo, casi: ronda.casi, falta: ronda.falta, total: ronda.total },
+        nombre, puesto, total, yo: d === disp, ronda: ronda && { numeros: ronda.numeros, linea: ronda.linea, bingo: ronda.bingo, casi: ronda.casi, falso: ronda.falso || 0, falta: ronda.falta, total: ronda.total },
       })),
       premio: T.visto ? premioFinal(P) : null,
     } : null;

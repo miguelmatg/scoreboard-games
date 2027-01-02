@@ -444,3 +444,5 @@ ul.mjug.tarj{padding:10px;background:var(--card)}
 @media (min-width:700px) and (max-height:560px){.tv-sala .tarj{padding-block:10px}.tv-sala .qr{width:34vmin}.tv-sala .codigo-g{margin-top:8px}.tv-sala .sala-qr .tit{font-size:30px}}
 /* El dibujo del gancho se sale por un lado y en el móvil ensanchaba la página: el menú quedaba descentrado. */
 body:not(.es-pantalla) .tarj{overflow-x:clip}
+.rc-e.falso{background:#ffd6dd;color:var(--bad)}
+.an-resta,.mis-p .resta{color:var(--bad)}

@@ -278,11 +278,11 @@ const PAN = (() => {
       const elige = { carton: c.carton, fila: c.fila };
       const res = R.cantar(P(), c.disp, c.tipo, elige);
       if (res.motivo !== 'no-toca' && !res.repetido) await vivo(repasar(c, j, elige));
-      if (res.ok && !res.repetido) poner(res.P);
+      if ((res.ok && !res.repetido) || res.resta) poner(res.P);
       // La primera línea buena abre el plazo para que otro que también la tenga la cante.
       if (res.ok && c.tipo === 'linea' && !hastaPlazo) hastaPlazo = Date.now() + PLAZO;
       V.canto = null;
-      sala?.enviar(c.disp, { t: 'resultado', tipo: c.tipo, ok: res.ok, motivo: res.motivo || null });
+      sala?.enviar(c.disp, { t: 'resultado', tipo: c.tipo, ok: res.ok, motivo: res.motivo || null, resta: res.resta || 0 });
       const ganan = (c.tipo === 'bingo' ? P().bingos : P().lineas).map(x => P().jugadores[x.disp]).filter(Boolean);
       const nombres = ganan.map(x => x.nombre);
       if (res.ok) {
@@ -296,7 +296,7 @@ const PAN = (() => {
         await vivo(S.decir({ id: `bien-${c.tipo}`, texto: F.FRASES[`bien-${c.tipo}`] }));
         await vivo(espera(c.tipo === 'bingo' ? 4000 : 3500));
       } else {
-        anuncio(`<span class="an-t">${esc(j.nombre)}…</span><b class="an-g">¡No vale!</b><span class="an-s">${res.motivo === 'no-toca' ? 'Ahora no se puede cantar eso' : 'Aún le falta alguno'}</span>`, 'novale');
+        anuncio(`<span class="an-t">${esc(j.nombre)}…</span><b class="an-g">¡No vale!</b><span class="an-s">${res.motivo === 'no-toca' ? 'Ahora no se puede cantar eso' : 'Aún le falta alguno'}</span>${res.resta ? `<span class="an-s an-resta">Pierde ${fmt(res.resta)} puntos</span>` : ''}`, 'novale');
         S.efecto('novale'); difundir();
         await vivo(S.decir({ id: 'no-vale', texto: F.FRASES['no-vale'] }));
         await vivo(espera(1200));
@@ -373,10 +373,10 @@ const PAN = (() => {
         await vivo(espera(quieto ? 40 : 150));
       }
       await vivo(espera(400));
-      const extras = [['linea', '¡Línea!', r.linea], ['bingo', '¡Bingo!', r.bingo], ['casi', r.falta >= 2 ? '¡Casi! Le faltaban 2' : r.falta ? '¡Casi! Le faltaba 1' : 'Lo tenía y no lo cantó', r.casi]].filter(e => e[2]);
+      const extras = [['linea', '¡Línea!', r.linea], ['bingo', '¡Bingo!', r.bingo], ['casi', r.falta >= 2 ? '¡Casi! Le faltaban 2' : r.falta ? '¡Casi! Le faltaba 1' : 'Lo tenía y no lo cantó', r.casi], ['falso', 'Cantó en falso', -(r.falso || 0)]].filter(e => e[2]);
       for (const [k, t, v] of extras) {
-        $('rcX').insertAdjacentHTML('beforeend', `<span class="rc-e ${k}">${t} <b>+${fmt(v)}</b></span>`);
-        sube(v); S.efecto(k === 'casi' ? 'magia' : k);
+        $('rcX').insertAdjacentHTML('beforeend', `<span class="rc-e ${k}">${t} <b>${v > 0 ? '+' : '−'}${fmt(Math.abs(v))}</b></span>`);
+        sube(v); S.efecto(k === 'casi' ? 'magia' : k === 'falso' ? 'novale' : k);
         await vivo(espera(k === 'bingo' ? 1300 : 900));
       }
       x.total += r.total;
@@ -495,7 +495,7 @@ const MOV = (() => {
           pintar();
         } else if (m.t === 'resultado') {
           V.cantado = null;
-          if (!m.ok) { S.efecto('novale'); toast(m.motivo === 'no-toca' ? 'Ahora no se puede cantar eso' : '¡Aún te falta alguno!'); }
+          if (!m.ok) { S.efecto('novale'); toast(m.motivo === 'no-toca' ? 'Ahora no se puede cantar eso' : `¡Aún te falta alguno!${m.resta ? ` Pierdes ${fmt(m.resta)} puntos` : ''}`); }
           pintar();
         } else if (m.t === 'anuncio' && m.ok) {
           const yo = E?.yo?.nombre, mia = m.nombres.includes(yo);
@@ -842,7 +842,7 @@ function vistaMovil() {
    <div>${b ? `<b>${dib ? `¡${esc(mayus(b.dibujo))}!` : `Ha salido el ${n}`}</b><small>${[!dib && b.apodo ? esc(mayus(b.apodo)) : '', tengo ? '¡Lo tienes!' : ''].filter(Boolean).join(' · ')}</small>` : `<b>Ahora empieza</b><small>Atento a la pantalla</small>`}</div>
   </div>
   ${E.plazo && !E.canto ? `<p class="aviso plazo">${E.bingos.length ? '¿Algún bingo más? Si lo tienes, cántalo ya' : '¿Alguna línea más? Si la tienes, cántala ya'}: se cierra en unos segundos</p>` : ''}
-  ${elegir ? `<p class="aviso elige-a">${elegir === 'linea' ? 'Toca la línea que cantas' : 'Toca el cartón con el que cantas bingo'} <button class="sec peq" data-a="noElegir">Cancelar</button></p>` : ''}
+  ${elegir ? `<p class="aviso elige-a">${elegir === 'linea' ? 'Toca la línea que cantas' : yo.cartones.length > 1 ? 'Toca el cartón con el que cantas bingo' : '¿Seguro? Toca tu cartón para cantar bingo'} <button class="sec peq" data-a="noElegir">Cancelar</button></p>` : ''}
   ${E.canto ? `<p class="aviso">${esc(E.canto.nombre)} canta ${E.canto.tipo === 'bingo' ? 'bingo' : 'línea'}… comprobando</p>` : ''}
   ${fin ? `<p class="aviso fin">¡Bingo de ${esc(E.bingos.map(x => x.nombre).join(' y '))}! ${E.soyMaster || T ? '' : 'Esperando otra partida…'}</p>` : ''}
   ${E.soyMaster ? masterJuego(E) : ''}
@@ -866,7 +866,7 @@ function puntosMovil(E) {
   return `<section class="tarj">
    <h2 class="tit-r">${gano ? (empate ? '¡Has empatado en cabeza!' : '¡Has ganado!') : T.acabado ? 'Clasificación final' : `Ronda ${T.ronda} de ${T.de}`}</h2>
    ${gano && T.premio != null ? `<p class="nota bote-n">${iconoAp(E.ajustes.apuesta)} Te llevas <b>${fmt(T.premio)} ${esc(E.ajustes.apuesta.nombre)}</b></p>` : ''}
-   ${r ? `<ul class="mis-p"><li><span>Tus números</span><b>${fmt(r.numeros)}</b></li>${r.linea ? `<li><span>Línea</span><b>${fmt(r.linea)}</b></li>` : ''}${r.bingo ? `<li><span>Bingo</span><b>${fmt(r.bingo)}</b></li>` : ''}${r.casi ? `<li><span>Casi bingo${r.falta ? ` (te ${r.falta === 1 ? 'faltaba 1' : `faltaban ${r.falta}`})` : ''}</span><b>${fmt(r.casi)}</b></li>` : ''}<li class="tot"><span>Esta ronda</span><b>${fmt(r.total)}</b></li></ul>` : ''}
+   ${r ? `<ul class="mis-p"><li><span>Tus números</span><b>${fmt(r.numeros)}</b></li>${r.linea ? `<li><span>Línea</span><b>${fmt(r.linea)}</b></li>` : ''}${r.bingo ? `<li><span>Bingo</span><b>${fmt(r.bingo)}</b></li>` : ''}${r.casi ? `<li><span>Casi bingo${r.falta ? ` (te ${r.falta === 1 ? 'faltaba 1' : `faltaban ${r.falta}`})` : ''}</span><b>${fmt(r.casi)}</b></li>` : ''}${r.falso ? `<li class="resta"><span>Cantaste en falso</span><b>−${fmt(r.falso)}</b></li>` : ''}<li class="tot"><span>Esta ronda</span><b>${fmt(r.total)}</b></li></ul>` : ''}
    ${tablaHtml(T.tabla, true)}
    ${E.soyMaster ? '' : `<p class="nota centro-t">${T.acabado ? 'Esperando otra partida…' : 'El master empieza la siguiente ronda.'}</p>`}
   </section>`;
@@ -887,6 +887,7 @@ function masterSala(E) {
     <li>Cada número de tu cartón vale más cuanto antes salga: 90 la primera bola, 89 la segunda…</li>
     <li>Línea: <b>${fmt(R.PUNTOS.linea)}</b>. Bingo: <b>${fmt(R.PUNTOS.bingo)}</b>.</li>
     <li>Si otro canta bingo y te falta 1 número: <b>${fmt(R.PUNTOS.casi[0])}</b>. Si te faltan 2: <b>${fmt(R.PUNTOS.casi[1])}</b>.</li>
+    <li>Cantar sin tenerlo resta: <b>${fmt(R.PUNTOS.falso.linea)}</b> la línea y <b>${fmt(R.PUNTOS.falso.bingo)}</b> el bingo. A quien juega con la ayuda no se le resta.</li>
     <li>Los puntos se cuentan en la pantalla al acabar cada ronda.</li></ul>` : ''}</div>` : ''}
    <div class="modos" role="radiogroup" aria-label="Jugar con números o con dibujos">
     <button role="radio" aria-checked="${a.modo === 'numeros'}" data-a="mando:ajuste" data-k="modo" data-v="numeros"><span class="vm">${[7, 22, 45].map(n => `<b>${n}</b>`).join('')}</span><b>Números</b></button>
@@ -927,7 +928,7 @@ const reparto = (a, b) => (a.tipo === 'competitivo' ? ' · para quien gane al fi
 function tablaHtml(filas, final = false) {
   return `<ol class="rc-l${filas.length > 6 ? ' muchos' : ''}" id="rcL">${filas.map(x => `<li data-d="${esc(x.disp ?? '')}" class="${x.yo ? 'yo' : ''}${final && x.puesto === 1 ? ' primero' : ''}"><i>${x.puesto}</i><span>${esc(x.nombre)}${final && x.ronda ? `<small>${detalleRonda(x.ronda)}</small>` : ''}</span><b>${fmt(x.total)}</b></li>`).join('')}</ol>`;
 }
-const detalleRonda = r => [`+${fmt(r.total)} en esta ronda`, r.linea ? 'línea' : '', r.bingo ? 'bingo' : '', r.casi ? 'casi' : ''].filter(Boolean).join(' · ');
+const detalleRonda = r => [`+${fmt(r.total)} en esta ronda`, r.linea ? 'línea' : '', r.bingo ? 'bingo' : '', r.casi ? 'casi' : '', r.falso ? 'cantó en falso' : ''].filter(Boolean).join(' · ');
 const filaTabla = d => [...($('rcL')?.children || [])].find(li => li.dataset.d === d);
 /* Un jugador acaba de sumar: cambia su total y las filas se deslizan a su nuevo sitio. */
 function moverTabla(filas, x) {
@@ -1031,7 +1032,8 @@ const ACC = {
   // ¡Línea! pide elegir la fila; ¡Bingo! pide el cartón si hay más de uno.
   cantar: x => {
     const cs = MOV.E()?.yo?.cartones || [];
-    if (x === 'bingo' && cs.length === 1) { MOV.cantar('bingo', cs[0].id); return; }
+    // En el competitivo se confirma siempre, que cantar sin querer resta puntos.
+    if (x === 'bingo' && cs.length === 1 && MOV.E()?.ajustes.tipo !== 'competitivo') { MOV.cantar('bingo', cs[0].id); return; }
     S.efecto('toque'); V.elegir = x; pintar();
   },
   cantarEn: (x, b) => MOV.cantar(x, b.dataset.c, x === 'linea' ? +b.dataset.f : null),
