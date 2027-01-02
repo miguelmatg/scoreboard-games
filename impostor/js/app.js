@@ -530,7 +530,7 @@ P_.fin = () => {
 /* Clasificación del modo competitivo, en el móvil. */
 function clasPuntos() {
   if (!E.competitivo(P) || !P.historial.length) return '';
-  return `<h3 class="et">Clasificación</h3><ol class="rank puntos">${ST.clasificar(P.historial, P.jugadores).map(j => `<li class="${j.puesto === 1 ? 'uno' : ''}"><i>${j.puesto}</i>${busto(j.id)}<span>${esc(j.nombre)}<small>Impostor: ${j.impostor} ${plural(j.impostor, 'vez', 'veces')}, ${j.ganaImpostor} ${plural(j.ganaImpostor, 'ganada', 'ganadas')}</small></span>${j.ultima ? `<em>+${j.ultima}</em>` : ''}<b class="num">${j.puntos}</b></li>`).join('')}</ol>`;
+  return `<h3 class="et">Clasificación</h3><ol class="rank puntos">${ST.clasificar(P.historial, P.jugadores).map(j => `<li class="${j.puesto === 1 ? 'uno' : ''}"><i>${j.puesto}</i>${busto(j.id)}<span>${esc(j.nombre)}<small>${j.impostor ? `Impostor ${j.impostor} ${plural(j.impostor, 'vez', 'veces')}, ganó ${j.ganaImpostor}` : 'Aún no ha sido impostor'}</small></span>${j.ultima ? `<em>+${j.ultima}</em>` : ''}<b class="num">${j.puntos}</b></li>`).join('')}</ol>`;
 }
 const RANK = [['impostor', 'Más veces impostor', 'veces'], ['ganaImpostor', 'Más victorias como impostor', 'victorias'], ['ganaInocente', 'Más victorias como inocente', 'victorias'], ['votosAcertados', 'Más votos acertados', 'votos'], ['palabrasAcertadas', 'Más palabras acertadas en la última oportunidad', 'aciertos']];
 function clasificaciones(hist) {

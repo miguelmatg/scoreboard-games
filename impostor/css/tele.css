@@ -47,7 +47,7 @@
 
 /* Clasificación: una fila por persona, de alto --h para que quepan las doce */
 .tv-tabla{width:100%;margin:auto 0;border-collapse:separate;border-spacing:0;text-align:center;font-weight:700;font-size:calc(var(--h)*.12*var(--u) + 3.8*var(--u));line-height:1;font-variant-numeric:tabular-nums}
-.tv-tabla thead th{font-weight:700;font-size:calc(3.8*var(--u));padding:0 0 calc(1.4*var(--u));white-space:nowrap}
+.tv-tabla thead th{font-weight:700;font-size:calc(3.8*var(--u));padding:0 calc(1.5*var(--u)) calc(1.4*var(--u));white-space:nowrap}
 .tv-tabla tbody td,.tv-tabla tbody th{height:calc(var(--h)*var(--u));padding:0;background:#fffaf0;color:#1b1b1b;border-bottom:2px solid #1b1b1b}
 .tv-tabla tbody tr:first-child>*{border-top:3px solid #1b1b1b}
 .tv-tabla tbody tr:last-child>*{border-bottom-width:3px}
