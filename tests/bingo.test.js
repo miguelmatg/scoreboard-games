@@ -374,8 +374,8 @@ test('competitivo: cantar en falso resta, salvo con la ayuda o si tenía línea 
   assert.deepEqual([res.ok, res.motivo, res.resta], [false, 'no-tiene', 300]);
   P = R.cantar(res.P, 'm-lucia', 'bingo').P;
   const r = R.puntosRonda(P)['m-lucia'];
-  assert.equal(r.falso, 600);
-  assert.equal(r.total, limpio.total - 600);
+  assert.equal(r.falso, 300, 'repetir con la misma bola no vuelve a restar');
+  assert.equal(r.total, limpio.total - 300);
   // Le falta una sola fila: cantar la mala, teniendo otras buenas, no resta.
   const c = P.jugadores['m-lucia'].cartones[0], mala = [0, 1, 2].find(f => !R.lineas(c, P.sacadas).includes(f));
   res = R.cantar(P, 'm-lucia', 'linea', { carton: c.id, fila: mala });
@@ -383,7 +383,7 @@ test('competitivo: cantar en falso resta, salvo con la ayuda o si tenía línea 
   assert.equal(res.resta, undefined);
   // Con la ayuda no se resta, y cantar tarde tampoco.
   P = R.ajustarJugador(P, 'm-lucia', { ayuda: true });
-  assert.equal(R.cantar(P, 'm-lucia', 'bingo').resta, undefined);
+  assert.equal(R.cantar({ ...P, vetos: [] }, 'm-lucia', 'bingo').resta, undefined);
   // Nunca se baja de 0 en la ronda.
   P.falsos['m-lucia'] = 99999;
   assert.equal(R.puntosRonda(P)['m-lucia'].total, 0);
@@ -396,4 +396,27 @@ test('competitivo: cantar en falso resta, salvo con la ayuda o si tenía línea 
   Q = R.siguienteRonda(R.cerrarBingo(R.cantar(Q, 'm-ana', 'bingo').P));
   assert.equal(Q.falsos, undefined);
   assert.equal(R.cantar(R.sacar(R.empezar(partida())), 'm-ana', 'bingo').resta, undefined);
+});
+
+test('cantar en falso: no se repite esa línea ni el bingo hasta que salga otra bola', () => {
+  let P = R.sacar(R.empezar(partida()));
+  const [c1, c2] = P.jugadores['m-ana'].cartones;
+  const canta = (tipo, x) => { const res = R.cantar(P, 'm-ana', tipo, x); P = res.P; return res.motivo; };
+  assert.equal(canta('linea', { carton: c1.id, fila: 0 }), 'no-tiene');
+  assert.equal(canta('linea', { carton: c1.id, fila: 0 }), 'espera');
+  assert.equal(canta('linea', { carton: c1.id, fila: 1 }), 'no-tiene', 'otra línea sí se puede cantar');
+  assert.equal(canta('linea', { carton: c2.id, fila: 0 }), 'no-tiene');
+  assert.equal(canta('bingo', { carton: c1.id }), 'no-tiene');
+  assert.equal(canta('bingo', { carton: c1.id }), 'espera');
+  assert.equal(R.paraMovil(P, 'm-ana').yo.vetos.length, 4);
+  assert.deepEqual(R.paraMovil(P, 'm-lucia').yo.vetos, [], 'a los demás no les afecta');
+  P = R.sacar(P);
+  assert.deepEqual(R.paraMovil(P, 'm-ana').yo.vetos, []);
+  assert.equal(canta('bingo', { carton: c1.id }), 'no-tiene');
+  assert.equal(P.vetos.length, 1, 'los de bolas anteriores se olvidan');
+  // Equivocarse de fila no impide cantar la buena con la misma bola.
+  const fila = c1.filas[2].filter(x => x != null);
+  P.sacadas = fila; P.vetos = [];
+  assert.equal(canta('linea', { carton: c1.id, fila: 0 }), 'no-tiene');
+  assert.ok(R.cantar(P, 'm-ana', 'linea', { carton: c1.id, fila: 2 }).ok);
 });
