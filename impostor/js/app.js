@@ -13,7 +13,7 @@
  *
  * Guardado local:
  *   impostor-v1         la partida del anfitrión (ImpostorEstado + sala: { otros, ayuda, codigo, ayudaCodigo })
- *   impostor-movil-v1   el invitado: { v, codigo, activo, disp, jugadores: [{ k, nombre, avatar }], papeles }
+ *   impostor-movil-v1   el invitado: { v, codigo, activo, disp, jugadores: [{ k, u, nombre, avatar }], papeles }
  *   impostor-ayuda-v1   la pantalla de ayuda: { codigo } (se reutiliza para que el anfitrión la encuentre)
  * Qué es cada pestaña (anfitrión, invitado o ayuda) y su id van en sessionStorage, por pestaña:
  * así, con dos pestañas abiertas en el mismo navegador (o al recargar una), ninguna se convierte
@@ -37,6 +37,8 @@ const PESTANA = {
   leer: k => { try { return sessionStorage.getItem(k); } catch (e) { return null; } },
   poner: (k, v) => { try { if (v == null) sessionStorage.removeItem(k); else sessionStorage.setItem(k, v); } catch (e) { /* sin almacenamiento */ } },
 };
+/* Identificador secreto de una ficha: con él se reconoce a su jugador si vuelve (js/red.js). */
+const nuevaFicha = () => { const a = new Uint32Array(4); if (globalThis.crypto?.getRandomValues) crypto.getRandomValues(a); else a.forEach((_, i) => { a[i] = Math.random() * 2 ** 32; }); return 'f' + Array.from(a, x => x.toString(36)).join(''); };
 const nuevoDisp = () => 'd' + Math.random().toString(36).slice(2, 12);
 
 /* ---------- Qué es este móvil ---------- */
@@ -73,7 +75,7 @@ if (MODO === 'invitado') DISP = G.disp || DISP || DSTORE.load() || nuevoDisp();
 if (typeof DISP !== 'string' || !DISP) DISP = nuevoDisp();
 PESTANA.poner('impostor-disp', DISP);
 if (MODO === 'invitado' && G.disp !== DISP) G.disp = DISP;
-if (MODO === 'invitado') GSTORE.save(G);
+if (MODO === 'invitado') { G.jugadores.forEach(j => { j.u ||= nuevaFicha(); }); GSTORE.save(G); }
 if (MODO !== 'anfitrion') P = E.nueva(CATS); // se llena con lo que mande el anfitrión
 document.body.classList.add('es-' + MODO);
 
@@ -534,7 +536,7 @@ function clasPuntos() {
 }
 const RANK = [['impostor', 'Más veces impostor', 'veces'], ['ganaImpostor', 'Más victorias como impostor', 'victorias'], ['ganaInocente', 'Más victorias como inocente', 'victorias'], ['votosAcertados', 'Más votos acertados', 'votos'], ['palabrasAcertadas', 'Más palabras acertadas en la última oportunidad', 'aciertos']];
 function clasificaciones(hist) {
-  const s = ST.calcular(hist);
+  const s = ST.calcular(hist, { porId: !V.hist });
   if (!s.rondas) return '<p class="nota">Aún no hay rondas terminadas.</p>';
   return `<div class="cifras"><div><b class="num">${s.rondas}</b><span>${plural(s.rondas, 'ronda', 'rondas')}</span></div><div><b class="num">${s.impostores || 0}</b><span>ganan impostores</span></div><div><b class="num">${s.inocentes || 0}</b><span>ganan inocentes</span></div></div>
   <div class="ranks">${RANK.map(([k, t]) => `<div><h3 class="et">${t}</h3>${s.rankings[k].length ? `<ol class="rank">${s.rankings[k].map(j => `<li><span>${esc(j.nombre)}</span><b class="num">${j[k]}</b></li>`).join('')}</ol>` : '<p class="nota">Nadie todavía.</p>'}</div>`).join('')}</div>`;
@@ -694,6 +696,7 @@ const HOST = (() => {
   let vuelveAntesDe = 0;
   const activa = () => MODO === 'anfitrion' && (P.sala.otros || P.sala.ayuda);
   const clientes = () => (sala ? sala.clientes() : []);
+  const unir = (disp, lista) => N.unir(P, disp, lista, { valido: A.valido, conectado: d => conectados().has(d) });
   const conectados = () => new Set(clientes().filter(c => !c.hola?.pantalla).map(c => c.id));
 
   function actualizar() {
@@ -725,7 +728,7 @@ const HOST = (() => {
       enviarEstado(c); pintar(); return;
     }
     if (!P.sala.otros) { sala.enviar(c.id, { t: 'cerrada' }); setTimeout(() => sala?.expulsar(c.id), 200); return; }
-    const res = N.unir(P, c.id, h.jugadores, { valido: A.valido });
+    const res = unir(c.id, h.jugadores);
     if (res.lleno) { sala.enviar(c.id, { t: 'lleno' }); setTimeout(() => sala?.expulsar(c.id), 200); return; }
     if (res.espera) pendientes.set(c.id, h.jugadores); else pendientes.delete(c.id);
     if (res.P !== P) {
@@ -795,7 +798,7 @@ const HOST = (() => {
     if (!E.enCurso(P) && pendientes.size) {
       dentro = true;
       for (const [disp, lista] of pendientes) {
-        const res = N.unir(P, disp, lista, { valido: A.valido });
+        const res = unir(disp, lista);
         if (!res.lleno && res.P !== P) { P = res.P; STORE.save(P); }
         pendientes.delete(disp);
       }
@@ -810,7 +813,7 @@ const HOST = (() => {
     for (const c of clientes()) {
       if (c.hola?.pantalla) continue;
       if (!P.sala.otros) { sala.expulsar(c.id); continue; }
-      const res = N.unir(P, c.id, c.hola?.jugadores, { valido: A.valido });
+      const res = unir(c.id, c.hola?.jugadores);
       if (!res.lleno && res.P !== P) { P = res.P; STORE.save(P); }
     }
     difundir();
@@ -954,7 +957,7 @@ function guardarFicha() {
   if (MODO === 'invitado') {
     const otros = P.jugadores.filter(j => !mios().includes(j.id)).map(j => j.nombre).concat(G.jugadores.filter(j => j.k !== f.k).map(j => j.nombre));
     if (otros.some(x => ST.clave(x) === ST.clave(nm))) { toast('Ya hay alguien con ese nombre'); return; }
-    if (f.nuevoMio) { const k = String(Math.max(0, ...G.jugadores.map(j => +j.k || 0)) + 1); G.jugadores.push({ k, nombre: nm, avatar: f.a }); S.efecto('entra'); }
+    if (f.nuevoMio) { const k = String(Math.max(0, ...G.jugadores.map(j => +j.k || 0)) + 1); G.jugadores.push({ k, u: nuevaFicha(), nombre: nm, avatar: f.a }); S.efecto('entra'); }
     else Object.assign(G.jugadores.find(j => j.k === f.k), { nombre: nm, avatar: f.a });
     GSTORE.save(G);
     INV.presentarse();
@@ -964,7 +967,7 @@ function guardarFicha() {
   if (P.jugadores.some(j => j.id !== f.id && ST.clave(j.nombre) === ST.clave(nm))) { toast('Ya hay alguien con ese nombre'); return; }
   const P2 = copia(P);
   if (f.id) Object.assign(P2.jugadores.find(j => j.id === f.id), { nombre: nm, avatar: f.a });
-  else { P2.jugadores.push({ id: E.nuevoId(P2), nombre: nm, avatar: f.a }); S.efecto('entra'); }
+  else { P2.jugadores.push({ id: E.idPara(P2, { nombre: nm }), nombre: nm, avatar: f.a }); S.efecto('entra'); }
   guardar(P2);
   // Nueva partida: se piden seguidas las fichas de los que juegan en este móvil.
   if (!f.id && V.cadena > 1) { V.cadena--; editar(null); return; }
@@ -1019,7 +1022,8 @@ function crearPartida() {
   if (faltan > 0) { V = { p: null, cadena: faltan }; editar(null); } else ir('jugadores');
 }
 function entrarComoInvitado(codigo) {
-  G = { v: 1, codigo, disp: null, jugadores: G?.jugadores || [], papeles: null, activo: true };
+  const misma = G?.codigo === codigo; // vuelve a la misma: con el mismo id
+  G = { v: 1, codigo, disp: misma ? G.disp : null, jugadores: G?.jugadores || [], papeles: misma ? G.papeles : null, activo: true };
   PESTANA.poner('impostor-modo', 'invitado');
   GSTORE.save(G);
   location.replace(base);

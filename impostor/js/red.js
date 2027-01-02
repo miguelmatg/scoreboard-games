@@ -15,7 +15,8 @@
  *   adivina { jugador }        dice que es el impostor y va a decir la palabra (según el ajuste)
  *
  * Cada jugador de un invitado lleva `disp` (el id fijo del móvil) y `k` (su número en ese móvil),
- * para reconocerlo cuando el móvil vuelve a entrar.
+ * para reconocerlo cuando el móvil vuelve a entrar, y `u`, el identificador secreto de su ficha: lo
+ * crea y lo guarda su móvil, no se enseña a los demás y vale aunque cambie de nombre o de pestaña.
  */
 const ImpostorRed = (() => {
   const E = typeof ImpostorEstado !== 'undefined' ? ImpostorEstado : require('./estado.js');
@@ -64,12 +65,13 @@ const ImpostorRed = (() => {
     return { ronda: P.ronda.n, jugadores: Object.fromEntries(deDispositivo(P, disp).map(id => [id, papelDe(P, id)])) };
   }
 
-  /* Lo que manda un móvil sobre sus jugadores: [{ k, nombre, avatar }], ya limpio. */
+  /* Lo que manda un móvil sobre sus jugadores: [{ k, u, nombre, avatar }], ya limpio. */
   function limpiarLista(lista, valido = () => true) {
     if (!Array.isArray(lista)) return [];
     const vistos = new Set();
     return lista.slice(0, MAX_JUGADORES).map(j => ({
       k: String(j?.k ?? '').slice(0, 12), nombre: String(j?.nombre ?? '').trim().slice(0, 12), avatar: j?.avatar,
+      u: /^[a-z0-9]{8,40}$/.test(j?.u) ? j.u : null,
     })).filter(j => j.k && j.nombre && j.avatar && typeof j.avatar === 'object' && valido(j.avatar) && !vistos.has(j.k) && vistos.add(j.k));
   }
 
@@ -83,33 +85,50 @@ const ImpostorRed = (() => {
     }
   }
 
+  /* Quien ya jugaba con otro `disp` que no está conectado pasa a este móvil. */
+  function recuperar(P0, disp, lista, conectado) {
+    let P = P0;
+    for (const x of lista) {
+      const i = x.u ? P.jugadores.findIndex(j => j.u === x.u && j.disp !== disp) : -1;
+      if (i < 0 || conectado(P.jugadores[i].disp) || P.jugadores.some(j => j.disp === disp && j.k === x.k)) continue;
+      if (P === P0) P = copia(P0);
+      Object.assign(P.jugadores[i], { disp, k: x.k });
+    }
+    return P;
+  }
+
   /*
    * Entra o vuelve un móvil con sus jugadores. Con una ronda en marcha no se toca la partida:
    * los que ya estaban siguen jugando y los nuevos esperan a la siguiente (`espera`).
+   * Si alguien vuelve desde otra pestaña u otra sesión y la de antes ya no está conectada
+   * (`conectado(disp)`), sigue siendo el mismo jugador, también a mitad de ronda.
    * Devuelve { P, tuyos: { k: id }, espera, lleno }.
    */
-  function unir(P0, disp, lista0, { valido, maximo = MAX_JUGADORES } = {}) {
+  function unir(P0, disp, lista0, { valido, maximo = MAX_JUGADORES, conectado = () => false } = {}) {
     const lista = limpiarLista(lista0, valido);
+    P0 = recuperar(P0, disp, lista, conectado);
+    const es = (j, x) => j.disp === disp && (j.u && x.u ? j.u === x.u : j.k === x.k);
     const suyos = P0.jugadores.filter(j => j.disp === disp);
     const tuyosDe = P => Object.fromEntries(P.jugadores.filter(j => j.disp === disp).map(j => [j.k, j.id]));
     if (E.enCurso(P0)) {
-      const espera = lista.some(x => !suyos.some(j => j.k === x.k));
+      const espera = lista.some(x => !suyos.some(j => es(j, x)));
       return { P: P0, tuyos: tuyosDe(P0), espera, lleno: false };
     }
     const otros = P0.jugadores.filter(j => j.disp !== disp);
     if (otros.length + lista.length > maximo) return { P: P0, tuyos: tuyosDe(P0), espera: false, lleno: true };
     const P = copia(P0);
     // Se queda en su sitio de la mesa quien ya estaba; los nuevos, al final.
-    const nuevos = [];
-    P.jugadores = P.jugadores.filter(j => j.disp !== disp || lista.some(x => x.k === j.k));
+    const nuevos = [], libre = u => !!u && !P.jugadores.concat(nuevos).some(j => j.u === u);
+    P.jugadores = P.jugadores.filter(j => j.disp !== disp || lista.some(x => es(j, x)));
     for (const x of lista) {
-      const j = P.jugadores.find(y => y.disp === disp && y.k === x.k);
+      const j = P.jugadores.find(y => es(y, x));
       const nombres = P.jugadores.filter(y => y !== j).map(y => y.nombre).concat(nuevos.map(y => y.nombre));
       const nombre = nombreLibre(x.nombre, nombres);
-      if (j) Object.assign(j, { nombre, avatar: x.avatar });
-      else nuevos.push({ id: null, nombre, avatar: x.avatar, disp, k: x.k });
+      if (j) Object.assign(j, { nombre, avatar: x.avatar, k: x.k }, !j.u && libre(x.u) ? { u: x.u } : null);
+      else nuevos.push({ id: null, nombre, avatar: x.avatar, disp, k: x.k, ...(libre(x.u) ? { u: x.u } : null) });
     }
-    for (const j of nuevos) { j.id = E.nuevoId(P); P.jugadores.push(j); }
+    for (const j of nuevos) { j.id = E.idPara(P, j); P.jugadores.push(j); }
+    for (const j of P.jugadores) if (j.u) (P.conocidos ||= {})[j.u] = j.id;
     return { P, tuyos: tuyosDe(P), espera: false, lleno: false };
   }
 

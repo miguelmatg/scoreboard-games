@@ -50,7 +50,24 @@ const ImpostorEstado = (() => {
   /* Fin del turno de palabra. Sin turnos (cada uno dice la suya en orden sin tocar nada) no hay reloj. */
   const finPalabra = (P, ahora) => (P.ajustes.turnos === false ? null : fin(P.ajustes.tiempoPalabra, ahora));
 
-  const nuevoId = P => 'j' + (Math.max(0, ...P.jugadores.map(j => +j.id.slice(1) || 0)) + 1);
+  /* Un id nunca se reutiliza en la partida, aunque se haya ido quien lo tenía: los puntos van por id. */
+  const nuevoId = P => 'j' + (Math.max(0, ...P.jugadores.map(j => j.id)
+    .concat(...P.historial.map(h => h.jugadores.map(j => j.id)), Object.values(P.conocidos || {}))
+    .map(id => +id.slice(1) || 0)) + 1);
+
+  const clave = s => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase();
+  /* El id de quien entra: el que ya tenía si vuelve, y con él sus puntos. Se le reconoce por el
+     identificador secreto de su ficha (`u`, lo guarda su móvil; P.conocidos: { u: id }) y, si no lo
+     trae (otro móvil o una ficha hecha de nuevo), por el nombre con el que jugó, si ya no está. */
+  function idPara(P, { u, nombre }) {
+    const libre = id => id && !P.jugadores.some(j => j.id === id), suyo = u && P.conocidos?.[u];
+    if (libre(suyo)) return suyo;
+    for (let i = P.historial.length - 1; i >= 0; i--) {
+      const j = P.historial[i].jugadores.find(x => clave(x.nombre) === clave(nombre));
+      if (j && libre(j.id)) return j.id;
+    }
+    return nuevoId(P);
+  }
 
   function empezarRonda(P0, { fuente, azar = R.azarSeguro }) {
     const P = copia(P0), a = P.ajustes, ids = P.jugadores.map(j => j.id);
@@ -192,7 +209,7 @@ const ImpostorEstado = (() => {
      se dice si hay partida empezada y sin terminar. */
   const enCurso = P => !!P && !!P.ronda && P.ronda.fase !== 'fin';
 
-  return { AJUSTES, ADIVINAR, OPCIONES_TIEMPO, cuando, competitivo, puedeAdivinar, adivina, nueva, nuevoId, empezarRonda, vivos, visto, hecho, aVotar, siguienteVotante, votar, cerrarVotacion, seguir, acierto, enCurso, ultima };
+  return { AJUSTES, ADIVINAR, OPCIONES_TIEMPO, cuando, competitivo, puedeAdivinar, adivina, nueva, nuevoId, idPara, empezarRonda, vivos, visto, hecho, aVotar, siguienteVotante, votar, cerrarVotacion, seguir, acierto, enCurso, ultima };
 })();
 
 if (typeof module !== 'undefined') module.exports = ImpostorEstado;
