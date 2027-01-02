@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.33.0](https://github.com/miguelmatg/scoreboard-games/compare/scoreboard-games-v1.32.1...scoreboard-games-v1.33.0) (2027-01-02)
+
+
+### Novedades
+
+* en el Bingo competitivo, cantar en falso resta puntos ([38676c4](https://github.com/miguelmatg/scoreboard-games/commit/38676c4b25a3235087a1d92b5e7663345750b32b))
+* **garabatos:** Teléfono por equipos ([fb91804](https://github.com/miguelmatg/scoreboard-games/commit/fb91804c6e8a3df0447e6c2bad5a799e6c300a93))
+
 ## [1.32.1](https://github.com/miguelmatg/scoreboard-games/compare/scoreboard-games-v1.32.0...scoreboard-games-v1.32.1) (2027-01-01)
 
 
