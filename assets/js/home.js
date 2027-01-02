@@ -8,8 +8,8 @@
     const style = [['--g-bg', t.bg], ['--g-ink', t.ink], ['--g-accent', t.accent]]
       .filter(([, v]) => color(v)).map(([p, v]) => `${p}:${v}`).concat(`--k:${k}`).join(';');
     const live = SB.progress.get(g.slug);
-    return `<li><a class="game" href="${esc(g.slug)}/" style="${style}">
-    <span class="art"><img src="${esc(g.slug)}/icon.svg" alt="" width="88" height="88"></span>
+    return `<li><a class="game" href="${esc(g.url || `${g.slug}/`)}" style="${style}">
+    <span class="art"><img src="${esc(g.icon || `${g.slug}/icon.svg`)}" alt="" width="88" height="88"></span>
     <span class="txt"><b>${esc(g.name)}</b><span class="tag">${esc(g.tagline)}</span>
      <span class="meta">${live ? `<span class="live">En curso · ${esc(live)}</span>` : ''}<span>Juego de ${esc(g.type)}</span><span>${esc(g.players)} jugadores</span></span></span>
     <span class="go">${live ? 'Seguir partida' : 'Jugar'}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6"/></svg></span>

@@ -8,9 +8,15 @@
  *   type     'cartas', 'mesa', 'fiesta'…
  *   theme    colores de su tarjeta en la home, sacados de su css/theme.css:
  *            bg (fondo), ink (texto sobre bg) y accent (detalle)
- * El icono se lee de <slug>/icon.svg.
+ *   url      opcional: dirección completa, si el juego está en otra web (no lleva carpeta aquí)
+ *   icon     opcional: ruta del icono; sin él se lee de <slug>/icon.svg
  */
 const GAMES = [
+  {
+    slug: 'party', name: 'Party', tagline: 'Un tablero, minijuegos rápidos y una copa: la pantalla en la tele y cada uno con su móvil.', players: '2–12', type: 'fiesta',
+    url: 'https://miguelmatg.github.io/party/', icon: 'assets/img/party.svg',
+    theme: { bg: '#35bcd6', ink: '#17324d', accent: '#ffcf3f' },
+  },
   {
     slug: 'pili-pili', name: 'Pili Pili', tagline: 'Apuestas, bazas y chilis, ronda a ronda.', players: '2–8', type: 'cartas',
     theme: { bg: '#c4261b', ink: '#fff6e8', accent: '#ffc53d' },
