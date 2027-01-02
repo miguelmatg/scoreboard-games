@@ -1,6 +1,6 @@
 # Garabatos
 
-Juego de dibujar en familia. Tiene dos modos, **Clásico** y **Teléfono roto**, y el **Dibujo libre**.
+Juego de dibujar en familia. Tiene tres modos, **Clásico**, **Teléfono roto** y **Teléfono por equipos**, y el **Dibujo libre**.
 
 ## Cómo se juega
 
@@ -8,7 +8,8 @@ Juego de dibujar en familia. Tiene dos modos, **Clásico** y **Teléfono roto**,
 2. Cada uno entra con su móvil y pone su nombre. Lo mejor es un móvil por persona, pero caben dos. El primero en entrar es el **máster** y lleva la partida desde su móvil: modo, frases (fáciles, normales o locas), tiempo por dibujo (30, 60, 90 segundos o sin límite) y rondas (de 1 a 5). También puede dar **Ayuda** a los peques: el móvil les lee la frase en voz alta y tienen el doble de tiempo.
 3. **Clásico** (de 2 a 12 jugadores): sale la misma frase para todos y la dibujáis a la vez. Si dos comparten móvil, primero uno y luego el otro, con el tiempo completo cada uno. Después la tele traza los dibujos de uno en uno, sin decir de quién son, y cada jugador les pone una nota del 1 al 5, menos al suyo. Se descubren los autores con su nota media, que se suma a la clasificación.
 4. **Teléfono roto** (de 3 a 12 jugadores): una sola frase y una persona cada vez. El primero la dibuja; el segundo ve solo ese dibujo y adivina, escribiendo o hablando; el tercero dibuja lo que ha entendido el segundo, y así hasta el último. Mientras, la tele y los demás móviles solo dicen a quién le toca. Al final se ve la cadena paso a paso, con los dibujos trazándose solos, y en qué ha acabado la frase. No hay puntos y cada ronda empieza otro. Quien no hace nada en su tiempo se salta y el siguiente recibe lo mismo. Para adivinar hay 30 segundos.
-5. **Dibujo libre**: cada uno dibuja lo que quiere y se ve en la tele según lo hace.
+5. **Teléfono por equipos** (de 4 a 12 jugadores, de 2 a 6 equipos de 2 o más): todos los equipos salen de la misma palabra y se la pasan a la vez, cada uno en su cadena. El último siempre adivina, y es un punto para cada equipo al que le llega la palabra. Se responde escribiendo y eligiendo de una lista que se va filtrando, así que no hay dudas de si vale. Si en el equipo son impares, uno mira el dibujo 8 segundos, se le esconde y lo repite de memoria, para que nadie se quede sin jugar. Los equipos se hacen solos al entrar; el máster puede mezclarlos o cambiar a alguien. Dos que comparten móvil van siempre juntos. Al final de la ronda se ve la cadena de cada equipo y cómo van.
+6. **Dibujo libre**: cada uno dibuja lo que quiere y se ve en la tele según lo hace.
 
 ### Dibujar
 
@@ -33,7 +34,7 @@ El trazo va siempre un poco suavizado, para que no se note el temblor.
 ## Cómo funciona
 
 - `js/juego.js`: las reglas, sin interfaz. La partida la guarda y la cambia solo quien abre la sala (la tele o un móvil), y a cada móvil le cuenta lo que le toca (`vista`): de quién es cada dibujo no se manda hasta el resultado.
-- `js/frases.js`: la lista de frases.
+- `js/frases.js`: la lista de frases y la de palabras por equipos, con su buscador.
 - `js/lienzo.js`: un dibujo es una lista de trazos y rellenos, no una foto. Pesa poco, se deshace paso a paso y se puede repetir. El papel tiene la forma de la pantalla de quien dibuja y siempre cerca de un millón de píxeles; los demás lo pintan con esas mismas medidas, para que un relleno se pare en los mismos bordes en todas partes.
 - `js/envio.js`: en el dibujo libre, manda los pasos mientras se dibuja y los pinta repartidos en varios fotogramas. También vuelve a trazar un dibujo entero.
 - `js/papel.js`: el papel del móvil con sus botones.

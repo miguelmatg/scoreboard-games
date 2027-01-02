@@ -3,6 +3,8 @@
  *   facil    una palabra, que se dibuja en unos segundos (para los peques)
  *   normal   una escena corta
  *   loca     algo que no ha visto nadie
+ * PALABRAS son las del Teléfono por equipos: sueltas, sin sinónimos entre ellas, para responder
+ * eligiendo de la lista (`buscar`) y que no haya dudas de si se ha acertado.
  */
 const Frases = (() => {
   const l = s => s.split('|').map(x => x.replace(/\s+/g, ' ').trim()).filter(Boolean);
@@ -38,10 +40,31 @@ const Frases = (() => {
       Un despertador con sueño|Un queso con alas|Una silla cansada de que se sienten|Un dragón con hipo|Un cerdo en un concurso de belleza|Una tostada que cae de pie|
       Una rana directora de orquesta|Un espagueti haciendo de cuerda floja|Un mamut en un ascensor|Una estatua con cosquillas`),
   };
+  const PALABRAS = l(`Abeja|Abrigo|Ajedrez|Ajo|Ambulancia|Ancla|Anillo|Antena|Araña|Arco|Ardilla|Armario|Arpa|Ascensor|Aspiradora|Astronauta|Autobús|Avestruz|Avión|Bailarina|
+    Balanza|Ballena|Bañera|Barba|Barco|Batería|Bicicleta|Bigote|Bocadillo|Bombero|Bombilla|Bota|Botella|Bruja|Búho|Bufanda|Buzón|Caballo|Cactus|Calabaza|Calavera|
+    Calcetín|Cama|Camello|Campana|Canguro|Cangrejo|Caracol|Castillo|Cebolla|Cebra|Cementerio|Cepillo de dientes|Cerdo|Cereza|Champiñón|Chimenea|Churro|Cocinero|Cocodrilo|
+    Cohete|Columpio|Cometa|Conejo|Corazón|Corona|Cuchara|Dado|Delfín|Dentista|Diana|Dinosaurio|Dragón|Ducha|Elefante|Erizo|Escalera|Escoba|Espada|Espejo|Estrella|Faro|
+    Fantasma|Flamenco|Flor|Foca|Fresa|Fuente|Gafas|Gallina|Gamba|Gato|Globo|Gorila|Grúa|Guante|Guitarra|Hacha|Hamburguesa|Helado|Helicóptero|Hormiga|Huevo frito|Iglú|Imán|
+    Isla|Jamón|Jirafa|Lámpara|Lápiz|Lavadora|León|Libro|Limón|Llave|Lluvia|Lobo|Luna|Lupa|Maleta|Mano|Manzana|Mapa|Mariposa|Mariquita|Martillo|Medalla|Medusa|Microondas|
+    Molino|Momia|Monopatín|Montaña|Montaña rusa|Mosca|Muñeco de nieve|Murciélago|Nido|Nube|Ojo|Oso|Oveja|Paella|Palmera|Palomitas|Paracaídas|Paraguas|Pastel|Pato|Payaso|
+    Peine|Pera|Perro|Pez|Piano|Pingüino|Piña|Piñata|Pirámide|Pirata|Piruleta|Piscina|Pizza|Plátano|Portería|Pozo|Puente|Pulpo|Queso|Rana|Ratón|Reloj|Rey|Robot|Rueda|Sandía|
+    Semáforo|Serpiente|Serrucho|Silla|Sirena|Sofá|Sol|Sombrero|Submarino|Tambor|Taza|Teléfono|Televisión|Tenedor|Tiburón|Tienda de campaña|Tijeras|Toro|Tortuga|
+    Tractor|Tren|Trompeta|Tobogán|Unicornio|Uvas|Vaca|Vampiro|Vela|Ventana|Ventilador|Volcán|Zanahoria|Zapato|Zorro`);
+  /* Sin mayúsculas, tildes, signos ni el artículo. */
+  const pelada = s => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9 ]/g, '').trim().replace(/^(un|una|unos|unas|el|la|los|las) +/, '');
+  /* Las palabras de la lista que encajan con lo escrito: primero las que empiezan así. */
+  function buscar(texto, max = 6) {
+    const q = pelada(texto);
+    if (!q) return [];
+    const p = PALABRAS.map(w => [w, pelada(w)]);
+    return p.filter(x => x[1].startsWith(q)).concat(p.filter(x => !x[1].startsWith(q) && x[1].includes(' ' + q))).map(x => x[0]).slice(0, max);
+  }
+  /* La palabra de la lista que es justo esa, o ''. */
+  const exacta = texto => { const q = pelada(texto); return PALABRAS.find(w => pelada(w) === q) || ''; };
   const NOMBRES = { facil: 'Fáciles', normal: 'Normales', loca: 'Locas' };
   /* Una que no haya salido; la apunta en `usadas`. Cuando se acaban, vuelve a empezar. */
-  function siguiente(dificultad, usadas, azar = Math.random) {
-    const lista = LISTAS[dificultad];
+  const siguiente = (dificultad, usadas, azar) => sacar(LISTAS[dificultad], usadas, azar);
+  function sacar(lista, usadas, azar = Math.random) {
     let libres = lista.filter(f => !usadas.includes(f));
     if (!libres.length) {
       for (let i = usadas.length - 1; i >= 0; i--) if (lista.includes(usadas[i])) usadas.splice(i, 1);
@@ -51,7 +74,7 @@ const Frases = (() => {
     usadas.push(f);
     return f;
   }
-  return { LISTAS, NOMBRES, siguiente };
+  return { LISTAS, PALABRAS, NOMBRES, pelada, buscar, exacta, sacar, siguiente };
 })();
 
 if (typeof module !== 'undefined') module.exports = Frases;
