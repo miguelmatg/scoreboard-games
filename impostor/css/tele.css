@@ -54,6 +54,7 @@
 .tv-tabla tbody tr>:first-child{width:calc(10*var(--u));border-left:3px solid #1b1b1b}
 .tv-tabla tbody tr>:last-child{border-right:3px solid #1b1b1b}
 .tv-tabla tbody td:nth-child(2){width:calc(var(--h)*var(--u))}
+.tv-tabla tbody td:nth-child(4){white-space:nowrap}
 .tv-tabla .tv-foto{width:calc((var(--h) - .9)*var(--u));border-radius:50%;margin:0 auto}
 .tv-tabla tbody th{font:400 calc(var(--t)*var(--u))/1 var(--font-display);text-transform:uppercase;text-align:left;padding-left:calc(2*var(--u));white-space:nowrap}
 .tv-tabla b{display:inline-block;min-width:1.2em;text-align:right;font:400 calc(var(--h)*.5*var(--u) + 2.4*var(--u))/1 var(--font-display)}

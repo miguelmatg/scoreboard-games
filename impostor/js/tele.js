@@ -123,7 +123,7 @@ const ImpostorTele = (() => {
       clasificacion: P => {
         const l = ST.clasificar(P.historial, P.jugadores), lid = l.filter(j => j.puesto === 1), n = lid.length;
         const sub = n === 1 ? `Va en cabeza ${esc(lid[0].nombre)}` : n <= 3 ? `Empatan ${lid.slice(0, -1).map(j => esc(j.nombre)).join(', ')} y ${esc(lid[n - 1].nombre)}` : `Empatan ${n} en cabeza`;
-        const h = Math.min(14, 66 / l.length), t = Math.min(h * 0.86, 8, ...l.map(j => letra(j.nombre, vertical.matches ? 26 : 36, 8))).toFixed(2);
+        const h = Math.min(vertical.matches ? 8 : 11, 66 / l.length), t = Math.min(h * 0.86, 8, ...l.map(j => letra(j.nombre, vertical.matches ? 24 : 34, 8))).toFixed(2);
         return tv('', `${cab('Clasificación', sub)}<table class="tv-tabla" style="--h:${h.toFixed(2)};--t:${t}">
           <thead><tr><th colspan="3"></th><th>Puntos</th><th>Ha sido impostor</th><th>Ganó siéndolo</th><th>Votos acertados</th></tr></thead>
           <tbody>${l.map(j => `<tr${j.puesto === 1 ? ' class="uno"' : ''}><td>${j.puesto}</td><td><span class="tv-foto">${cara(P, j.id)}</span></td><th scope="row">${esc(j.nombre)}</th><td><b>${j.puntos}</b><small>${j.ultima ? `+${j.ultima}` : ''}</small></td><td>${j.impostor}</td><td>${j.ganaImpostor}</td><td>${j.votosAcertados}</td></tr>`).join('')}</tbody></table>`);
