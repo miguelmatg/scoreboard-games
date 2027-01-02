@@ -1,0 +1,96 @@
+/*
+ * Pantalla de ayuda (la tele). HTML: js/tele.js. Todo cabe sin deslizar y se lee desde el sofá.
+ * --u es la centésima parte del alto, así que se ve igual en una tele de 960 × 540 y en una de
+ * 1920 × 1080. El texto más pequeño mide 3,6. Fondo liso y nada en movimiento de continuo.
+ * Ojo con los navegadores de tele: sin `gap` en flex, sin `aspect-ratio` y sin `inset`.
+ */
+.es-ayuda{--u:1vh;background-image:none;overflow:hidden}
+@media (max-aspect-ratio:16/9){.es-ayuda{--u:.5625vw}}
+@media (max-aspect-ratio:1/1){.es-ayuda{--u:1vw;overflow:auto}}
+
+/* Arriba a la derecha, la ronda y el menú. Salir al menú de juegos está dentro del menú. */
+.es-ayuda .cab{position:fixed;top:calc(4.5*var(--u));right:calc(5*var(--u));left:auto;padding:0;background:none}
+.es-ayuda .cab-in{width:auto;max-width:none;min-height:0;padding:0}
+.es-ayuda .marca,.es-ayuda .cab [data-exit]{display:none}
+.es-ayuda .cab-b{min-height:calc(8*var(--u));font-size:calc(3.6*var(--u));padding:0 calc(2.6*var(--u));margin-left:calc(2*var(--u))}
+.es-ayuda .chip{background:none;border:0;box-shadow:none;padding:0;color:var(--sobre);font-size:calc(3.8*var(--u))}
+.es-ayuda .conex{position:fixed;top:auto;bottom:0;left:0;right:0;font-size:calc(3.8*var(--u));padding:calc(1.4*var(--u))}
+.es-ayuda main.wrap{max-width:none;padding:0}
+.es-ayuda #app{animation:none}
+
+.tv{position:fixed;top:0;right:0;bottom:0;left:0;padding:calc(4.5*var(--u)) calc(5*var(--u)) calc(4*var(--u));display:flex;flex-direction:column;color:var(--sobre);font-size:calc(4.6*var(--u));line-height:1.25}
+.tv p{margin:0;font-weight:700;text-wrap:balance}
+.tv h1{font-weight:400;font-size:calc(11*var(--u));line-height:1.08;text-transform:uppercase}
+.tv strong{display:block;font:400 calc(var(--f)*var(--u))/1.15 var(--font-display);text-transform:uppercase;white-space:nowrap}
+.tv-cab{display:flex;align-items:flex-start;flex:none;padding-right:calc(48*var(--u))}
+.tv-cab>div:first-child{flex:1}
+
+/* El tiempo: solo el número, grande */
+.es-ayuda #tmp{margin:0;flex:none}
+.es-ayuda #tmp .tmp-b,.es-ayuda #tmp .tmp-b i{display:none;transition:none}
+.es-ayuda #tmp .tmp-t{font-size:calc(15*var(--u));line-height:1.1;min-width:2.1em;border-radius:calc(2.4*var(--u));padding:0 .18em}
+.es-ayuda #tmp.tmp-poco .tmp-t{background:var(--sello);color:#fff}
+
+/* Caras (siempre sobre claro, también en modo oscuro: así se ve el pelo negro): una tarjeta por persona, con el nombre debajo. --l es el lado y --f, la letra. */
+.tv-caras{list-style:none;margin:auto;padding:calc(2*var(--u)) 0 0;max-width:calc((var(--l) + 3.1)*var(--c)*var(--u));display:flex;flex-wrap:wrap;justify-content:center;align-content:center}
+.tv-cara{position:relative;width:calc(var(--l)*var(--u));margin:calc(1.5*var(--u));background:#fffaf0;color:#1b1b1b;border:3px solid var(--borde);border-radius:calc(2.4*var(--u));text-align:center}
+.tv-foto{display:block;overflow:hidden;background:#dfe8f2}
+.tv-foto svg{display:block;width:100%;height:auto}
+.tv-cara .tv-foto{border-radius:calc(2*var(--u)) calc(2*var(--u)) 0 0}
+.tv-cara b{display:block;font:400 calc(var(--f)*var(--u))/calc(var(--l)*.27*var(--u)) var(--font-display);text-transform:uppercase;white-space:nowrap;overflow:hidden}
+/* Quien ya ha mirado o votado lleva el visto; los que faltan son los que destacan */
+.tv-faltan .si .tv-foto,.tv-faltan .si b{opacity:.45}
+.tv-si{position:absolute;top:calc(-1.5*var(--u));right:calc(-1.5*var(--u));width:calc(8.5*var(--u));height:calc(8.5*var(--u));border-radius:50%;background:#1f7a45;border:3px solid var(--borde);fill:none;stroke:#fff;stroke-width:3.4;stroke-linecap:round;stroke-linejoin:round}
+.tv-cara i{position:absolute;top:calc(-1.5*var(--u));left:calc(-1.5*var(--u));min-width:calc(8*var(--u));padding:0 .4em;border-radius:99px;background:var(--amarillo);color:var(--tinta);border:3px solid var(--borde);font:400 calc(5*var(--u))/calc(7.4*var(--u)) var(--font-display)}
+.tv-cara small{position:absolute;left:0;right:0;bottom:calc(var(--l)*.27*var(--u));background:var(--sello);color:#fff;font-weight:800;font-size:calc(3.6*var(--u));line-height:1.4;white-space:nowrap}
+
+/* Entrar: el QR y el código a la izquierda */
+.tv-sala{flex-direction:row;align-items:stretch}
+.tv-entra{flex:none;align-self:center;width:calc(42*var(--u));background:#fffaf0;color:#1b1b1b;border:3px solid var(--borde);border-radius:calc(3*var(--u));padding:calc(3*var(--u));text-align:center}
+.tv-entra .qr{width:100%;border:0;box-shadow:none;padding:0}
+.tv-entra p{margin-top:calc(2*var(--u));font-size:calc(3.9*var(--u))}
+.tv-entra b{display:block;font:400 calc(9*var(--u))/1.1 var(--font-display);letter-spacing:.06em}
+.tv-txt{flex:1;display:flex;flex-direction:column;justify-content:center;min-width:0}
+.tv-sala>.tv-txt{padding-left:calc(5*var(--u))}
+.tv-sala .tv-cab{padding-right:calc(20*var(--u))}
+.tv-pasos{margin:calc(4*var(--u)) 0 0;padding-left:1.3em;font-size:calc(5.4*var(--u));font-weight:700}
+.tv-pasos li{margin-bottom:calc(2.4*var(--u))}
+
+/* Uno en grande y el texto al lado */
+.tv-dos{flex-direction:row;align-items:center}
+.tv-dos>.tv-g{flex:none;width:calc(62*var(--u));border:3px solid var(--borde);border-radius:calc(4*var(--u))}
+.tv-dos>.tv-txt{padding-left:calc(7*var(--u));font-size:calc(5.6*var(--u))}
+.tv-turno #tmp{margin:calc(1*var(--u)) 0 calc(5*var(--u))}
+.tv-turno #tmp .tmp-t{font-size:calc(20*var(--u))}
+.tv-sig{display:flex;align-items:center}
+.tv-sig .tv-foto{width:calc(13*var(--u));border-radius:50%;border:3px solid var(--borde);margin-right:calc(2.4*var(--u));flex:none}
+
+/* Revelación y final: de cuerpo entero. Lo que es, en un sello que se lee */
+.tv-rev>.tv-g{width:calc(52*var(--u))}
+.tv-rev>.tv-g svg{width:calc(37*var(--u));margin:calc(1*var(--u)) auto 0}
+.tv-solo{justify-content:center}
+.tv-solo .tv-cab{padding:0;text-align:center;font-size:calc(6*var(--u))}
+.tv-solo h1{font-size:calc(26*var(--u))}
+.tv-sello{align-self:flex-start;font:400 calc(17*var(--u))/1.2 var(--font-display);text-transform:uppercase;letter-spacing:.02em;background:#fffaf0;color:#c42a1b;border:calc(1.1*var(--u)) solid currentColor;border-radius:calc(2*var(--u));padding:0 .25em;transform:rotate(-3deg);margin:calc(2*var(--u)) 0 calc(5*var(--u))!important}
+.tv-sello.ino{color:#1f7a45}
+.tv-palabra{align-self:flex-start;max-width:100%;background:#fffaf0;color:#1b1b1b;border:3px solid var(--borde);border-radius:calc(3*var(--u));padding:calc(1.6*var(--u)) calc(4*var(--u));margin:calc(3*var(--u)) 0}
+.tv-palabra p{font-size:calc(4.4*var(--u))}
+.tv-palabra b{display:block;font:400 calc(var(--f)*var(--u))/1.15 var(--font-display);text-transform:uppercase;white-space:nowrap}
+.tv-marca{margin-top:calc(3*var(--u))!important}
+.tv-marca b{font:400 calc(8*var(--u))/1 var(--font-display);margin:0 .5em 0 .1em;vertical-align:-.08em}
+.tv-eran{flex:none;align-self:center;width:calc(66*var(--u));text-align:center}
+.tv-fin.tv-dos>.tv-txt{padding-right:0}
+
+.es-ayuda .rev-redoble{position:fixed;top:0;right:0;bottom:0;left:0;margin:0;align-items:center;justify-content:center;text-shadow:none;font-size:calc(14*var(--u));animation:none}
+.es-ayuda .rev-espera .rev-redoble{display:flex}
+.es-ayuda .rev-espera:not(.tv-duda)>.tv{visibility:hidden}
+.es-ayuda .rev-ya .tv-sello{animation:zoom .35s var(--ease-out)}
+
+/* De pie (un móvil o una tableta en vertical): lo mismo, una cosa debajo de otra y con su alto */
+@media (max-aspect-ratio:1/1){
+ .tv{position:static;min-height:100vh;padding-top:calc(18*var(--u))}
+ .tv-sala,.tv-dos{flex-direction:column;justify-content:center;align-items:center}
+ .tv-sala>.tv-txt,.tv-dos>.tv-txt{flex:none;width:100%;padding:calc(5*var(--u)) 0 0}
+ .tv-cab,.tv-sala .tv-cab{padding-right:0}
+ .tv-eran{width:100%}
+}
