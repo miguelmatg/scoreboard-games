@@ -198,6 +198,16 @@ main{color:var(--sobre)}
 .rank li:first-child::before{color:var(--tinta)}
 .rank span{flex:1}
 .rank b{font:400 20px var(--font-display)}
+.rank.puntos li::before{content:none}
+.rank.puntos li:not(.uno){background:var(--card);color:var(--ink);box-shadow:none}
+.rank.puntos .uno{background:var(--amarillo);color:var(--tinta);box-shadow:3px 3px 0 var(--borde)}
+.rank.puntos i{font:400 20px var(--font-display);min-width:1.1em;text-align:center}
+.rank.puntos .busto{--s:40px;flex:none}
+.rank.puntos small{display:block;font-weight:600;font-size:14px;color:var(--mute)}
+.rank.puntos .uno small{color:inherit}
+.rank.puntos em{font-style:normal;color:var(--verde)}
+.rank.puntos .uno em{color:#14532f}
+.rank.puntos b{font-size:26px;min-width:1.4em;text-align:right}
 .texto{background:var(--card);color:var(--ink);border:3px solid var(--borde);box-shadow:var(--sombra-g);border-radius:var(--radius-lg);padding:6px 18px 10px;margin-bottom:12px}
 .texto ol{padding-left:20px}
 .texto li{margin:6px 0}

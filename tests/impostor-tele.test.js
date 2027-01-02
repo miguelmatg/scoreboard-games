@@ -3,10 +3,11 @@ const assert = require('node:assert');
 const T = require('../impostor/js/tele.js');
 const A = require('../impostor/js/avatar.js');
 const E = require('../impostor/js/estado.js');
+const ST = require('../impostor/js/stats.js');
 const N = require('../impostor/js/red.js');
 
 const esc = s => String(s).replace(/</g, '&lt;');
-const TELE = T.crear({ A, E, esc, plural: (n, a, b) => (n === 1 ? a : b), qr: t => `[${t}]`, conectado: () => true });
+const TELE = T.crear({ A, E, ST, esc, plural: (n, a, b) => (n === 1 ? a : b), qr: t => `[${t}]`, conectado: () => true });
 const partida = (n, ajustes = {}) => {
   const P = E.nueva(['comida']);
   P.jugadores = Array.from({ length: n }, (_, i) => ({ id: `j${i + 1}`, nombre: `Nombre${i + 1}`, avatar: A.azar(), disp: null }));
@@ -56,4 +57,14 @@ test('en la votación solo se marca quién ha votado', () => {
   const html = TELE.votacion(N.publico(P), {});
   assert.strictEqual(html.match(/tv-cara si/g).length, 1);
   assert.ok(html.includes('1 de 4 ha votado'));
+});
+
+test('la clasificación de la tele lleva a todos, con los puntos y la última ronda', () => {
+  let P = avanzar(partida(12), 'votacion');
+  const imp = P.ronda.impostores[0];
+  P.jugadores.forEach(j => { P = E.votar(P, j.id, j.id === imp ? null : imp); });
+  P = E.acierto(E.seguir(E.cerrarVotacion(P), 0), false, 0);
+  const html = TELE.clasificacion(N.publico(P));
+  assert.strictEqual(html.match(/scope="row"/g).length, 12);
+  assert.strictEqual(html.match(/<b>3<\/b><small>\+3/g).length, 11);
 });

@@ -42,7 +42,24 @@
 .tv-faltan .si .tv-foto,.tv-faltan .si b{opacity:.45}
 .tv-si{position:absolute;top:calc(-1.5*var(--u));right:calc(-1.5*var(--u));width:calc(8.5*var(--u));height:calc(8.5*var(--u));border-radius:50%;background:#1f7a45;border:3px solid var(--borde);fill:none;stroke:#fff;stroke-width:3.4;stroke-linecap:round;stroke-linejoin:round}
 .tv-cara i{position:absolute;top:calc(-1.5*var(--u));left:calc(-1.5*var(--u));min-width:calc(8*var(--u));padding:0 .4em;border-radius:99px;background:var(--amarillo);color:var(--tinta);border:3px solid var(--borde);font:400 calc(5*var(--u))/calc(7.4*var(--u)) var(--font-display)}
+.tv-cara .pt{top:auto;left:0;right:0;bottom:calc(var(--l)*.27*var(--u));min-width:0;border-width:0;border-radius:0;padding:0;font:800 calc(3.6*var(--u))/1.4 var(--font-body)}
 .tv-cara small{position:absolute;left:0;right:0;bottom:calc(var(--l)*.27*var(--u));background:var(--sello);color:#fff;font-weight:800;font-size:calc(3.6*var(--u));line-height:1.4;white-space:nowrap}
+
+/* Clasificación: una fila por persona, de alto --h para que quepan las doce */
+.tv-tabla{width:100%;margin:auto 0;border-collapse:separate;border-spacing:0;text-align:center;font-weight:700;font-size:calc(var(--h)*.12*var(--u) + 3.8*var(--u));line-height:1;font-variant-numeric:tabular-nums}
+.tv-tabla thead th{font-weight:700;font-size:calc(3.8*var(--u));padding:0 0 calc(1.4*var(--u));white-space:nowrap}
+.tv-tabla tbody td,.tv-tabla tbody th{height:calc(var(--h)*var(--u));padding:0;background:#fffaf0;color:#1b1b1b;border-bottom:2px solid #1b1b1b}
+.tv-tabla tbody tr:first-child>*{border-top:3px solid #1b1b1b}
+.tv-tabla tbody tr:last-child>*{border-bottom-width:3px}
+.tv-tabla tbody tr>:first-child{width:calc(10*var(--u));border-left:3px solid #1b1b1b}
+.tv-tabla tbody tr>:last-child{border-right:3px solid #1b1b1b}
+.tv-tabla tbody td:nth-child(2){width:calc(var(--h)*var(--u))}
+.tv-tabla .tv-foto{width:calc((var(--h) - .9)*var(--u));border-radius:50%;margin:0 auto}
+.tv-tabla tbody th{font:400 calc(var(--t)*var(--u))/1 var(--font-display);text-transform:uppercase;text-align:left;padding-left:calc(2*var(--u));white-space:nowrap}
+.tv-tabla b{display:inline-block;min-width:1.2em;text-align:right;font:400 calc(var(--h)*.5*var(--u) + 2.4*var(--u))/1 var(--font-display)}
+.tv-tabla small{display:inline-block;width:2.4em;text-align:left;padding-left:.5em;font-size:calc(3.8*var(--u));color:#1f7a45}
+.tv-tabla tbody .uno>*{background:var(--amarillo)}
+.tv-tabla .uno small{color:#14532f}
 
 /* Entrar: el QR y el código a la izquierda */
 .tv-sala{flex-direction:row;align-items:stretch}
@@ -93,4 +110,7 @@
  .tv-sala>.tv-txt,.tv-dos>.tv-txt{flex:none;width:100%;padding:calc(5*var(--u)) 0 0}
  .tv-cab,.tv-sala .tv-cab{padding-right:0}
  .tv-eran{width:100%}
+ .tv-tabla thead th{white-space:normal;font-size:calc(3*var(--u));padding-left:.3em;padding-right:.3em}
+ .tv-tabla{font-size:calc(3.8*var(--u))}
+ .tv-tabla small{display:block;width:auto;padding:0;text-align:center;font-size:calc(3*var(--u))}
 }

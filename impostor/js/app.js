@@ -307,13 +307,23 @@ P_.mesa = () => {
 };
 
 /* Pantalla de ayuda: todas sus pantallas están en js/tele.js. */
-const TELE = ImpostorTele.crear({ A, E, esc, plural, qr, conectado });
+const TELE = ImpostorTele.crear({ A, E, ST, esc, plural, qr, conectado });
 ImpostorTele.vertical.addListener(() => { if (MODO === 'ayuda') pintar(); });
+const VER_RESULTADO = 10000;
+let finDesde = null, pasarAClas = null;
 function pantallaTele(p) {
   const k = p === 'revelacion' || p === 'oportunidad' ? `${p}-${r().n}-${r().acusaciones.length}` : null;
   // Redoble una vez por resultado. Tras una votación, el de la oportunidad ya ha sonado.
   if (k && V.revelado !== k) { V.revelado = k; if (p === 'revelacion' || E.ultima(r()).adivina) V.animar = true; }
   const sala = AYU.sala();
+  // Al acabar la ronda, el resultado y, sin tocar nada, la clasificación hasta que empiece la siguiente.
+  clearTimeout(pasarAClas);
+  if (p !== 'fin') finDesde = null;
+  else if (E.competitivo(P)) {
+    finDesde ??= ahora();
+    const falta = finDesde + VER_RESULTADO - ahora();
+    if (falta <= 0) p = 'clasificacion'; else pasarAClas = setTimeout(pintar, falta);
+  }
   return TELE[p](P, { sala, codigo: AY?.codigo, enlace: p === 'ayudaEspera' ? enlaceAyuda(AY.codigo) : enlaceSala(sala?.codigo), estado: AYU.estado(), animar: !!V.animar });
 }
 
@@ -349,6 +359,7 @@ const ADIVINAR = {
   siempre: ['En cualquier momento', 'Durante las palabras o el debate puede decir que es el impostor y decir la palabra. Si acierta, gana; si falla, pierde.'],
   nunca: ['Nunca', 'Si le pillan, pierde. No hay última oportunidad.'],
 };
+const TXT_PUNTOS = (({ voto, inocentes, aguanta, sinVotos, impostor }) => `Votar a un impostor, ${voto}. Ganar como inocente, ${inocentes}. De impostor: ganar, ${impostor}; que no te acusen en una votación, ${aguanta}; y que además nadie te vote, ${sinVotos} más.`)(ST.PUNTOS);
 const TXT_T = s => (s ? (s < 60 ? `${s} s` : `${s / 60} min`) : 'Sin límite');
 P_.ajustes = () => {
   const a = P.ajustes, n = P.jugadores.length;
@@ -356,10 +367,12 @@ P_.ajustes = () => {
   return `${titulo('Ajustes', `${n} jugadores.`)}
   <div class="tarj"><div class="fila-aj"><span><b>Impostores</b><small>Con más de uno se juega por eliminación.</small></span>${pasos('impostores', Math.min(a.impostores, R.maxImpostores(n)), 1, R.maxImpostores(n), 'Impostores')}</div>
   <div class="fila-aj"><span><b>Vueltas de palabras</b><small>Antes de debatir y votar.</small></span>${pasos('vueltas', a.vueltas, 1, 3, 'Vueltas')}</div>
+  ${interruptor('competitivo', E.competitivo(P), 'Modo competitivo', 'Cada ronda suma puntos y la clasificación sale al acabar.')}
   ${interruptor('turnos', a.turnos !== false, 'Pasar el turno con «Hecho»', 'Cada uno toca «Hecho» al decir su palabra. Si lo quitas, decís la palabra en orden y pasáis al debate.')}
   ${interruptor('pista', a.pista, 'Pista para el impostor', 'Una palabra que le orienta un poco.')}
   ${interruptor('categoria', a.categoria !== false, 'Categoría para el impostor', 'Sabe de qué tema es la palabra.')}
   ${interruptor('seguir', a.seguir !== false, 'Seguir si acusáis a un inocente', 'Sale de la rueda y otra vuelta con la misma palabra. Si no, gana el impostor.')}</div>
+  ${E.competitivo(P) ? `<p class="nota"><b>Puntos.</b> ${TXT_PUNTOS}</p>` : ''}
   <h3 class="et">Cuándo puede adivinar la palabra el impostor</h3>
   <div class="chips">${Object.entries(ADIVINAR).map(([v, [l]]) => `<button data-a="adivinarModo" data-v="${v}" aria-pressed="${E.cuando(a) === v}">${l}</button>`).join('')}</div>
   <p class="nota">${ADIVINAR[E.cuando(a)][1]}</p>
@@ -510,9 +523,15 @@ P_.fin = () => {
   <p class="sub">${motivo}</p>
   <div class="res-p"><span>La palabra era</span><b>${esc(ro.palabra)}</b><span>${catNombre(ro.categoria)} · pista: ${esc(ro.pista)}</span></div>
   ${rueda(P.jugadores.map(j => j.id), { sellos })}
+  ${clasPuntos()}
   ${botones}`;
 };
 
+/* Clasificación del modo competitivo, en el móvil. */
+function clasPuntos() {
+  if (!E.competitivo(P) || !P.historial.length) return '';
+  return `<h3 class="et">Clasificación</h3><ol class="rank puntos">${ST.clasificar(P.historial, P.jugadores).map(j => `<li class="${j.puesto === 1 ? 'uno' : ''}"><i>${j.puesto}</i>${busto(j.id)}<span>${esc(j.nombre)}<small>Impostor: ${j.impostor} ${plural(j.impostor, 'vez', 'veces')}, ${j.ganaImpostor} ${plural(j.ganaImpostor, 'ganada', 'ganadas')}</small></span>${j.ultima ? `<em>+${j.ultima}</em>` : ''}<b class="num">${j.puntos}</b></li>`).join('')}</ol>`;
+}
 const RANK = [['impostor', 'Más veces impostor', 'veces'], ['ganaImpostor', 'Más victorias como impostor', 'victorias'], ['ganaInocente', 'Más victorias como inocente', 'victorias'], ['votosAcertados', 'Más votos acertados', 'votos'], ['palabrasAcertadas', 'Más palabras acertadas en la última oportunidad', 'aciertos']];
 function clasificaciones(hist) {
   const s = ST.calcular(hist);
@@ -524,6 +543,7 @@ P_.stats = () => {
   const hist = V.hist ? HIST.load() || [] : P.historial, s = ST.calcular(hist);
   return `${titulo('Estadísticas')}
   <div class="pest pest-s" role="tablist">${[['', 'Esta partida'], ['1', 'Todas en este móvil']].map(([v, l]) => `<button role="tab" data-a="hist" data-v="${v}" aria-selected="${!!V.hist === !!v}">${l}</button>`).join('')}</div>
+  ${V.hist ? '' : clasPuntos()}
   ${clasificaciones(hist)}
   ${V.hist && s.rondas ? boton('borrarHist', V.borrar ? '¿Seguro? Toca otra vez para borrar' : 'Borrar el histórico de este móvil', 'sec ancho peligro') : ''}
   ${barra(boton('volver', 'Volver', 'sec'))}`;
@@ -540,6 +560,8 @@ P_.ayuda = () => `${titulo('Cómo se juega')}
   </ol>
   <p>Si el acusado es el impostor, ganan los inocentes. Si es inocente, sale de la rueda y se sigue con <b>la misma palabra</b> hasta que caen todos los impostores (ganan los inocentes) o quedan tantos impostores como inocentes (ganan ellos). Con <b>empate</b> gana el impostor.</p>
   <p>El impostor puede ganar <b>adivinando la palabra</b>. Según los ajustes: solo cuando le pillan (su última oportunidad), en su turno, en cualquier momento de las palabras o el debate, o nunca. Si se descubre él mismo y falla, pierde.</p>
+  <h3 class="et">Modo competitivo</h3>
+  <p>Cada ronda suma puntos. ${TXT_PUNTOS} Se puede quitar en los ajustes.</p>
   <h3 class="et">Con varios móviles</h3>
   <p>Quien crea la partida elige cuántos juegan en su móvil y si se unen otros. Cada móvil se une con el QR o el código de la partida y puede llevar a uno o a varios jugadores. Si se cae la conexión o se recarga, vuelve solo.</p>
   <p>La <b>pantalla de ayuda</b> (otro móvil, una tablet o un ordenador) enseña a todos el turno, el tiempo, quién falta por votar y el resultado, con la música. Nunca enseña la palabra ni quién es el impostor.</p>

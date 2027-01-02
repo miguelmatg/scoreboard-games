@@ -5,7 +5,7 @@
  * Lo que no hace falta para jugar (quién votó a quién, las clasificaciones) está en los móviles.
  * Las medidas van en --u (css/tele.css): la pantalla mide 100 de alto y al menos 177 de ancho.
  *
- *   const T = ImpostorTele.crear({ A, E, esc, plural, qr, conectado })
+ *   const T = ImpostorTele.crear({ A, E, ST, esc, plural, qr, conectado })
  *   T[pantalla](P, { codigo, enlace, sala, estado, animar })   HTML de cada pantalla
  */
 const ImpostorTele = (() => {
@@ -27,7 +27,7 @@ const ImpostorTele = (() => {
     return { l, col };
   }
 
-  function crear({ A, E, esc, plural, qr, conectado }) {
+  function crear({ A, E, ST, esc, plural, qr, conectado }) {
     const J = (P, id) => P.jugadores.find(j => j.id === id);
     const nom = (P, id) => esc(J(P, id)?.nombre ?? '?');
     /* Cada cara se dibuja una vez: así, lo que no cambia no se vuelve a pintar. */
@@ -41,16 +41,22 @@ const ImpostorTele = (() => {
     const cuerpo = (P, id) => { const j = J(P, id); return dibujo(j.avatar, `${j.nombre}|`, a => A.figura(a, { nombre: j.nombre })); };
 
     /* Las caras de la mesa. hueco: [ancho, alto] que tienen. hechos: a quién se le pone el visto.
-       pie(id, i): algo en la esquina (su número, sus votos). */
+       pie(id, i): un <i> encima de la foto (su número, sus votos, sus puntos). */
     function caras(P, ids, [w, h], { hechos = null, pie = null } = {}) {
       const { l, col } = vertical.matches ? reparto(ids.length, 90, 84) : reparto(ids.length, w, h);
       return `<ul class="tv-caras${hechos && ids.some(id => !hechos.includes(id)) ? ' tv-faltan' : ''}" style="--l:${l.toFixed(2)};--c:${col}">${ids.map((id, i) => {
         const j = J(P, id), si = hechos?.includes(id), fuera = hechos && !si && j.disp && !conectado(j.disp);
-        return `<li class="tv-cara${si ? ' si' : ''}"><span class="tv-foto">${cara(P, id)}</span><b style="--f:${letra(j.nombre, l * 0.9, l * 0.2)}">${esc(j.nombre)}</b>${si ? VISTO : ''}${pie ? `<i>${pie(id, i)}</i>` : ''}${fuera ? '<small>Sin conexión</small>' : ''}</li>`;
+        return `<li class="tv-cara${si ? ' si' : ''}"><span class="tv-foto">${cara(P, id)}</span><b style="--f:${letra(j.nombre, l * 0.9, l * 0.2)}">${esc(j.nombre)}</b>${si ? VISTO : ''}${pie ? pie(id, i) : ''}${fuera ? '<small>Sin conexión</small>' : ''}</li>`;
       }).join('')}</ul>`;
     }
     const cab = (t, sub = '', reloj = false) => `<div class="tv-cab"><div><h1>${t}</h1>${sub ? `<p>${sub}</p>` : ''}</div>${reloj ? '<div id="tmp"></div>' : ''}</div>`;
     const tv = (clase, html) => `<section class="tv ${clase}">${html}</section>`;
+    /* En el modo competitivo, los puntos de cada uno en su foto. */
+    const conPuntos = P => {
+      if (!E.competitivo(P) || !P.historial.length) return null;
+      const p = Object.fromEntries(ST.clasificar(P.historial, P.jugadores).map(j => [j.id, j.puntos]));
+      return id => `<i class="pt">${p[id]} ${plural(p[id], 'punto', 'puntos')}</i>`;
+    };
     const entrada = (enlace, codigo, t) => `<div class="tv-entra"><div class="qr">${qr(enlace)}</div><p>${t}</p><b>${codigo}</b></div>`;
     /* Alguien en grande a la izquierda y lo que pasa a la derecha. */
     const dos = (clase, foto, texto) => tv(`tv-dos ${clase}`, `<div class="tv-foto tv-g">${foto}</div><div class="tv-txt">${texto}</div>`);
@@ -67,17 +73,17 @@ const ImpostorTele = (() => {
         const ids = P.jugadores.map(j => j.id), n = ids.length, otros = !!sala?.otros;
         const t = n ? `${n} ${plural(n, 'sospechoso', 'sospechosos')}` : 'El Impostor';
         return tv(otros ? 'tv-sala' : '', `${otros ? entrada(enlace, sala.codigo, 'Únete con tu móvil') : ''}
-          <div class="tv-txt">${cab(t, n ? 'Cuando estéis todos, empezad la ronda.' : 'Esperando a los jugadores…')}${n ? caras(P, ids, otros ? [116, 70] : [164, 68]) : ''}</div>`);
+          <div class="tv-txt">${cab(t, n ? 'Cuando estéis todos, empezad la ronda.' : 'Esperando a los jugadores…')}${n ? caras(P, ids, otros ? [116, 70] : [164, 68], { pie: conPuntos(P) }) : ''}</div>`);
       },
 
       reparto: P => {
         const ids = P.jugadores.map(j => j.id), v = P.ronda.vistos;
-        return tv('', `${cab('Mirad vuestra ficha', `${v.length} de ${ids.length} ya la han visto`)}${caras(P, ids, [164, 68], { hechos: v })}`);
+        return tv('', `${cab('Mirad vuestra ficha', `${v.length} de ${ids.length} ya la han visto`)}${caras(P, ids, [164, 68], { hechos: v, pie: conPuntos(P) })}`);
       },
 
       palabras: P => {
         const r = P.ronda, vueltas = P.ajustes.vueltas;
-        if (P.ajustes.turnos === false) return tv('', `${cab('Una palabra cada uno', vueltas > 1 ? `En este orden, ${vueltas} vueltas` : 'En este orden')}${caras(P, r.orden, [164, 68], { pie: (id, i) => i + 1 })}`);
+        if (P.ajustes.turnos === false) return tv('', `${cab('Una palabra cada uno', vueltas > 1 ? `En este orden, ${vueltas} vueltas` : 'En este orden')}${caras(P, r.orden, [164, 68], { pie: (id, i) => `<i>${i + 1}</i>` })}`);
         const id = r.orden[r.turno], sig = r.orden[r.turno + 1] ?? (r.vuelta < vueltas ? r.orden[0] : null);
         return dos('tv-turno', cara(P, id), `<p>${r.turno === 0 && r.vuelta === 1 ? 'Empieza' : 'Le toca a'}${vueltas > 1 ? ` (vuelta ${r.vuelta} de ${vueltas})` : ''}</p>${grande(J(P, id).nombre)}
           ${r.finFase ? '<div id="tmp"></div>' : ''}<p class="tv-sig">${sig ? `<span class="tv-foto">${cara(P, sig)}</span><span>Después, <b>${nom(P, sig)}</b></span>` : 'Después, a debatir'}</p>`);
@@ -97,7 +103,7 @@ const ImpostorTele = (() => {
         const u = E.ultima(P.ronda);
         if (u.empate) {
           const max = Math.max(0, ...Object.values(u.conteo)), ids = max ? Object.keys(u.conteo).filter(id => u.conteo[id] === max) : [];
-          return redoble('data-sello="no"', animar, 'Y el más votado es…', tv(ids.length ? '' : 'tv-solo', `${cab('¡Empate!', 'Nadie queda acusado: gana el impostor.')}${ids.length ? caras(P, ids, [164, 62], { pie: () => `${max} ${plural(max, 'voto', 'votos')}` }) : ''}`));
+          return redoble('data-sello="no"', animar, 'Y el más votado es…', tv(ids.length ? '' : 'tv-solo', `${cab('¡Empate!', 'Nadie queda acusado: gana el impostor.')}${ids.length ? caras(P, ids, [164, 62], { pie: () => `<i>${max} ${plural(max, 'voto', 'votos')}</i>` }) : ''}`));
         }
         const id = u.acusado, n = u.conteo[id];
         const sub = u.adivina ? 'Dijo que era el impostor, pero no.' : `El más votado, con ${n} ${plural(n, 'voto', 'votos')}.`;
@@ -111,6 +117,16 @@ const ImpostorTele = (() => {
         // Si se ha descubierto él mismo, primero el redoble con su cara.
         if (animar && u.adivina) return `<div class="rev rev-espera tv-duda" data-sello="no" data-repintar="1">${dos('', cara(P, id), `<p>¿Es el impostor…?</p>${grande(J(P, id).nombre)}`)}</div>`;
         return dos('', cara(P, id), `<p>${u.adivina ? 'Dice que es el impostor… ¡y lo es!' : 'Última oportunidad'}</p>${grande(J(P, id).nombre)}<p>Di la palabra en voz alta. Si aciertas, ganas.</p>`);
+      },
+
+      /* Modo competitivo: sale sola unos segundos después del resultado y se queda hasta la ronda siguiente. */
+      clasificacion: P => {
+        const l = ST.clasificar(P.historial, P.jugadores), lid = l.filter(j => j.puesto === 1), n = lid.length;
+        const sub = n === 1 ? `Va en cabeza ${esc(lid[0].nombre)}` : n <= 3 ? `Empatan ${lid.slice(0, -1).map(j => esc(j.nombre)).join(', ')} y ${esc(lid[n - 1].nombre)}` : `Empatan ${n} en cabeza`;
+        const h = Math.min(14, 66 / l.length), t = Math.min(h * 0.86, 8, ...l.map(j => letra(j.nombre, vertical.matches ? 27 : 44, 8))).toFixed(2);
+        return tv('', `${cab('Clasificación', sub)}<table class="tv-tabla" style="--h:${h.toFixed(2)};--t:${t}">
+          <thead><tr><th colspan="3"></th><th>Puntos</th><th>Ha sido impostor</th><th>Ganó de impostor</th><th>Votos acertados</th></tr></thead>
+          <tbody>${l.map(j => `<tr${j.puesto === 1 ? ' class="uno"' : ''}><td>${j.puesto}</td><td><span class="tv-foto">${cara(P, j.id)}</span></td><th scope="row">${esc(j.nombre)}</th><td><b>${j.puntos}</b><small>${j.ultima ? `+${j.ultima}` : ''}</small></td><td>${j.impostor}</td><td>${j.ganaImpostor}</td><td>${j.votosAcertados}</td></tr>`).join('')}</tbody></table>`);
       },
 
       fin: P => {
