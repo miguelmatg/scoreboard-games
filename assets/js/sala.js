@@ -131,7 +131,13 @@ const Sala = (() => {
       if (cerrado) return;
       const p = (peer = transporte(id));
       p.on('open', () => { ocupada = 0; porReserva?.abrir(); alEstado('lista'); alAbrir?.(); });
-      p.on('connection', alConexion);
+      p.on('connection', conn => {
+        // Si el camino directo no se abre, quien llama lo suelta y prueba otra vez, pero aquí no llega ningún aviso:
+        // sin esto se queda una conexión a medias por cada intento, para siempre.
+        const plazo = setTimeout(() => { if (!conn.open) try { conn.close(); } catch (e) { /* nada */ } }, T.abrir * 1.5);
+        conn.on('open', () => clearTimeout(plazo));
+        alConexion(conn);
+      });
       p.on('disconnected', () => { if (!cerrado && !p.destroyed) { porReserva?.abrir(); alEstado('sin-servidor'); } });
       seguirEnServidor(p, T, () => cerrado);
       p.on('error', e => {

@@ -287,3 +287,17 @@ test('si la red no deja pasar, se dice por qué, se sigue intentando y al permit
   assert.equal(estados[estados.length - 1], 'conectado');
   inv.cerrar(); anf.cerrar();
 });
+
+test('un intento que no llega a abrirse se suelta también en la sala: no se queda uno por cada reintento', async () => {
+  const r = red(), cerradas = [];
+  const host = Sala.anfitrion({ id: 'sala-M', transporte: r.transporte, tiempos: { ...T, abrir: 20 } });
+  await espera(10);
+  const conn = nombre => ({ open: false, oy: {}, on(ev, f) { (this.oy[ev] ||= []).push(f); return this; }, close() { cerradas.push(nombre); }, send() {} });
+  const muda = conn('muda'), buena = conn('buena');
+  r.peers.get('sala-M').emit('connection', muda);
+  r.peers.get('sala-M').emit('connection', buena);
+  buena.open = true; buena.oy.open.forEach(f => f());
+  await espera(60);
+  assert.deepEqual(cerradas, ['muda']);
+  host.cerrar();
+});
