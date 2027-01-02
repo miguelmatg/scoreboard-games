@@ -68,3 +68,13 @@ test('la clasificación de la tele lleva a todos, con los puntos y la última ro
   assert.strictEqual(html.match(/scope="row"/g).length, 12);
   assert.strictEqual(html.match(/<b>3<\/b><small>\+3/g).length, 11);
 });
+
+test('si el impostor se va con el resultado en pantalla, se sigue viendo quién era', () => {
+  let P = avanzar(partida(5), 'votacion');
+  const imp = P.ronda.impostores[0], nombre = P.jugadores.find(j => j.id === imp).nombre;
+  P.jugadores.forEach(j => { P = E.votar(P, j.id, j.id === imp ? null : imp); });
+  P = E.acierto(E.seguir(E.cerrarVotacion(P), 0), false, 0);
+  P = { ...P, jugadores: P.jugadores.filter(j => j.id !== imp) };
+  assert.ok(TELE.fin(N.publico(P)).includes(`<b>${nombre}</b>`));
+  assert.ok(!TELE.clasificacion(N.publico(P)).includes(nombre));
+});

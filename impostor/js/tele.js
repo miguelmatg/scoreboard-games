@@ -28,11 +28,21 @@ const ImpostorTele = (() => {
   }
 
   function crear({ A, E, ST, esc, plural, qr, conectado }) {
-    const J = (P, id) => P.jugadores.find(j => j.id === id);
-    const nom = (P, id) => esc(J(P, id)?.nombre ?? '?');
+    /* Quien se va con el resultado en pantalla sigue saliendo en él: se recuerda cómo era (y si se ha
+       recargado entre medias, al menos su nombre, del historial). */
+    const antes = new Map();
+    const J = (P, id) => {
+      const j = P.jugadores.find(x => x.id === id);
+      if (j) { antes.set(id, j); return j; }
+      const h = P.historial[P.historial.length - 1]?.jugadores.find(x => x.id === id);
+      const a = antes.get(id);
+      return a && (!h || a.nombre === h.nombre) ? a : { id, nombre: h?.nombre ?? '?', avatar: null };
+    };
+    const nom = (P, id) => esc(J(P, id).nombre);
     /* Cada cara se dibuja una vez: así, lo que no cambia no se vuelve a pintar. */
     const hechas = new Map();
     const dibujo = (a, clave, hacer) => {
+      if (!a) return '';
       const k = clave + JSON.stringify(a);
       if (!hechas.has(k)) { if (hechas.size > 60) hechas.clear(); hechas.set(k, hacer(a)); }
       return hechas.get(k);

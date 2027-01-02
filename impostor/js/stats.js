@@ -1,17 +1,20 @@
 /*
  * Estadísticas del Impostor a partir de las rondas terminadas (el historial de la partida
  * o el histórico de todas las partidas del móvil). Global: ImpostorStats.
- * Junta a los jugadores por nombre (sin distinguir mayúsculas ni tildes), para que el
- * histórico sume aunque cambien los id de una partida a otra.
+ * En la partida, cada jugador es su id, que no cambia aunque cambie de nombre o salga y vuelva. En el
+ * histórico se juntan por nombre (sin distinguir mayúsculas ni tildes), porque los id cambian de una
+ * partida a otra.
  */
 const ImpostorStats = (() => {
   const clave = s => String(s).trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
-  function calcular(rondas) {
+  function calcular(rondas, { porId = false } = {}) {
     const g = { rondas: rondas.length, impostores: 0, inocentes: 0 }, J = {};
     const jug = (r, id) => {
-      const nombre = r.jugadores.find(j => j.id === id)?.nombre ?? id, k = clave(nombre);
-      return (J[k] ||= { nombre, rondas: 0, impostor: 0, ganaImpostor: 0, ganaInocente: 0, votosAcertados: 0, palabrasAcertadas: 0 });
+      const nombre = r.jugadores.find(j => j.id === id)?.nombre ?? id, k = porId ? id : clave(nombre);
+      J[k] ||= { nombre, rondas: 0, impostor: 0, ganaImpostor: 0, ganaInocente: 0, votosAcertados: 0, palabrasAcertadas: 0, id };
+      if (porId) J[k].nombre = nombre; // el último que usó
+      return J[k];
     };
     for (const r of rondas) {
       g[r.ganador] = (g[r.ganador] || 0) + 1;
@@ -54,13 +57,13 @@ const ImpostorStats = (() => {
   /* Clasificación de los que juegan ahora, de más a menos puntos (con los mismos, mismo puesto):
      [{ id, nombre, puesto, puntos, ultima (los de la última ronda), impostor, ganaImpostor, votosAcertados }] */
   function clasificar(rondas, jugadores) {
-    const s = calcular(rondas).jugadores, p = {}, u = rondas[rondas.length - 1];
-    const sumar = (r, a) => { const x = puntos(r); for (const j of r.jugadores) a[clave(j.nombre)] = (a[clave(j.nombre)] || 0) + x[j.id]; return a; };
+    const s = calcular(rondas, { porId: true }).jugadores, p = {}, u = rondas[rondas.length - 1];
+    const sumar = (r, a) => { const x = puntos(r); for (const id in x) a[id] = (a[id] || 0) + x[id]; return a; };
     rondas.forEach(r => sumar(r, p));
     const ult = u ? sumar(u, {}) : {};
     const l = jugadores.map(({ id, nombre }) => {
-      const k = clave(nombre), e = s.find(j => clave(j.nombre) === k) || {};
-      return { id, nombre, puntos: p[k] || 0, ultima: ult[k] || 0, impostor: e.impostor || 0, ganaImpostor: e.ganaImpostor || 0, votosAcertados: e.votosAcertados || 0 };
+      const e = s.find(j => j.id === id) || {};
+      return { id, nombre, puntos: p[id] || 0, ultima: ult[id] || 0, impostor: e.impostor || 0, ganaImpostor: e.ganaImpostor || 0, votosAcertados: e.votosAcertados || 0 };
     }).sort((a, b) => b.puntos - a.puntos || a.nombre.localeCompare(b.nombre, 'es'));
     l.forEach((j, i) => { j.puesto = i && l[i - 1].puntos === j.puntos ? l[i - 1].puesto : i + 1; });
     return l;
