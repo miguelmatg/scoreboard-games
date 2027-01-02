@@ -20,6 +20,7 @@
  *   seguir     si acusan a un inocente, sale de la rueda y se sigue con la misma palabra hasta
  *              que caen los impostores, adivinan la palabra o igualan a los inocentes.
  *   categoria  el impostor ve la categoría.
+ *   competitivo  se cuentan puntos y se enseña la clasificación (js/stats.js). No cambia la ronda.
  */
 const ImpostorEstado = (() => {
   const R = typeof ImpostorRules !== 'undefined' ? ImpostorRules : require('./rules.js');
@@ -28,10 +29,11 @@ const ImpostorEstado = (() => {
     impostores: 1, pista: true, categorias: null, vueltas: 1,
     tiempoPalabra: 30, tiempoDebate: 120, tiempoVoto: 0,
     sentido: 1, turnos: true,
-    adivinar: 'pillado', seguir: true, categoria: true,
+    adivinar: 'pillado', seguir: true, categoria: true, competitivo: true,
   };
   const ADIVINAR = ['pillado', 'turno', 'siempre', 'nunca'];
   /* Partidas guardadas antes de `adivinar`: tenían ultimaOportunidad sí o no. */
+  const competitivo = P => P.ajustes.competitivo !== false;
   const cuando = a => (ADIVINAR.includes(a.adivinar) ? a.adivinar : a.ultimaOportunidad === false ? 'nunca' : 'pillado');
   const OPCIONES_TIEMPO = { tiempoPalabra: [0, 15, 30, 60], tiempoDebate: [0, 60, 120, 180, 300], tiempoVoto: [0, 30, 60, 120] };
 
@@ -190,7 +192,7 @@ const ImpostorEstado = (() => {
      se dice si hay partida empezada y sin terminar. */
   const enCurso = P => !!P && !!P.ronda && P.ronda.fase !== 'fin';
 
-  return { AJUSTES, ADIVINAR, OPCIONES_TIEMPO, cuando, puedeAdivinar, adivina, nueva, nuevoId, empezarRonda, vivos, visto, hecho, aVotar, siguienteVotante, votar, cerrarVotacion, seguir, acierto, enCurso, ultima };
+  return { AJUSTES, ADIVINAR, OPCIONES_TIEMPO, cuando, competitivo, puedeAdivinar, adivina, nueva, nuevoId, empezarRonda, vivos, visto, hecho, aVotar, siguienteVotante, votar, cerrarVotacion, seguir, acierto, enCurso, ultima };
 })();
 
 if (typeof module !== 'undefined') module.exports = ImpostorEstado;
