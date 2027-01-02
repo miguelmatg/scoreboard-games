@@ -133,3 +133,14 @@ test('papel sin categoría para el impostor y adivinar desde su móvil', () => {
   assert.equal(N.aplicar(P, otro.disp, { t: 'adivina', jugador: remoto.id }, 0), P);
   assert.notEqual(N.aplicar(P, remoto.disp, { t: 'adivina', jugador: remoto.id }, 0).ronda.fase, 'palabras');
 });
+
+test('claveHistorial: cambia al acabar una ronda o vaciar la partida, no con cada jugada', () => {
+  const P = E.empezarRonda(partida(), { fuente, azar }), antes = N.claveHistorial(P);
+  const jugada = E.visto(P, P.jugadores[0].id, 0);
+  assert.notEqual(jugada, P);
+  assert.equal(N.claveHistorial(jugada), antes);
+  const con = h => N.claveHistorial({ historial: h });
+  assert.notEqual(con([{ palabra: 'sol' }]), con([]));
+  assert.notEqual(con([{ palabra: 'sol' }]), con([{ palabra: 'mar' }]));
+  assert.notEqual(con([{ palabra: 'sol' }, { palabra: 'sol' }]), con([{ palabra: 'sol' }]));
+});
