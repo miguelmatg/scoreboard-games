@@ -2,7 +2,7 @@
  * Efectos, música y voz del bingo. Global: Sonido.
  * Depende de assets/js/countdown.js (Countdown.beep) para los pitidos de reserva, de
  * sonidos/lista.js (SONIDOS_DISPONIBLES) y de voz/lista.js (VOZ_DISPONIBLES): solo se cargan los
- * archivos que ya existen.
+ * archivos que ya existen. La música, con assets/js/musica-fondo.js.
  *
  *   Sonido.efecto('bola')       un efecto (toque, entra, motor, pinza, cae, abre, magia, bola, marca, tic, fallo, canto, linea, bingo, novale)
  *   Sonido.musica('juego')      música de fondo en bucle (sala, juego, fin) o null
@@ -55,7 +55,7 @@ const Sonido = (() => {
     if (ctx) return ctx;
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return null;
-    ctx = new AC();
+    ctx = new AC({ latencyHint: 'playback' }); // más margen para que el sonido no se corte si el aparato va justo
     for (const q of ['efectos', 'musica', 'voz']) { nodo[q] = ctx.createGain(); nodo[q].gain.value = ganancia(q); nodo[q].connect(ctx.destination); }
     DISPONIBLES.forEach(n => { if (!n.startsWith('musica-')) cargar(`sonidos/${n}.mp3`); });
     return ctx;
@@ -63,7 +63,7 @@ const Sonido = (() => {
   const despertar = () => {
     const c = contexto();
     if (c && c.state !== 'running') c.resume?.().catch(() => {});
-    if (actual && !pista) arrancar(); // la música que el navegador no dejó sonar sin un toque
+    if (actual && !fondo.suena()) arrancar(); // la música que el navegador no dejó sonar sin un toque
   };
   ['pointerdown', 'keydown', 'touchend'].forEach(t => addEventListener(t, despertar, { capture: true, passive: true }));
 
@@ -97,41 +97,24 @@ const Sonido = (() => {
   }
 
   /* ---------- Música ---------- */
-  let actual = null, pista = null, hablando = 0;
+  const fondo = SB.musicaFondo({ url: n => `sonidos/${n}.mp3`, contexto, salida: () => nodo.musica, volumen: () => ganancia('musica') });
+  const CON_VOZ = 0.25; // lo que se oye la música mientras habla la voz
+  let actual = null, hablando = 0;
   function musica(nombre) {
     if (nombre === actual) return;
     actual = nombre;
-    parar();
+    fondo.quitar();
     arrancar();
   }
   function arrancar() {
     const f = MUSICA[actual];
-    if (pista || !f || !DISPONIBLES.has(f) || ajustes.musica <= 0) return;
-    const a = new Audio(`sonidos/${f}.mp3`);
-    a.loop = true;
-    const c = contexto();
-    if (c) {
-      a.gan = c.createGain();
-      a.gan.gain.value = hablando ? 0.25 : 1;
-      c.createMediaElementSource(a).connect(a.gan);
-      a.gan.connect(nodo.musica);
-    } else a.volume = ganancia('musica');
-    pista = a;
-    a.play().catch(() => { if (pista === a) pista = null; });
-  }
-  function parar() {
-    const a = pista;
-    if (!a) return;
-    pista = null;
-    if (a.gan) { a.gan.gain.setTargetAtTime(0, ctx.currentTime, 0.15); setTimeout(() => a.pause(), 900); return; }
-    a.pause();
+    if (fondo.suena() || !f || !DISPONIBLES.has(f) || ajustes.musica <= 0) return;
+    fondo.poner(f, hablando ? CON_VOZ : 1);
   }
   /* Mientras habla la voz, la música baja. */
   function bajar(si) {
     hablando = Math.max(0, hablando + (si ? 1 : -1));
-    const g = hablando ? 0.25 : 1;
-    if (pista?.gan) pista.gan.gain.setTargetAtTime(g, ctx.currentTime, 0.12);
-    else if (pista) pista.volume = ganancia('musica') * g;
+    fondo.nivel(hablando ? CON_VOZ : 1, 0.12);
   }
 
   /* ---------- Voz ---------- */
@@ -184,9 +167,8 @@ const Sonido = (() => {
     STORE.save(ajustes);
     if (nodo[que]) nodo[que].gain.setTargetAtTime(ganancia(que), ctx.currentTime, 0.03);
     if (que === 'musica') {
-      if (ajustes.musica <= 0) parar();
-      else if (pista && !pista.gan) pista.volume = ganancia('musica');
-      else arrancar();
+      if (ajustes.musica <= 0) fondo.quitar();
+      else { if (!ctx) fondo.nivel(hablando ? CON_VOZ : 1, 0); arrancar(); }
     }
     return ajustes[que];
   }
