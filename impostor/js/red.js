@@ -45,6 +45,9 @@ const ImpostorRed = (() => {
     };
   }
 
+  /* Cambia cuando cambia el historial: con esto se sabe si un móvil ya lo tiene. */
+  const claveHistorial = P => `${P.historial.length}|${JSON.stringify(P.historial[P.historial.length - 1] || null)}`;
+
   /* El papel de un jugador de la ronda en curso. */
   function papelDe(P, id) {
     const r = P.ronda, imp = r.impostores.includes(id);
@@ -131,7 +134,7 @@ const ImpostorRed = (() => {
     return P;
   }
 
-  return { PREFIJO, MAX_JUGADORES, idSala, idAyuda, clave, publico, papelDe, papeles, deDispositivo, limpiarLista, unir, quitarDispositivo, aplicar };
+  return { PREFIJO, MAX_JUGADORES, idSala, idAyuda, clave, publico, claveHistorial, papelDe, papeles, deDispositivo, limpiarLista, unir, quitarDispositivo, aplicar };
 })();
 
 if (typeof module !== 'undefined') module.exports = ImpostorRed;

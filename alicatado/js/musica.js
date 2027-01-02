@@ -70,7 +70,7 @@ const Musica = (() => {
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return true;
     if (!ctx) {
-      ctx = new AC(); nodo = ctx.createGain(); nodo.gain.value = ganancia();
+      ctx = new AC({ latencyHint: 'playback' }); nodo = ctx.createGain(); nodo.gain.value = ganancia();
       ctx.createMediaElementSource(audio).connect(nodo); nodo.connect(ctx.destination);
     }
     if (ctx.state !== 'running') await Promise.race([ctx.resume().catch(() => {}), new Promise(ok => setTimeout(ok, 400))]);

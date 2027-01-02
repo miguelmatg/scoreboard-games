@@ -578,7 +578,8 @@ function barraFases(p) {
 let reloj = null;
 const MUSICA = { inicio: 'sala', modo: 'sala', jugadores: 'sala', conexiones: 'sala', unirse: 'sala', mesa: 'sala', ayudaEspera: null, ayudaSala: 'sala', ficha: 'sala', ajustes: 'sala', ayuda: 'sala', reparto: 'sala', palabras: 'palabras', debate: 'debate', votacion: 'votacion', revelacion: null, oportunidad: null, quien: null, fin: 'final', stats: 'final' };
 /* Suena donde se ve la partida: en la pantalla de ayuda si la hay; si no, en el anfitrión. */
-const suenaAqui = () => MODO === 'ayuda' || (MODO === 'anfitrion' && !HOST.hayAyuda());
+const suenaAqui = () => MODO === 'ayuda' || (MODO === 'anfitrion' && !HOST.ayudaSuena());
+const musicaAqui = () => (suenaAqui() ? MUSICA[pantalla()] : null);
 function pintar() {
   const p = pantalla();
   reloj?.parar(); reloj = null;
@@ -594,7 +595,7 @@ function pintar() {
   const enJuego = r() && !V.p && r().fase !== undefined && ['reparto', 'palabras', 'debate', 'votacion', 'revelacion', 'oportunidad', 'fin'].includes(p);
   $('cabChip').textContent = enJuego ? `Ronda ${r().n}` : '';
   $('cabChip').classList.toggle('hide', !enJuego);
-  S.musica(suenaAqui() ? MUSICA[p] : null);
+  S.musica(musicaAqui());
   if (enJuego && r().finFase && $('tmp')) montarReloj();
   if ((p === 'revelacion' || p === 'oportunidad') && V.animar) animarRevelacion();
   if (p === 'reparto' && V.ver) montarPapel();
@@ -684,12 +685,19 @@ const HOST = (() => {
   let sala = null, codigo = null, estado = '', ayuda = null, destino = null, avisada = null, tele = null;
   const pendientes = new Map(); // móviles que llegaron con la ronda en marcha
   const papelEnviado = new Map();
+  /* Qué historial tiene ya cada móvil: pesa más que todo lo demás y crece con cada ronda, así que solo se
+     manda cuando cambia. */
+  const historialEnviado = new Map();
+  /* Si a la pantalla de ayuda se le corta la conexión, ella sigue con su música: se le da un margen
+     para volver antes de que empiece a sonar también aquí. */
+  const GRACIA = 15000;
+  let vuelveAntesDe = 0;
   const activa = () => MODO === 'anfitrion' && (P.sala.otros || P.sala.ayuda);
   const clientes = () => (sala ? sala.clientes() : []);
   const conectados = () => new Set(clientes().filter(c => !c.hola?.pantalla).map(c => c.id));
 
   function actualizar() {
-    if (!activa()) { if (sala) { sala.cerrar(); sala = null; ayuda = null; destino = null; } return; }
+    if (!activa()) { if (sala) { sala.cerrar(); sala = null; ayuda = null; destino = null; vuelveAntesDe = 0; } return; }
     if (!P.sala.codigo) { P.sala.codigo = Sala.nuevoCodigo(); STORE.save(P); }
     if (sala && codigo !== P.sala.codigo) { sala.cerrar(); sala = null; ayuda = null; destino = null; }
     if (!sala) {
@@ -702,13 +710,13 @@ const HOST = (() => {
       } });
     }
     const quiere = P.sala.ayuda && P.sala.ayudaCodigo ? N.idAyuda(P.sala.ayudaCodigo) : null;
-    if (destino && destino !== quiere) { sala.soltar(destino); ayuda = null; }
+    if (destino && destino !== quiere) { sala.soltar(destino); ayuda = null; vuelveAntesDe = 0; }
     destino = quiere;
     if (quiere) sala.conectarA(quiere);
   }
 
   function alHola(c, h) {
-    papelEnviado.delete(c.id);
+    papelEnviado.delete(c.id); historialEnviado.delete(c.id);
     if (h.pantalla) {
       if (!c.destino || c.destino !== destino) { sala.expulsar(c.id); return; }
       ayuda = c.id;
@@ -745,7 +753,11 @@ const HOST = (() => {
   }
 
   function alSalir(c) {
-    if (c.id === ayuda) { ayuda = null; refrescarTele(null); pintar(); return; }
+    if (c.id === ayuda) {
+      ayuda = null; vuelveAntesDe = Date.now() + GRACIA;
+      setTimeout(() => { if (!ayuda) S.musica(musicaAqui()); }, GRACIA + 100);
+      refrescarTele(null); pintar(); return;
+    }
     repintarLobby();
     difundir();
   }
@@ -761,7 +773,9 @@ const HOST = (() => {
     if (!sala) return;
     const pantallaAyuda = !!c.hola?.pantalla;
     const tuyos = pantallaAyuda ? {} : Object.fromEntries(P.jugadores.filter(j => j.disp === c.id).map(j => [j.k, j.id]));
-    sala.enviar(c.id, { t: 'estado', P: pub, ahora: Date.now(), conectados: con, tuyos, espera: pendientes.has(c.id), sala: { codigo, otros: !!P.sala.otros } });
+    const clave = N.claveHistorial(P), igual = historialEnviado.get(c.id) === clave;
+    historialEnviado.set(c.id, clave);
+    sala.enviar(c.id, { t: 'estado', P: igual ? { ...pub, historial: [] } : pub, mismoHistorial: igual, ahora: Date.now(), conectados: con, tuyos, espera: pendientes.has(c.id), sala: { codigo, otros: !!P.sala.otros } });
     const ro = P.ronda;
     if (!pantallaAyuda && ro && E.enCurso(P) && papelEnviado.get(c.id) !== ro.n && Object.keys(tuyos).length) {
       sala.enviar(c.id, { t: 'papel', ...N.papeles(P, c.id) });
@@ -804,20 +818,22 @@ const HOST = (() => {
 
   return {
     actualizar, alCambiar, difundir, reunir, conectados, activa,
-    estado: () => estado, hayAyuda: () => !!ayuda,
+    estado: () => estado, hayAyuda: () => !!ayuda, ayudaSuena: () => !!ayuda || Date.now() < vuelveAntesDe,
     /* Los ajustes de la pantalla de ayuda (volúmenes y pantalla encendida): cómo están y cambiarlos. */
     tele: () => (ayuda ? tele : null), mandarTele: m => sala?.enviar(ayuda, { t: 'tele', ...m }),
     /* Echa a todos los móviles y cierra la sala; la nueva se abre con `actualizar`. */
-    vaciar() { sala?.despedir(); sala = null; ayuda = null; destino = null; pendientes.clear(); papelEnviado.clear(); },
+    vaciar() { if (ayuda) vuelveAntesDe = Date.now() + GRACIA; sala?.despedir(); sala = null; ayuda = null; destino = null; pendientes.clear(); papelEnviado.clear(); historialEnviado.clear(); },
     expulsar(disp) { pendientes.delete(disp); sala?.expulsar(disp); },
   };
 })();
 
 /* ---------- Red: invitado ---------- */
 /* Lo que manda el anfitrión, con las horas pasadas a la de este móvil. */
+let historialRecibido = [];
 function recibirEstado(m) {
   const antes = P, faseAntes = r()?.fase, desfase = (Number(m.ahora) || Date.now()) - Date.now();
   const nuevo = m.P;
+  if (m.mismoHistorial) nuevo.historial = historialRecibido; else historialRecibido = nuevo?.historial || [];
   if (nuevo?.ronda?.finFase) nuevo.ronda.finFase -= desfase;
   P = nuevo;
   return { antes, faseAntes };
