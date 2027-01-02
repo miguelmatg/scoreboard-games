@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.35.0](https://github.com/miguelmatg/scoreboard-games/compare/scoreboard-games-v1.34.0...scoreboard-games-v1.35.0) (2027-01-02)
+
+
+### Novedades
+
+* **impostor:** los puntos van con cada jugador, no con su nombre ([3b80bd7](https://github.com/miguelmatg/scoreboard-games/commit/3b80bd7f24e890291bda11e22d43de425533ca81))
+
 ## [1.34.0](https://github.com/miguelmatg/scoreboard-games/compare/scoreboard-games-v1.33.0...scoreboard-games-v1.34.0) (2027-01-02)
 
 
